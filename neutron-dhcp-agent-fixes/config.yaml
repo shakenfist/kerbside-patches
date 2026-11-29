@@ -5,5 +5,5 @@ shallow_clone: true
 directory: neutron
 release: master-neutron-dhcp-agent-fixes
 depends_on: ''
-source_sha: 907cdb8693cda02752c960c0061d2257987b3ede
-previous_source_sha: df211632cddc14dc045a6f9dd6454c92e2ca072a
+source_sha: 943ba639f88c2572cac2e2287c61d2695cabc8f5
+previous_source_sha: 907cdb8693cda02752c960c0061d2257987b3ede
