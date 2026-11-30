@@ -4,36 +4,30 @@ Date: Wed, 23 Sep 2026 21:33:51 +1000
 Subject: [PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on plane
  state duplication
 
-__drm_atomic_helper_plane_duplicate_state() copies the current plane
-state and then clears the fields that only describe a single commit,
-such as fb_damage_clips and color_mgmt_changed. ignore_damage_clips was
-added as a per-commit hint alongside fb_damage_clips, but is not
-cleared, so once a driver sets it the flag is inherited by every later
-state of that plane.
+__drm_atomic_helper_plane_duplicate_state() clears the plane state
+fields that describe one commit only, such as fb_damage_clips, but not
+ignore_damage_clips, which was added beside it as another per-commit
+hint. Once a driver sets the flag, every state later duplicated from
+that one inherits it.
 
-vmwgfx, and virtio-gpu in stable kernels, only ever set the flag to
-true, and only when the framebuffer attached to the plane changes.
-After the first framebuffer change, which on most systems is the
-initial modeset, all subsequent commits therefore ignore the damage
-clips and drm_atomic_helper_damage_iter_init() reports the full plane
-as damaged, even when the framebuffer has not changed since.
+vmwgfx, and virtio-gpu in stable kernels, set it only when the plane's
+framebuffer changes, which on most systems is first the initial
+modeset. From then on every commit ignores its damage clips and
+drm_atomic_helper_damage_iter_init() reports the whole plane as
+damaged. On virtio-gpu that makes every DRM_IOCTL_MODE_DIRTYFB on a
+dumb buffer a full-plane transfer and RESOURCE_FLUSH: a client dirtying
+a 480x360 region of a 1280x800 buffer each frame has QEMU flush
+1280x800 every time.
 
-On virtio-gpu before v7.4, and so on every stable kernel that has the
-flag, this turns every DRM_IOCTL_MODE_DIRTYFB on a dumb buffer into a
-full-plane transfer and RESOURCE_FLUSH. With a 1280x800 dumb buffer and
-a client that marks a 480x360 region dirty each frame, QEMU receives a
-1280x800 flush for every frame instead of a 480x360 one.
+Clear it on duplication, like the other per-commit fields, so it
+applies only to the commit whose atomic_check set it. Every current
+user assigns it on each check where it should apply, so none relies on
+it persisting. Document that in the kernel-doc for the field.
 
-Clear the flag when duplicating the state, as is done for the other
-per-commit fields, so that it only applies to the commit in whose
-atomic_check it was set. All current users set it from atomic_check
-on each commit where it should apply, so none rely on it persisting.
-Document this in the kernel-doc for the field.
-
-virtio-gpu has assigned the flag on every atomic_check since v7.4, but
-vmwgfx still sets it only when the framebuffer changes, and no stable
-kernel has taken the virtio-gpu change. Fixing this in the helper covers
-vmwgfx, every stable branch and future users of the flag at once.
+virtio-gpu has recomputed the flag itself since v7.4, but vmwgfx has
+not been fixed anywhere and no stable branch has taken the virtio-gpu
+change, so the helper is the one place that covers vmwgfx, every stable
+branch and the next user of the flag at once.
 
 Fixes: 35ed38d58257 ("drm: Allow drivers to indicate the damage helpers to ignore damage clips")
 Cc: stable@vger.kernel.org # v6.6+
