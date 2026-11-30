@@ -94,8 +94,8 @@ jobs:
       run_patch_tests: ${{ steps.lanes.outputs.run_patch_tests }}
       run_local_build: ${{ steps.lanes.outputs.run_local_build }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
@@ -205,7 +205,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Checkout kerbside-patches
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Configure pip to use local PyPI mirror
         run: |
@@ -258,7 +258,7 @@ jobs:
 
     steps:
       - name: Checkout kerbside-patches
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: kerbside-patches
           fetch-depth: 0
@@ -282,7 +282,7 @@ jobs:
           mkdir src
           mv ./*.tgz src/
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload_source
         if: success()
         with:
@@ -318,7 +318,7 @@ jobs:
 
     steps:
       - name: Checkout kerbside-patches
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: kerbside-patches
           fetch-depth: 0
@@ -368,7 +368,7 @@ jobs:
           docker image push gitlab.home.stillhq.com:5050/openstack/kolla-images/ci_heartbeat:${identifier}
 
       - name: Download artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: source-${{ matrix.test.release }}
 
@@ -534,7 +534,7 @@ jobs:
               echo "No daemon.json found" > ${archive_path}/daemon.json
           fi
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: ${{ matrix.test.name }}
@@ -551,7 +551,7 @@ jobs:
               "\"image_tag\": \"${{ steps.build_images.outputs.image_tag }}\"" \
               "}" >> /tmp/result.json
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: success()
         with:
           name: buildresult-${{ matrix.test.release }}-${{ matrix.test.container_distro }}-${{ matrix.test.container_distro_version }}
@@ -569,7 +569,7 @@ jobs:
       all_results: ${{ steps.combine.outputs.results }}
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: buildresult-*
           # Every artifact holds a file named result.json, so they cannot be
@@ -638,14 +638,14 @@ jobs:
           sudo chown debian:debian /srv/shakenfist
 
       - name: Checkout the actions repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: shakenfist/actions
           path: actions
           fetch-depth: 0
 
       - name: Download relevant build results
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: "buildresult-${{ matrix.test.release }}-${{ matrix.test.container_distro }}-${{ matrix.test.container_distro_version }}*"
           # Since download-artifact v5, a pattern matching a single artifact is
@@ -680,7 +680,7 @@ jobs:
           echo "    image_tag is ${image_tag}"
 
       - name: Checkout shakenfist
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: shakenfist/shakenfist
           path: shakenfist
@@ -716,7 +716,7 @@ jobs:
               'sudo getent ahostsv4 kolla'
 
       - name: Download artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: source-${{ matrix.test.release }}
 
@@ -1178,7 +1178,7 @@ jobs:
           echo "::endgroup::"
 
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: bundle-${{ matrix.test.name }}
@@ -1238,13 +1238,13 @@ jobs:
 
     steps:
       - name: Checkout kerbside-patches
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           token: ${{ secrets.DAILY_REBASE_TOKEN }}
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: "build-*"
           path: /tmp/build-artifacts
@@ -1338,7 +1338,7 @@ jobs:
     runs-on: [self-hosted, static]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: File or update the weekly failure issue
         env:
           GH_TOKEN: ${{ github.token }}
