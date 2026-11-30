@@ -1,8 +1,8 @@
 From 305cb0b8436ae331d568a58d3456290205f581e6 Mon Sep 17 00:00:00 2001
 From: Michael Still <mikal@stillhq.com>
 Date: Wed, 23 Sep 2026 21:33:51 +1000
-Subject: [PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on plane
- state duplication
+Subject: [PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on state
+ duplication
 
 __drm_atomic_helper_plane_duplicate_state() clears the plane state
 fields that describe one commit only, such as fb_damage_clips, but not
