@@ -101,10 +101,36 @@ git config --global sendemail.smtpEncryption tls
 git config --global sendemail.smtpUser <the gmail address>
 ```
 
-with a Google app password (which requires 2-Step Verification on the account)
-rather than the account password. If the mail should come `From:` a different
-address than the Gmail account, set that up as a "send mail as" alias in Gmail
-first, or Gmail rewrites the `From:` and it stops matching the `Signed-off-by`.
+Gmail will not accept the account password here; it needs an app password,
+created in the Google account's own security settings, which Google only
+offers once 2-Step Verification is on.
+
+**The app password is not set anywhere in that config.** Because
+`sendemail.smtpUser` is set and no password is, `git send-email` asks
+`git-credential` for one the first time it sends -- "passwords need not be
+specified in configuration files or on the command line", as its
+documentation puts it -- and a credential helper, if one is configured, keeps
+it for next time. The choice is between:
+
+- **Nothing.** With no helper configured, it prompts on each send. For a patch
+  mailed a handful of times that is the right answer: no password on disk.
+- `git config --global credential.helper 'cache --timeout=3600'`, which holds
+  it in memory while iterating on a series.
+- `git config --global credential.helper store`, which writes it to
+  `~/.git-credentials` in clear text. Note that this host's credential config
+  is otherwise per-host helpers (`gh`, `glab`), so an unscoped `store` would
+  begin capturing other hosts' credentials as well.
+
+`sendemail.smtpPass` will also hold it, in clear text in `~/.gitconfig`. And
+do not reach for `--smtp-pass` with no argument to force a prompt: that sends
+an *empty* password instead, and the rejection that comes back does not say
+so. Leaving `smtpUser` unset is the other trap -- without a username
+`git send-email` does not attempt authentication at all, so nothing ever asks
+for the password and Gmail refuses the message.
+
+If the mail should come `From:` an address other than the Gmail account, set
+that up as a "send mail as" alias in Gmail first, or Gmail rewrites the
+`From:` and it stops matching the `Signed-off-by`.
 
 `b4` is the other route, and the one that needs no SMTP at all: its web
 submission endpoint posts a series through kernel.org over HTTPS. It wants the
