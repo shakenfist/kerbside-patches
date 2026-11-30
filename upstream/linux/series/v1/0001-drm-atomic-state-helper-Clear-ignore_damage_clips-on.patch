@@ -37,6 +37,7 @@ vmwgfx, every stable branch and future users of the flag at once.
 
 Fixes: 35ed38d58257 ("drm: Allow drivers to indicate the damage helpers to ignore damage clips")
 Cc: stable@vger.kernel.org # v6.6+
+Signed-off-by: Michael Still <mikal@stillhq.com>
 ---
 Notes:
 
@@ -78,7 +79,6 @@ vmwgfx_kms.c, but that leaves the next user of the flag open to the same
 mistake, and still asks stable for the two virtio-gpu commits rather
 than one line.
 
-[Sender: read, adopt or rewrite, then delete this marker.]
 Per Documentation/process/generated-content.rst: this change and the
 first draft of this changelog were written with Claude Code (Anthropic's
 Claude Opus models), asked to find why virtio-gpu guests report

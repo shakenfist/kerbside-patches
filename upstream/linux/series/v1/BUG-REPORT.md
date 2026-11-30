@@ -1,22 +1,17 @@
 # `ignore_damage_clips` is sticky: the bug, and what sending it involves
 
-Working notes for submitting `0001-drm-atomic-state-helper-Clear-ignore_damage_clips-on.patch`.
-The patch's own commit message and `Notes:` section are the authoritative
-technical record and are written for the mailing list; this file is the part
-that does not belong in a commit message -- the decisions still open, what to
-re-check before sending, and what each upstream policy requires.
+Working notes for submitting `0001-drm-atomic-state-helper-*.patch`. The
+patch's own commit message and `Notes:` block are the technical record,
+written for the list; this file is what does not belong in a commit message --
+the open decisions, what to re-check before sending, and what upstream policy
+requires. **Nothing here has been sent. Staged only.**
 
-Nothing here has been sent anywhere. Staged only.
-
-Every fact here about somebody else's tree was last verified on **2026-11-26**
-against mainline `4dce97c6c265` (v7.4-rc4+), `drm-misc-next` `479e381e77dc`
-and `drm-misc-fixes` `1c986bc5918c`, plus a lore.kernel.org search for pending
-work, except where a bullet below carries a later date of its own. The
-stable-branch facts were re-checked on **2026-11-28** against every
-`linux-*.y` branch kernel.org's `releases.json` lists -- 5.10.y, 5.15.y,
-6.1.y, 6.6.y, 6.12.y, 6.18.y, 7.2.y (now marked end-of-life) and 7.3.y -- and
-the end-of-life 7.1.y. See "Before sending, re-check these" for each question
-and how to ask it again.
+Facts about other people's trees go stale. Everything below was checked on
+**2026-11-26** against mainline `4dce97c6c265` (v7.4-rc4+), `drm-misc-next`
+`479e381e77dc` and `drm-misc-fixes` `1c986bc5918c`, plus a lore search; the
+stable-branch facts on **2026-11-28**; and individual bullets carry a later
+date of their own where they have one. "Before sending, re-check these" holds
+each question and how to ask it again.
 
 ## The bug
 
