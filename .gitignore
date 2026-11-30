@@ -14,7 +14,9 @@ upstream/*/rig/linux/
 upstream/*/rig/build-*/
 upstream/*/rig/results/
 upstream/*/rig/*/.build/
+upstream/*/rig/.build/
 upstream/*/rig/guest/vmlinuz
+upstream/*/rig/initrd*.gz
 upstream/*/rig/guest/initrd*.gz
 upstream/*/rig/bench/bench
 upstream/*/rig/sysroot/sysroot/

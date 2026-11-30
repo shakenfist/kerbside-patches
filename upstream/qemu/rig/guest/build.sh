@@ -96,7 +96,12 @@ collect_stock_modules() {
         [ -n "$path" ] || { echo "module $mod not found under $MODDIR" >&2; exit 1; }
         case $path in
             *.xz) cp "$path" "$dest/${mod}.xz" ;;
-            *) xz -c "$path" > "$dest/${mod}.xz" ;;
+            # --check=crc32 --lzma2=dict=1MiB are what the kernel's own
+            # scripts/Makefile.modinst uses, and what the in-kernel xz
+            # decompressor will accept: plain `xz -c` output (CRC64)
+            # fails module load with "decompression failed with status 6",
+            # which reaches init.c as a bare EINVAL.
+            *) xz -c --check=crc32 --lzma2=dict=1MiB "$path" > "$dest/${mod}.xz" ;;
         esac
     done
 }

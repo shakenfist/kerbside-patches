@@ -5,10 +5,16 @@
 # one rebuilt with this series' patch (see build-module.sh) inside an
 # initrd built with the rebuilt module swapped in.
 #
-# Inputs, resolved relative to the qemu rig (override with QEMU_RIG):
-#   - $QEMU_RIG/build-stock/qemu-system-x86_64 (a stock qemu build)
-#   - $QEMU_RIG/guest/vmlinuz (the guest kernel image; see
-#     ../../qemu/rig/guest/build.sh)
+# Inputs:
+#   - $QEMU, a qemu-system-x86_64 that knows the two virtio-gpu
+#     tracepoints below. Defaults to the qemu rig's own stock build
+#     ($QEMU_RIG/build-stock/qemu-system-x86_64) when that exists, and
+#     otherwise to whatever qemu-system-x86_64 is on $PATH: this project
+#     only traces virtio-gpu commands, which a distribution qemu emits,
+#     so it does not need the qemu series' own build. Check with
+#     `qemu-system-x86_64 -trace help | grep virtio_gpu_cmd_res_flush`.
+#   - $VMLINUZ, the guest kernel image, default $QEMU_RIG/guest/vmlinuz
+#     (see ../../qemu/rig/guest/build.sh).
 #   - <initrd>, a path to an initrd built by build-module.sh with
 #     either the stock or the rebuilt drm_kms_helper.ko
 # Writes to results/<label>/ here, a scratch directory local to this
@@ -17,10 +23,21 @@ set -u
 K=$(cd "$(dirname "$0")" && pwd)
 QEMU_RIG=${QEMU_RIG:-$K/../../qemu/rig}
 Q=$QEMU_RIG
+if [ -z "${QEMU:-}" ]; then
+    if [ -x "$Q/build-stock/qemu-system-x86_64" ]; then
+        QEMU=$Q/build-stock/qemu-system-x86_64
+    else
+        QEMU=qemu-system-x86_64
+    fi
+fi
+VMLINUZ=${VMLINUZ:-$Q/guest/vmlinuz}
+# Resolved before the cd below, so a relative <initrd> on the command
+# line means what the caller meant rather than a path under results/.
+INITRD=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 OUT=$K/results/$1
 rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
-timeout -s KILL ${SECS:-15} "$Q/build-stock/qemu-system-x86_64" -enable-kvm -m 512 -smp 2 \
-    -kernel "$Q/guest/vmlinuz" -initrd "$2" \
+timeout -s KILL ${SECS:-15} "$QEMU" -enable-kvm -m 512 -smp 2 \
+    -kernel "$VMLINUZ" -initrd "$INITRD" \
     -append "console=ttyS0 loglevel=4 rdinit=/init anim.delay=2 anim.fps=30" \
     -vga none -device virtio-vga -display none -serial file:serial.log \
     -trace virtio_gpu_cmd_res_flush -trace virtio_gpu_cmd_res_xfer_toh_2d \
