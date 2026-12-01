@@ -1,6 +1,6 @@
-commit 108ca77a24e9d4865889ef9bd28c7f5953c17a9d
+commit c122d7c5b94d0cac25b12733d283688dde1f749b
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:07:19 2026 +1100
+Date:   Tue Dec 1 17:31:48 2026 +1100
 
     Collect etcd logs with Fluentd.
     

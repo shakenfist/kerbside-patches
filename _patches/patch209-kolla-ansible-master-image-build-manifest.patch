@@ -1,6 +1,6 @@
-commit 7e6824fc834bf2d8e674f7261f83b4a4efb27c4f
+commit 4b0541404baaa91d0887d0510bd8570dd3da3efa
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:01 2026 +1100
+Date:   Tue Dec 1 17:40:41 2026 +1100
 
     Pull images by digest from a build manifest.
     
@@ -409,7 +409,7 @@ index 1290da1b2..73ae6a553 100644
  cyborg_api_dimensions: "{{ default_container_dimensions }}"
  cyborg_agent_dimensions: "{{ default_container_dimensions }}"
 diff --git a/ansible/roles/designate/defaults/main.yml b/ansible/roles/designate/defaults/main.yml
-index e8e317de1..7ce6b2b00 100644
+index 28c6e1b40..3e2e11fef 100644
 --- a/ansible/roles/designate/defaults/main.yml
 +++ b/ansible/roles/designate/defaults/main.yml
 @@ -118,31 +118,31 @@ designate_tag: "{{ openstack_tag }}"
@@ -586,10 +586,10 @@ index 11c692f12..c91a5a0e1 100644
  horizon_dimensions: "{{ default_container_dimensions }}"
  
 diff --git a/ansible/roles/ironic/defaults/main.yml b/ansible/roles/ironic/defaults/main.yml
-index 5c3abaacb..1102d3572 100644
+index 558f8e3a6..6ec930728 100644
 --- a/ansible/roles/ironic/defaults/main.yml
 +++ b/ansible/roles/ironic/defaults/main.yml
-@@ -123,31 +123,31 @@ ironic_tag: "{{ openstack_tag }}"
+@@ -124,31 +124,31 @@ ironic_tag: "{{ openstack_tag }}"
  
  ironic_api_image: "{{ docker_image_url }}ironic-api"
  ironic_api_tag: "{{ ironic_tag }}"
@@ -1990,7 +1990,7 @@ index 30271d8a2..dbde79f81 100644
  
  deps =
 diff --git a/zuul.d/scenarios/aio.yaml b/zuul.d/scenarios/aio.yaml
-index fbde38384..8012f2d29 100644
+index b52f77ba9..624ebdb97 100644
 --- a/zuul.d/scenarios/aio.yaml
 +++ b/zuul.d/scenarios/aio.yaml
 @@ -6,7 +6,7 @@

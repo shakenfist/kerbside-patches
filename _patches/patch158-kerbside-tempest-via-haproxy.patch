@@ -1,6 +1,6 @@
-commit 9824145c8bb1128da2c128404a55f84a1793a6dc
+commit ffb87880938b7d96b015e4222d2045643e7cfd47
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:07:19 2026 +1100
+Date:   Tue Dec 1 17:31:48 2026 +1100
 
     Run a Kerbside-fronted SPICE tempest test in the kerbside scenario.
     
@@ -29,10 +29,10 @@ Date:   Tue Nov 24 19:07:19 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/roles/kolla-ansible-tempest/defaults/main.yml b/roles/kolla-ansible-tempest/defaults/main.yml
-index ad9fe7bcf..fe06c694e 100644
+index f4bf7fd18..2ae0d73dc 100644
 --- a/roles/kolla-ansible-tempest/defaults/main.yml
 +++ b/roles/kolla-ansible-tempest/defaults/main.yml
-@@ -8,6 +8,7 @@ kolla_ansible_tempest_cirros_ver: "0.6.3"
+@@ -9,6 +9,7 @@ kolla_ansible_tempest_concurrency: 4
  kolla_ansible_tempest_discover_overrides: []
  kolla_ansible_tempest_exclude_regex: []
  kolla_ansible_tempest_packages_extra: []
@@ -41,7 +41,7 @@ index ad9fe7bcf..fe06c694e 100644
  kolla_ansible_tempest_upper_constraints: >-
    {{ upper_constraints_file | default(ansible_env.HOME +
 diff --git a/roles/kolla-ansible-tempest/tasks/main.yml b/roles/kolla-ansible-tempest/tasks/main.yml
-index cdeefafbc..a7ce8b7bd 100644
+index be17e433c..2afc51610 100644
 --- a/roles/kolla-ansible-tempest/tasks/main.yml
 +++ b/roles/kolla-ansible-tempest/tasks/main.yml
 @@ -1,7 +1,7 @@
@@ -75,10 +75,10 @@ index 3474a158f..2fb556ed4 100644
  {{ host }} ansible_host={{ hostvars[host]['ansible_host'] }}
  {%     endfor %}
 diff --git a/zuul.d/scenarios/kerbside.yaml b/zuul.d/scenarios/kerbside.yaml
-index 18b7a6a9f..91f571cde 100644
+index b496bf889..6ed9315bf 100644
 --- a/zuul.d/scenarios/kerbside.yaml
 +++ b/zuul.d/scenarios/kerbside.yaml
-@@ -15,8 +15,11 @@
+@@ -16,8 +16,11 @@
        kolla_ansible_tempest_regex:
          - .*smoke.*
          - tempest\.api\.compute\.admin\.test_spice
@@ -90,7 +90,7 @@ index 18b7a6a9f..91f571cde 100644
        scenario_images_extra:
          - ^kerbside
          - ^nova-libvirt-spice
-@@ -36,6 +39,20 @@
+@@ -37,6 +40,20 @@
      parent: kolla-ansible-kerbside-base
      nodeset: kolla-ansible-ubuntu-noble-16GB
  
@@ -111,7 +111,7 @@ index 18b7a6a9f..91f571cde 100644
  - project-template:
      name: kolla-ansible-scenario-kerbside
      description: |
-@@ -45,3 +62,4 @@
+@@ -46,3 +63,4 @@
          - kolla-ansible-debian-trixie-kerbside
          - kolla-ansible-rocky-10-kerbside
          - kolla-ansible-ubuntu-noble-kerbside

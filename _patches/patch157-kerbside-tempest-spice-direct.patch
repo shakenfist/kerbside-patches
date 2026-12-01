@@ -1,6 +1,6 @@
-commit 8cfb0f7f5d27728377b49dd999aa69f16f56be9c
+commit fda1adbfee58f4ef7bf2b01f2837c07382572259
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:07:19 2026 +1100
+Date:   Tue Dec 1 17:31:48 2026 +1100
 
     Run the spice-direct tempest test in the kerbside scenario.
     
@@ -31,7 +31,7 @@ Date:   Tue Nov 24 19:07:19 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/roles/kolla-ansible-tempest/defaults/main.yml b/roles/kolla-ansible-tempest/defaults/main.yml
-index 0f27a5b68..ad9fe7bcf 100644
+index 66ceeb23e..f4bf7fd18 100644
 --- a/roles/kolla-ansible-tempest/defaults/main.yml
 +++ b/roles/kolla-ansible-tempest/defaults/main.yml
 @@ -6,6 +6,7 @@ kolla_ansible_tempest_packages:
@@ -43,7 +43,7 @@ index 0f27a5b68..ad9fe7bcf 100644
  kolla_ansible_tempest_packages_extra: []
  kolla_ansible_tempest_regex: []
 diff --git a/roles/kolla-ansible-tempest/tasks/main.yml b/roles/kolla-ansible-tempest/tasks/main.yml
-index 3419f4e16..cdeefafbc 100644
+index ff14e3c33..be17e433c 100644
 --- a/roles/kolla-ansible-tempest/tasks/main.yml
 +++ b/roles/kolla-ansible-tempest/tasks/main.yml
 @@ -28,6 +28,7 @@
@@ -55,10 +55,10 @@ index 3419f4e16..cdeefafbc 100644
    changed_when: false
  
 diff --git a/zuul.d/scenarios/kerbside.yaml b/zuul.d/scenarios/kerbside.yaml
-index 554c34098..18b7a6a9f 100644
+index b8b7877c2..b496bf889 100644
 --- a/zuul.d/scenarios/kerbside.yaml
 +++ b/zuul.d/scenarios/kerbside.yaml
-@@ -12,6 +12,11 @@
+@@ -13,6 +13,11 @@
      vars:
        scenario: kerbside
        kolla_build_images: true

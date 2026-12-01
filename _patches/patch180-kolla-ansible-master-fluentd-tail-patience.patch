@@ -1,6 +1,6 @@
-commit f4b702beed4c6392395b01ed050a29218ff67602
+commit e82e91d590011a1e71ab6a6dfc7cd6072c4df150
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:05:55 2026 +1100
+Date:   Tue Dec 1 17:22:56 2026 +1100
 
     CI: Wait for fluentd to tail late log files.
     

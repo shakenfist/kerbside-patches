@@ -1,6 +1,6 @@
-commit c25849c57140d6b88c166c69d1fb946ffb21597c
+commit 6057fa3017c8741816eed0cba114267d8e4944a8
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:08:11 2026 +1100
+Date:   Tue Dec 1 17:33:53 2026 +1100
 
     Install the kerbside-proxy wheel into kerbside images.
     

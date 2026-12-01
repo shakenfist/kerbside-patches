@@ -1,6 +1,6 @@
-commit 5f3cd740d8d62b5bdb6b153ee26f051b0ac2f045
+commit 26c2cabf063e51d36f029810c8bcaf2f6cc90820
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:07:49 2026 +1100
+Date:   Tue Dec 1 17:32:13 2026 +1100
 
     Add a kolla-ansible deployer image.
     

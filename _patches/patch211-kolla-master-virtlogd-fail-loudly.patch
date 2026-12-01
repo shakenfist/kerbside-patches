@@ -1,6 +1,6 @@
-commit 950e700c331f7fc5f157672445d5f07d1ea3f57c
+commit 6fb5b4a06476e70e9bef4d192d52148dfbe68c99
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:14:00 2026 +1100
+Date:   Tue Dec 1 17:41:53 2026 +1100
 
     nova: Fail nova_libvirt start without virtlogd
     

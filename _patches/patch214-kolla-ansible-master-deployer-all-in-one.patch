@@ -1,6 +1,6 @@
-commit ec70750d552c613879cdca249dd55606d9d7c56b
+commit f579904e3c76aa066f0cc9de6cf386b09e14a347
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:01 2026 +1100
+Date:   Tue Dec 1 17:40:41 2026 +1100
 
     Add an nsenter friendly all-in-one inventory.
     

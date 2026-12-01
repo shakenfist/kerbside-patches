@@ -1,6 +1,6 @@
-commit 3634e4b22399537a33a0716ad8d60596b777f99c
+commit b88fa03c027e2f2d9c0b579f68b7f3daa6f1a77b
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:06:53 2026 +1100
+Date:   Tue Dec 1 17:25:38 2026 +1100
 
     nova: Precheck for a host virtlogd
     

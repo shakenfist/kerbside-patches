@@ -1,6 +1,6 @@
-commit 3aab8b29d8651672f3a3371106bb05d94bd416d1
+commit dadede23eef996003c32f6a96aa59987327e0cf6
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:08:48 2026 +1100
+Date:   Tue Dec 1 17:35:10 2026 +1100
 
     ovn: Keep server-only imports out of the OVN agent
     
@@ -10,7 +10,7 @@ Date:   Tue Nov 24 19:08:48 2026 +1100
     module and the server worker classes to build one mapping, and so loads
     every DB model and object; only the server uses them. Import them where
     used, and test the OVN agent's imports as the previous change does.
-
+    
     impl_idl_ovn gained its maintenance import in commit 9081253c51 ("ovn:
     Gate startup synchronization on maintenance leadership"), after the
     first revision of this change, which is why the new test caught it.
@@ -160,7 +160,7 @@ index c79e05db7b..dd60ebdce4 100644
      @tenacity.retry(
          wait=tenacity.wait_exponential(
 diff --git a/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovsdb_monitor.py b/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovsdb_monitor.py
-index 412fb78e2a..b999329054 100644
+index 732ebc6ddb..9287a8a3e9 100644
 --- a/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovsdb_monitor.py
 +++ b/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovsdb_monitor.py
 @@ -33,11 +33,8 @@ from ovsdbapp.backend.ovs_idl import idlutils
@@ -175,7 +175,7 @@ index 412fb78e2a..b999329054 100644
  from neutron.plugins.ml2.drivers.ovn.agent import neutron_agent as n_agent
  from neutron.plugins.ml2.drivers.ovn.mech_driver.ovsdb.extensions import \
      placement
-@@ -749,6 +746,11 @@ class LogicalSwitchPortUpdateLogicalRouterPortEvent(LogicalSwitchPortEvent):
+@@ -754,6 +751,11 @@ class LogicalSwitchPortUpdateLogicalRouterPortEvent(LogicalSwitchPortEvent):
  
          # TODO(ralonsoh): store the router "flavor_id" in the LSP.external_ids
          # or the LRP.external_ids (better the second).
@@ -187,7 +187,7 @@ index 412fb78e2a..b999329054 100644
          admin_context = neutron_context.get_admin_context()
          router = router_obj.Router.get_object(admin_context, id=device_id,
                                                fields=('flavor_id', ))
-@@ -1087,6 +1089,10 @@ class OvnIdlDistributedLock(BaseOvnIdl):
+@@ -1092,6 +1094,10 @@ class OvnIdlDistributedLock(BaseOvnIdl):
          self.driver = driver
          self.notify_handler = OvnDbNotifyHandler(driver)
          self._node_uuid = self.driver.node_uuid
@@ -198,7 +198,7 @@ index 412fb78e2a..b999329054 100644
          self._hash_ring = hash_ring_manager.HashRingManager(
              self.driver.hash_ring_group)
  
-@@ -1107,6 +1113,9 @@ class OvnIdlDistributedLock(BaseOvnIdl):
+@@ -1112,6 +1118,9 @@ class OvnIdlDistributedLock(BaseOvnIdl):
              touch_timeout = timeutils.utcnow() - datetime.timedelta(
                  seconds=ovn_const.HASH_RING_TOUCH_INTERVAL)
              if not node_last_touch or touch_timeout >= node_last_touch:
@@ -295,7 +295,7 @@ index 111592026f..dc8a7aa56f 100644
      class OvsdbClientTestCommand(utils.OvsdbClientCommand):
          COMMAND = 'test'
 diff --git a/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py b/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py
-index 7483ee3fd2..95fb36d0a7 100644
+index c15d7152c5..00c070caaf 100644
 --- a/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py
 +++ b/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py
 @@ -18,6 +18,7 @@ import os
@@ -306,7 +306,7 @@ index 7483ee3fd2..95fb36d0a7 100644
  from neutron_lib.plugins import constants as n_const
  from neutron_lib.plugins import directory
  from oslo_utils import timeutils
-@@ -677,6 +678,30 @@ class TestLogicalSwitchPortUpdateLogicalRouterPortEvent(base.BaseTestCase):
+@@ -746,6 +747,30 @@ class TestLogicalSwitchPortUpdateLogicalRouterPortEvent(base.BaseTestCase):
                  LogicalSwitchPortUpdateLogicalRouterPortEvent(driver))
          self.assertFalse(hasattr(event, 'admin_context'))
  

@@ -1,6 +1,6 @@
-commit 074b6bfa1dad6c2db98f353b33dd90f0faacd0c0
+commit 0c70c03009fb7cd8a8b5f333731b5b00c30e5715
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:00 2026 +1100
+Date:   Tue Dec 1 17:40:41 2026 +1100
 
     Support image digests in kolla_container.
     

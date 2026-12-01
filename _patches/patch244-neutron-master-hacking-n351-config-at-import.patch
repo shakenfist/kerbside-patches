@@ -1,6 +1,6 @@
-commit de4f8b19253b82e27d8e29cee8e6fd7ed91812eb
+commit 895e6e448b404f6811433b7fb0e0638e82b3e0b8
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:10:48 2026 +1100
+Date:   Tue Dec 1 17:45:47 2026 +1100
 
     hacking: Add N351 for config reads at import time
     
@@ -141,7 +141,7 @@ index cec4489b1e..7d5190de99 100644
 +        # Default arguments are evaluated when the function is defined.
 +        self.assertEqual([0], check([(0, 'def foo(x=cfg.CONF.foo):')]))
 diff --git a/tox.ini b/tox.ini
-index 10f048cb41..7d4cd4b96a 100644
+index 5f8edb7818..e6776e84a0 100644
 --- a/tox.ini
 +++ b/tox.ini
 @@ -246,6 +246,7 @@ extension =

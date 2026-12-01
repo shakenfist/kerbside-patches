@@ -1,6 +1,6 @@
-commit 3aa295a5fd05eed8f32a25b3fce164834a44563e
+commit fcc70db3346841bff2bbf52eee68d52866e24a73
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:32 2026 +1100
+Date:   Tue Dec 1 17:41:15 2026 +1100
 
     Convert the compute services to JSON logging.
     
@@ -68,7 +68,7 @@ index 37832a33e..4c5fdc7a3 100644
  log_file = /var/log/kolla/masakari/masakari-api.log
  {% else %}
 diff --git a/ansible/roles/nova-cell/templates/nova.conf.j2 b/ansible/roles/nova-cell/templates/nova.conf.j2
-index 01793f6a7..bcb746601 100644
+index a4e317de7..c52f20c57 100644
 --- a/ansible/roles/nova-cell/templates/nova.conf.j2
 +++ b/ansible/roles/nova-cell/templates/nova.conf.j2
 @@ -1,6 +1,7 @@
@@ -80,7 +80,7 @@ index 01793f6a7..bcb746601 100644
  log_dir = /var/log/kolla/nova
  
 diff --git a/ansible/roles/nova/templates/nova.conf.j2 b/ansible/roles/nova/templates/nova.conf.j2
-index 3a96e3749..248ed6a76 100644
+index 038fdc8c7..c60d5ce55 100644
 --- a/ansible/roles/nova/templates/nova.conf.j2
 +++ b/ansible/roles/nova/templates/nova.conf.j2
 @@ -1,6 +1,7 @@

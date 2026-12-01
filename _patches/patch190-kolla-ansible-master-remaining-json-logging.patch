@@ -1,6 +1,6 @@
-commit 0f94f4103075df6db17d26e77edc1cbacb386141
+commit 65937f8a298da964c4fcfe58535cb0f621b08dc6
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:33 2026 +1100
+Date:   Tue Dec 1 17:41:16 2026 +1100
 
     Convert the remaining services to JSON logging.
     

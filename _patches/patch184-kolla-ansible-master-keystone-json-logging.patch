@@ -1,6 +1,6 @@
-commit b45fb31394187faddbb74d0d276098ba5a4501a3
+commit ff64c66f2fe183dcddf920103fc8a4063b85cf1f
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:32 2026 +1100
+Date:   Tue Dec 1 17:41:15 2026 +1100
 
     Let Keystone log JSON.
     

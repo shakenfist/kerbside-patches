@@ -1,6 +1,6 @@
-commit fa563a5db1c31c09b8d8f28c2a4cc3d1783e547b
+commit aee39a3690b56485cbcc5cfb5456b9581f298c81
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:33 2026 +1100
+Date:   Tue Dec 1 17:41:16 2026 +1100
 
     Document JSON logging.
     
