@@ -56,7 +56,13 @@ VMLINUZ=${VMLINUZ:-$Q/guest/vmlinuz}
 # line means what the caller meant rather than a path under results/.
 INITRD=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 OUT=$K/results/$1
-rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
+# Each step guarded: this script runs under `set -u` alone, so without
+# the || exit a failed mkdir or cd would leave the cwd where the caller
+# was standing and qemu would scatter serial.log, trace.log and
+# qemu.log through it.
+rm -rf "$OUT" || exit 1
+mkdir -p "$OUT" || exit 1
+cd "$OUT" || exit 1
 timeout -s KILL ${SECS:-15} "$QEMU" -enable-kvm -m 512 -smp 2 \
     -kernel "$VMLINUZ" -initrd "$INITRD" \
     -append "console=ttyS0 loglevel=4 rdinit=/init anim.delay=2 anim.fps=30" \

@@ -130,15 +130,21 @@ unmailable by accident; a v2 restages from those same two absences.
 The tag survives as a minority convention (427 of 4680 non-merge
 mainline commits since 2026-10-20), so dropping it is a close call;
 [`linux/series/v1/BUG-REPORT.md`](linux/series/v1/BUG-REPORT.md) argues
-it both ways. Recipients (dri-devel, the DRM misc maintainers, the
-`Fixes:` commit's author, and Zack Rusin for vmwgfx) come from
-`get_maintainer.pl` and are recorded for submission time, not baked
-into the patch; it does not emit the virtio-gpu maintainers, who are
-worth adding by hand. Mainline has carried a narrower, virtio-gpu-only
-fix for the same underlying bug since v7.4 (`a9cc9905ddb7`, with no
-stable tag, so no stable branch has it and `vmwgfx` is unfixed
-everywhere); the cover note should say so and let maintainers choose
-between the two.
+it both ways. Recipients came from `get_maintainer.pl` and were derived again at
+send time rather than baked into the patch: the five DRM misc
+maintainers, with dri-devel, LKML, the `Fixes:` commit's author and
+Zack Rusin for vmwgfx on Cc. The virtio-gpu maintainers are
+deliberately **not** among them -- `get_maintainer.pl` does not emit
+them, because the patch touches no virtio file, and in mainline it
+asks nothing of them; adding them by hand would only be right for a
+submission that also asked for the virtio-gpu backport.
+`stable@vger.kernel.org` was not mailed either, since the `Cc: stable`
+trailer asks for a backport once the patch is in mainline rather than
+now. Mainline has carried a narrower, virtio-gpu-only fix for the same
+underlying bug since v7.4 (`a9cc9905ddb7`, with no stable tag, so no
+stable branch has it and `vmwgfx` is unfixed everywhere); a single
+patch needs no cover letter, so that argument is made in the commit
+message and the `Notes:` block instead.
 
 ### openvswitch -- to be submitted by Michael
 

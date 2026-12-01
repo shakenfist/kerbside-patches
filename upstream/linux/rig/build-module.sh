@@ -37,6 +37,12 @@
 #                          is (nor is it on snapshot.debian.org's
 #                          "latest", being a security update) -- see
 #                          ../README.md for how to pick one.
+#   GUEST_BUILD            the directory ../../qemu/rig/guest/build.sh
+#                          used as its own WORK, holding the guest
+#                          /init, mods-stock and kernel-sysroot
+#                          (default $QEMU_RIG/guest/.build). Needed
+#                          only when that script was run with a
+#                          non-default WORK.
 #   QEMU_RIG               the qemu rig holding the guest (default
 #                          ../../qemu/rig).
 #   WORK                   scratch directory (default: ./.build).
@@ -62,9 +68,24 @@ fi
 # vermagic does not match the booted vmlinuz is rejected by the
 # guest's finit_module(), which passes no ignore-vermagic flag.
 if [ -z "${DEBIAN_KERNEL_VERSION:-}" ]; then
-    # `|| true` because of pipefail: head closing the pipe early makes
-    # find exit on SIGPIPE, which would otherwise end the script here.
-    deb=$(find "$GUEST_BUILD" -maxdepth 1 -name 'linux-image-*_amd64.deb' | head -1 || true)
+    # The vmlinuz run-trace.sh will boot decides the ABI, because that
+    # is the thing the rebuilt module's vermagic has to match.
+    # $GUEST_BUILD persists between runs and can hold several kernels'
+    # packages, so the newest deb there is not necessarily the one whose
+    # vmlinuz is in place; `file` reads the version out of the image.
+    # Highest version in $GUEST_BUILD is the fallback for a guest built
+    # before this, or a vmlinuz `file` cannot read.
+    abi=$(file -b "$QEMU_RIG/guest/vmlinuz" 2>/dev/null \
+            | sed -n 's/.*version \([^ ]*\) .*/\1/p')
+    deb=""
+    if [ -n "$abi" ]; then
+        deb=$(find "$GUEST_BUILD" -maxdepth 1 \
+                   -name "linux-image-${abi}_*_amd64.deb" | head -1 || true)
+    fi
+    if [ -z "$deb" ]; then
+        deb=$(find "$GUEST_BUILD" -maxdepth 1 \
+                   -name 'linux-image-*_amd64.deb' | sort -V | tail -1 || true)
+    fi
     if [ -n "$deb" ]; then
         DEBIAN_KERNEL_VERSION=$(basename "$deb" | sed 's/.*_\(.*\)_amd64\.deb/\1/')
         echo "building against the guest's kernel, $DEBIAN_KERNEL_VERSION"
@@ -80,18 +101,21 @@ mkdir -p "$WORK"
 # unpacked, rather than discovering the mismatch as an unhelpful
 # "Invalid argument" from the guest's module load.
 if [ -d "$GUEST_BUILD/kernel-sysroot" ]; then
-    # Both module paths are offered because Debian moved to
-    # /usr/lib/modules with usrmerge, so one of the two is always
-    # missing and find always exits non-zero: under pipefail that is
-    # the pipeline's status, hence `|| true`. The empty case is handled
-    # by the ${guest_abi:-none} below.
-    guest_abi=$(find "$GUEST_BUILD/kernel-sysroot/usr/lib/modules" \
-                     "$GUEST_BUILD/kernel-sysroot/lib/modules" \
-                     -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1 || true)
-    guest_abi=$(basename "${guest_abi:-none}")
-    if [ "$guest_abi" != "${ABI}-amd64" ]; then
-        echo "guest kernel is $guest_abi but this would build for ${ABI}-amd64;" >&2
-        echo "rerun $QEMU_RIG/guest/build.sh with the same DEBIAN_KERNEL_VERSION" >&2
+    # Ask whether this ABI's tree is there, rather than listing the
+    # trees and comparing the first: both /usr/lib/modules (usrmerge)
+    # and /lib/modules (older packages) are accepted, and a $WORK
+    # reused across versions holds a tree per kernel, so "the first
+    # one" is neither this build's nor necessarily the guest's.
+    have_tree=no
+    for d in "$GUEST_BUILD/kernel-sysroot/usr/lib/modules/${ABI}-amd64" \
+             "$GUEST_BUILD/kernel-sysroot/lib/modules/${ABI}-amd64"; do
+        [ -d "$d" ] && have_tree=yes && break
+    done
+    if [ "$have_tree" != yes ]; then
+        echo "no ${ABI}-amd64 module tree in $GUEST_BUILD/kernel-sysroot," >&2
+        echo "so the guest was not built for the kernel this would build" >&2
+        echo "against; rerun $QEMU_RIG/guest/build.sh with" >&2
+        echo "DEBIAN_KERNEL_VERSION=$DEBIAN_KERNEL_VERSION" >&2
         exit 1
     fi
 fi

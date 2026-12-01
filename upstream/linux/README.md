@@ -196,26 +196,30 @@ Debian 6.12.118-1; `results/README.md` records what that reproduced.
 
 ### Choosing the kernel version
 
-Both scripts take `DEBIAN_KERNEL_VERSION`, and it has to be a version
-whose whole package set is still in the archive. Debian keeps only the
-current `linux-headers`/`linux-kbuild`/`linux-source` for a release, and
+Both scripts take `DEBIAN_KERNEL_VERSION`, and both default to
+6.12.118-1, which is the version the run recorded in `results/` used, so
+the commands below work without setting it. Set it only to build against
+a different kernel -- and then it has to be a version whose *whole*
+package set is still in the archive. Debian keeps only the current
+`linux-headers`/`linux-kbuild`/`linux-source` for a release, and
 `snapshot.debian.org`'s `latest` does not carry superseded security
 updates either, so the 6.12.101-1 the original measurement used can no
-longer be fetched at all -- only its `linux-image` is still published.
-Pick one that is:
+longer be fetched at all -- only its `linux-image` is still published,
+which is exactly the trap: the guest builds happily on it and the module
+build then finds nothing to build against. That is why `guest/build.sh`
+no longer defaults to it. Pick one whose headers are still published:
 
 ```
 apt-cache search --names-only '^linux-headers-6\.12.*deb13-amd64$'
 ```
 
-and pass the same value to both scripts. Passing it is the point:
-`guest/build.sh` on its own defaults to 6.12.101-1 for the qemu rig's
-baseline, whose `linux-image` *is* still published, so the guest builds
-happily and only the module build then finds nothing to build against.
-`build-module.sh` defaults to whatever `guest/build.sh` last built, read
-out of its `.build`, and refuses to build for a different ABI than the
-guest kernel it finds -- a mismatch is only visible in the guest as
-`finit_module()` returning `EINVAL`, which is not a useful clue.
+and pass the same value to both scripts. `build-module.sh` takes the
+version from the `vmlinuz` `guest/build.sh` left in place -- that is the
+kernel `run-trace.sh` boots, so it is the one the rebuilt module's
+vermagic has to match -- and refuses to build unless that kernel's
+module tree is in the guest's sysroot. A mismatch is only visible in the
+guest as `finit_module()` returning `EINVAL`, which is not a useful
+clue, so it is worth catching on the host.
 
 ### Steps
 
