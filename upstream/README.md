@@ -71,6 +71,7 @@ sufficient to know what a script needs.
 | `base_sha` | The full 40-character commit SHA the current series was last verified to `git am` cleanly onto. |
 | `current_series` | Which `series/vN/` directory is the one to apply. |
 | `disposition` | `carry` (kept downstream, not submitted upstream) or `submit` (mailed upstream; see the project's own notes below). |
+| `submitted` | (optional) when `current_series` was mailed upstream, the list it went to, and the archive URL of the posting. Absent until a series has been sent; it is the authority for the send date and `Message-ID:`, because `git send-email` rewrites both and the stored patch file keeps whatever `git format-patch` wrote. |
 | `also_applies_to` | (optional) other refs the series was confirmed to also apply to cleanly, each with the base SHA tested and the `repo` to fetch it from -- which matters when the ref lives in a different tree, e.g. Linux stable tags are in `stable/linux.git`, not `torvalds/linux.git`. Informational only. |
 
 ## Per-project status
@@ -104,7 +105,7 @@ The rigs beside each series are covered by the same licence as the series
 they exercise, because each reproduces or links against that project's
 code. Add an SPDX identifier to any new rig file that does.
 
-### linux -- to be submitted by Michael
+### linux -- submitted by Michael, awaiting review
 
 The kernel's
 [`Documentation/process/coding-assistants.rst`](https://docs.kernel.org/process/coding-assistants.html)
@@ -117,24 +118,33 @@ references", v7.4-rc1) deleted it from `coding-assistants.rst` and
 which now reports an error for `Assisted-by: LLM`. Disclosure instead
 goes in prose, per `Documentation/process/generated-content.rst`. So
 `linux/series/v1/0001-*.patch` carries **no** `Assisted-by:` trailer and
-discloses the tool use in its `Notes:` block, behind a `[Sender: ...]`
-marker that Michael deletes once he has adopted its first-person
-review statement, and deliberately **no**
-`Signed-off-by` -- only Michael can add that, by hand, immediately
-before sending, since it is his attestation that he wrote or reviewed
-the patch and has the right to submit it under the kernel's license.
+discloses the tool use in its `Notes:` block. It was staged behind a
+`[Sender: ...]` marker and with **no** `Signed-off-by`, both of which
+Michael added or removed by hand before sending -- the sign-off is his
+attestation that he wrote or reviewed the patch and has the right to
+submit it under the kernel's license, so only he can add it, and the
+kernel states an AI agent must not. Both are now present in the staged
+patch, because it is the text that was sent (`config.yaml`'s
+`submitted` block), so it no longer has the property of being
+unmailable by accident; a v2 restages from those same two absences.
 The tag survives as a minority convention (427 of 4680 non-merge
 mainline commits since 2026-10-20), so dropping it is a close call;
 [`linux/series/v1/BUG-REPORT.md`](linux/series/v1/BUG-REPORT.md) argues
-it both ways. Recipients (dri-devel, the DRM misc maintainers, the
-`Fixes:` commit's author, and Zack Rusin for vmwgfx) come from
-`get_maintainer.pl` and are recorded for submission time, not baked
-into the patch; it does not emit the virtio-gpu maintainers, who are
-worth adding by hand. Mainline has carried a narrower, virtio-gpu-only
-fix for the same underlying bug since v7.4 (`a9cc9905ddb7`, with no
-stable tag, so no stable branch has it and `vmwgfx` is unfixed
-everywhere); the cover note should say so and let maintainers choose
-between the two.
+it both ways. Recipients came from `get_maintainer.pl` and were derived again at
+send time rather than baked into the patch: the five DRM misc
+maintainers, with dri-devel, LKML, the `Fixes:` commit's author and
+Zack Rusin for vmwgfx on Cc. The virtio-gpu maintainers are
+deliberately **not** among them -- `get_maintainer.pl` does not emit
+them, because the patch touches no virtio file, and in mainline it
+asks nothing of them; adding them by hand would only be right for a
+submission that also asked for the virtio-gpu backport.
+`stable@vger.kernel.org` was not mailed either, since the `Cc: stable`
+trailer asks for a backport once the patch is in mainline rather than
+now. Mainline has carried a narrower, virtio-gpu-only fix for the same
+underlying bug since v7.4 (`a9cc9905ddb7`, with no stable tag, so no
+stable branch has it and `vmwgfx` is unfixed everywhere); a single
+patch needs no cover letter, so that argument is made in the commit
+message and the `Notes:` block instead.
 
 ### openvswitch -- to be submitted by Michael
 

@@ -27,10 +27,27 @@
 # Debian's libc6-dev + libdrm-dev cover both), cpio, gzip, dpkg-deb,
 # and either apt-get download or network access to snapshot.debian.org
 # for step 2.
-set -eu
+# pipefail so make_initrd's find|cpio|gzip cannot fail into a short but
+# valid .gz that only shows up later as a guest which does not boot.
+# The find|head substitutions below each carry `|| true` for it: one of
+# the two module paths never exists under usrmerge, so find reliably
+# exits non-zero, and head closing the pipe early can do the same.
+set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-DEBIAN_KERNEL_VERSION=${DEBIAN_KERNEL_VERSION:-6.12.101-1}
+# 6.12.118-1, not the 6.12.101-1 the original measurement used: only
+# 6.12.101's linux-image is still published, so a rig built on that
+# default dead-ends at ../../../linux/rig/build-module.sh, which needs
+# linux-headers/linux-kbuild/linux-source for the same version. See
+# ../../../linux/README.md's "Choosing the kernel version".
+DEBIAN_KERNEL_VERSION=${DEBIAN_KERNEL_VERSION:-6.12.118-1}
 WORK=${WORK:-$HERE/.build}
+# Everything below selects by this exact ABI rather than taking the
+# first match in $WORK. $WORK persists between runs, so after a version
+# change it holds both kernels' packages, both vmlinuz images and both
+# module trees -- and an unordered `find | head -1` would pair this
+# run's vmlinuz with the other kernel's modules, whose vermagic the
+# guest then rejects as a bare EINVAL from finit_module().
+GUEST_ABI=${DEBIAN_KERNEL_VERSION%-*}+deb13-amd64
 mkdir -p "$WORK"
 
 # 1. Compile the two static PID-1 programs. Each becomes the /init of
@@ -52,7 +69,8 @@ build_init init2.c init2
 # is the fallback used here so this step also works on a host that
 # does not carry a deb13 apt source.
 fetch_kernel_image() {
-    local pkg="linux-image-${DEBIAN_KERNEL_VERSION%-*}+deb13-amd64"
+    local pkg="linux-image-$GUEST_ABI"
+    local deb="$WORK/${pkg}_${DEBIAN_KERNEL_VERSION}_amd64.deb"
     # Download from $WORK: apt-get download writes to the current
     # directory, and Dir::Cache::archives names the package cache rather
     # than the download target, so passing it left the .deb wherever the
@@ -63,25 +81,35 @@ fetch_kernel_image() {
     else
         local url="https://snapshot.debian.org/archive/debian/latest/pool/main/l/linux/${pkg}_${DEBIAN_KERNEL_VERSION}_amd64.deb"
         echo "apt-get download failed; trying $url" >&2
-        curl -fsSLo "$WORK/${pkg}.deb" "$url"
+        # Same filename apt-get download would have produced, not a
+        # bare ${pkg}.deb: ../../../linux/rig/build-module.sh reads the
+        # kernel version back out of this name to decide what to build
+        # against, and a name without the version in it made it fall
+        # through to its own hardcoded default instead.
+        curl -fsSLo "$WORK/${pkg}_${DEBIAN_KERNEL_VERSION}_amd64.deb" "$url"
     fi
     mkdir -p "$WORK/kernel-sysroot"
-    dpkg-deb -x "$WORK/${pkg}"*.deb "$WORK/kernel-sysroot"
+    [ -f "$deb" ] || { echo "no $deb after fetching $pkg" >&2; exit 1; }
+    dpkg-deb -x "$deb" "$WORK/kernel-sysroot"
 }
 fetch_kernel_image
 
-VMLINUZ=$(find "$WORK/kernel-sysroot/boot" -name 'vmlinuz-*' | head -1)
+VMLINUZ=$WORK/kernel-sysroot/boot/vmlinuz-$GUEST_ABI
+[ -f "$VMLINUZ" ] || { echo "no $VMLINUZ in the extracted package" >&2; exit 1; }
 cp "$VMLINUZ" "$HERE/vmlinuz"
 
 # Debian ships the modules under /usr/lib/modules since usrmerge; this
 # looked only in /lib/modules, which trixie's kernel packages do not
 # have, so MODDIR came back empty and every later step found nothing.
-# Both are accepted, so an older package still works.
-MODDIR=$(find "$WORK/kernel-sysroot/usr/lib/modules" \
-              "$WORK/kernel-sysroot/lib/modules" \
-              -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)
+# Both are accepted, so an older package still works -- but it is this
+# ABI's tree either way, not whichever one find happened to list first.
+MODDIR=""
+for d in "$WORK/kernel-sysroot/usr/lib/modules/$GUEST_ABI" \
+         "$WORK/kernel-sysroot/lib/modules/$GUEST_ABI"; do
+    [ -d "$d" ] && MODDIR=$d && break
+done
 if [ -z "$MODDIR" ]; then
-    echo "no module tree in the extracted kernel package" >&2
+    echo "no $GUEST_ABI module tree in the extracted kernel package" >&2
     exit 1
 fi
 STOCK_MODS="virtio_dma_buf.ko drm.ko drm_kms_helper.ko drm_shmem_helper.ko virtio-gpu.ko"
@@ -92,11 +120,16 @@ collect_stock_modules() {
     local mod
     for mod in $STOCK_MODS; do
         local path
-        path=$(find "$MODDIR" -name "${mod}*" | head -1)
+        path=$(find "$MODDIR" -name "${mod}*" | head -1 || true)
         [ -n "$path" ] || { echo "module $mod not found under $MODDIR" >&2; exit 1; }
         case $path in
             *.xz) cp "$path" "$dest/${mod}.xz" ;;
-            *) xz -c "$path" > "$dest/${mod}.xz" ;;
+            # --check=crc32 --lzma2=dict=1MiB are what the kernel's own
+            # scripts/Makefile.modinst uses, and what the in-kernel xz
+            # decompressor will accept: plain `xz -c` output (CRC64)
+            # fails module load with "decompression failed with status 6",
+            # which reaches init.c as a bare EINVAL.
+            *) xz -c --check=crc32 --lzma2=dict=1MiB "$path" > "$dest/${mod}.xz" ;;
         esac
     done
 }
@@ -151,7 +184,9 @@ make_initrd() {
     chmod 755 "$stage/init"
     mkdir -p "$stage/m"
     cp "$moddir"/*.ko.xz "$stage/m/"
-    (cd "$stage" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$HERE/$out"
+    # --quiet drops cpio's "NNN blocks" chatter while keeping its real
+    # diagnostics, which the old 2>/dev/null discarded along with it.
+    (cd "$stage" && find . | cpio -o -H newc --quiet | gzip -9) > "$HERE/$out"
     rm -rf "$stage"
 }
 

@@ -1,6 +1,6 @@
-commit 615c551d7420ba1d52bbc2a7eed4bc1bee91cdf1
+commit 24fe67931e0cf8188fee11670171bf6b7e2cb9e4
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:00 2026 +1100
+Date:   Tue Dec 1 17:40:40 2026 +1100
 
     Ignore deployer.conf in check-config.sh.
     

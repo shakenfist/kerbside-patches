@@ -69,7 +69,7 @@ kolla-ansible:
     status: push
   kolla-ansible-fluentd-virtlogd:
     description: Bug fix
-    upstream: https://review.opendev.org/c/openstack/kolla-ansible/+/1010517
+    upstream: https://review.opendev.org/c/openstack/kolla-ansible/+/1010532
     status: push
   kolla-ansible-host-virtlogd-precheck:
     description: Bug fix
@@ -103,8 +103,7 @@ neutron:
   neutron-import-memory-007:
     description: OVS agent memory usage cleanups
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012170
-    status: carry
-    note: Needs reviewer to reply
+    status: push
 
   # Incomplete and not yet pushed
   neutron-agent-typing-base:
@@ -116,8 +115,7 @@ oslo.messaging:
   oslo.messaging-import-memory-011:
     description: Find patched threading without importing eventlet
     upstream: https://review.opendev.org/c/openstack/oslo.messaging/+/1012179
-    status: carry
-    note: Has one +2.
+    status: push
 
 oslo.service:
   oslo.service-import-memory-012:
@@ -135,8 +133,7 @@ oslo.utils:
   oslo.utils-import-memory-010:
     description: Do not import eventlet in eventletutils until used
     upstream: https://review.opendev.org/c/openstack/oslo.utils/+/1012175
-    status: carry
-    note: Has one +2
+    status: push
 
 placement:
   placement-import-memory-009:

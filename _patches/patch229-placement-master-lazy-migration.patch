@@ -1,6 +1,6 @@
-commit 02580a3fc0c85374d310b2c7900701f7c0dd4c3e
+commit 56ea43bde866003d5b31855d757359cfa13dbc91
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:12:34 2026 +1100
+Date:   Tue Dec 1 17:40:13 2026 +1100
 
     Import migrations only when syncing on startup
     

@@ -1,6 +1,6 @@
-commit 7dca0b4178229e087ca8a0442f87064e8448e264
+commit cc856df6c77c323d601a69ef36c844db4593ef7e
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:09:28 2026 +1100
+Date:   Tue Dec 1 17:35:53 2026 +1100
 
     dhcp: Keep every segment's subnets on the cached network
     

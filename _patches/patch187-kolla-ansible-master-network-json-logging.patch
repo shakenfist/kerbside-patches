@@ -1,6 +1,6 @@
-commit 614299687414dd2e2363f6b52f63ec4379127e15
+commit 7e3add1e0bd1b2ec46c1a38a2cd237592887da27
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:32 2026 +1100
+Date:   Tue Dec 1 17:41:15 2026 +1100
 
     Convert the networking services to JSON logging.
     
@@ -34,7 +34,7 @@ index 094e7b1ad..93f1de99a 100644
  {% if service_name == "neutron-server" %}
  log_file = /var/log/kolla/neutron/neutron-server.log
 diff --git a/ansible/roles/octavia/templates/octavia.conf.j2 b/ansible/roles/octavia/templates/octavia.conf.j2
-index 8e4050692..6e09f5d8a 100644
+index a36cebbc1..a55f1051e 100644
 --- a/ansible/roles/octavia/templates/octavia.conf.j2
 +++ b/ansible/roles/octavia/templates/octavia.conf.j2
 @@ -1,6 +1,7 @@

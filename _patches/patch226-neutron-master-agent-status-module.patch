@@ -1,6 +1,6 @@
-commit 6ab66d07d34b803a6d99b3c88d9a3e2fc10da2c4
+commit c5d71afdcf2bff4af5b86878605577a4bccd7848
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 18:16:43 2026 +1100
+Date:   Tue Dec 1 17:37:14 2026 +1100
 
     db: Keep is_agent_down out of the agent utilities
     

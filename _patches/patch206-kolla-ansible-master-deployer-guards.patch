@@ -1,6 +1,6 @@
-commit 281ca5475177d62e1f1b881eae049aba771bc78a
+commit 4055cf65109bd355a59c3cfefd669814853082d5
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:00 2026 +1100
+Date:   Tue Dec 1 17:40:41 2026 +1100
 
     Guard deployments against the wrong deployer.
     

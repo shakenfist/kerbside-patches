@@ -1,6 +1,6 @@
-commit c7e6ab9b78825ef63d56c6fb2086a0ee9a0e8c69
+commit 991bb526021b15b0892fcdf53f1851ec9766cbea
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:07:19 2026 +1100
+Date:   Tue Dec 1 17:31:47 2026 +1100
 
     Use a routable IP for qemu SPICE consoles.
     
@@ -13,7 +13,7 @@ Date:   Tue Nov 24 19:07:19 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/roles/nova-cell/templates/nova.conf.j2 b/ansible/roles/nova-cell/templates/nova.conf.j2
-index b54bd3505..4ef4741b6 100644
+index 736451990..5480733f4 100644
 --- a/ansible/roles/nova-cell/templates/nova.conf.j2
 +++ b/ansible/roles/nova-cell/templates/nova.conf.j2
 @@ -86,11 +86,11 @@ jpeg_compression = {{ nova_spice_jpeg_compression }}

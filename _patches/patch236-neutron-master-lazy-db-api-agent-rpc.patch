@@ -1,6 +1,6 @@
-commit 70e605fe40eb6cf64d844a38a3b304653451b9f2
+commit 0431805adca7d35447665e27e2f7c1b56f94c0a0
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:08:48 2026 +1100
+Date:   Tue Dec 1 17:35:10 2026 +1100
 
     agent: Import the resource cache only for L2 agents
     

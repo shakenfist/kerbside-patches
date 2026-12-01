@@ -1,6 +1,6 @@
-commit e1d99dfd87ebfbe347eeff74fbdfaeff37b36a07
+commit e63ba161a8e80736b1180c38cdd49133154132d8
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:33 2026 +1100
+Date:   Tue Dec 1 17:41:16 2026 +1100
 
     Convert the telemetry services to JSON logging.
     

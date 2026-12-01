@@ -1,6 +1,6 @@
-commit 8c42bc22b0bae75ba539a4989db6fb9194c17086
+commit 7e12492bf8841f7fada66bfa0003a5fd2d4b5067
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:06:20 2026 +1100
+Date:   Tue Dec 1 17:23:31 2026 +1100
 
     fluentd: Collect the nova_libvirt virtlogd log
     

@@ -1,6 +1,6 @@
-commit 56b58700ba33814dfdf5cd28de50a3d92cdef422
+commit 99725d25d8a6ec8f729f3fd9a31080a02ac27974
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Nov 18 19:43:19 2026 +1100
+Date:   Tue Dec 1 17:39:44 2026 +1100
 
     Do not import eventlet in eventletutils until used
     

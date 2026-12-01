@@ -1,21 +1,19 @@
 # `ignore_damage_clips` is sticky: the bug, and what sending it involves
 
-Working notes for submitting `0001-drm-atomic-state-helper-Clear-ignore_damage_clips-on.patch`.
-The patch's own commit message and `Notes:` section are the authoritative
-technical record and are written for the mailing list; this file is the part
-that does not belong in a commit message -- the decisions still open, what to
-re-check before sending, and what each upstream policy requires.
+Working notes for submitting `0001-drm-atomic-state-helper-*.patch`. The
+patch's own commit message and `Notes:` block are the technical record,
+written for the list; this file is what does not belong in a commit message --
+the open decisions, what to re-check before sending, and what upstream policy
+requires. **Sent to dri-devel on 2026-11-30**; "Status" at the end has the
+posting and what has come back. The re-check questions below are kept for a
+v2.
 
-Nothing here has been sent anywhere. Staged only.
-
-Every fact here about somebody else's tree was last verified on **2026-11-26**
-against mainline `4dce97c6c265` (v7.4-rc4+), `drm-misc-next` `479e381e77dc`
-and `drm-misc-fixes` `1c986bc5918c`, plus a lore.kernel.org search for pending
-work. The stable-branch facts were re-checked on **2026-11-28** against every
-`linux-*.y` branch kernel.org's `releases.json` lists -- 5.10.y, 5.15.y,
-6.1.y, 6.6.y, 6.12.y, 6.18.y, 7.2.y (now marked end-of-life) and 7.3.y -- and
-the end-of-life 7.1.y. See "Before sending, re-check these" for each question
-and how to ask it again.
+Facts about other people's trees go stale. Everything below was checked on
+**2026-11-26** against mainline `4dce97c6c265` (v7.4-rc4+), `drm-misc-next`
+`479e381e77dc` and `drm-misc-fixes` `1c986bc5918c`, plus a lore search; the
+stable-branch facts on **2026-11-28**; and individual bullets carry a later
+date of their own where they have one. "Before sending, re-check these" holds
+each question and how to ask it again.
 
 ## The bug
 
@@ -221,13 +219,19 @@ marker. **The marker is deliberate**, like the missing `Signed-off-by`: it
 comes out by hand, once he has read the paragraph and adopted or rewritten
 it, so an accidental send cannot carry an attestation he has not made.
 
-The patch also **deliberately carries no `Signed-off-by`**. That is not an
-oversight and should not be "fixed" by any later automated pass: the sign-off
-is Michael's attestation that he wrote or reviewed the change and has the
-right to submit it under the kernel's licence, so it is added by hand
-immediately before sending. Its absence is also what stops a staged patch
-being mailable by accident, and it is the only thing `checkpatch.pl --strict`
-now complains about.
+The patch was also **deliberately staged with no `Signed-off-by`**, which no
+later automated pass should have "fixed": the sign-off is Michael's
+attestation that he wrote or reviewed the change and has the right to submit
+it under the kernel's licence, so he added it by hand before sending, and its
+absence was what stopped the staged patch being mailable by accident.
+
+It went in below the `---` first, inside the `Notes:` block, which looks
+right and is not. `git am` discards everything after the separator, so
+applying the patch produced a commit whose message ended at the `Cc: stable`
+trailer with no attestation in it at all -- and `checkpatch.pl --strict` does
+not catch it, because it counts the misplaced line and then reports no
+missing sign-off. It belongs in the trailer block above the `---`, which a
+`git am` of the result confirms. A v2 restages without it.
 
 ## Before sending, re-check these
 
@@ -263,17 +267,51 @@ it.
   four without fuzz. The original base `2302669bb4b5` is still an ancestor of
   `drm-misc-next`, so that branch has not been rewound. Re-verify against
   current `drm-misc-next`, since that is where DRM core patches go.
-- **Who are the recipients?** `scripts/get_maintainer.pl` on the patch against
-  `drm-misc-next` gives: Maarten Lankhorst, Maxime Ripard, Thomas Zimmermann,
-  David Airlie `<airlied@gmail.com>`, Simona Vetter, Javier Martinez Canillas
-  (author of the `Fixes:` commit), Zack Rusin (vmwgfx, via `blamed_fixes`),
-  `dri-devel@lists.freedesktop.org` and `linux-kernel@vger.kernel.org`. It
-  does *not* produce the virtio-gpu maintainers, because the patch touches no
-  virtio file, nor `stable@vger.kernel.org`, which the `Cc:` trailer covers.
-  Worth adding by hand: Gerd Hoffmann, Dmitry Osipenko, David Airlie
-  `<airlied@redhat.com>`, `virtualization@lists.linux.dev`, and the authors of
-  the virtio-gpu fix (Christian Hergert, Lyude Paul). Re-run it rather than
-  reusing this list.
+- **Who are the recipients?** Nine addresses, derived on **2026-11-30**
+  against `drm-misc-next` `5ce32a0c94a8`. `scripts/get_maintainer.pl` on the
+  patch, in a `drm-misc-next` checkout, gives the five maintainers -- Maarten
+  Lankhorst `<maarten.lankhorst@linux.intel.com>`, Maxime Ripard
+  `<mripard@kernel.org>`, Thomas Zimmermann `<tzimmermann@suse.de>`, David
+  Airlie `<airlied@gmail.com>` and Simona Vetter `<simona@ffwll.ch>` -- plus
+  `dri-devel@lists.freedesktop.org`, where it will actually be reviewed, and
+  `linux-kernel@vger.kernel.org`. Its `--fixes` pass, on by default, adds the
+  signers of `35ed38d58257`: Javier Martinez Canillas
+  `<javierm@redhat.com>`, who wrote it, Zack Rusin, who has to see this patch
+  because vmwgfx is now the only driver whose behaviour it changes, and
+  Thomas Zimmermann and Simona Vetter, who are on the list already.
+
+  `stable@vger.kernel.org` is deliberately not among them. The `Cc:` trailer
+  in the commit message is the request for a backport once the patch is in
+  mainline, and `git send-email` will mail that trailer unless it is given
+  `--suppress-cc=bodycc`.
+
+  **Take the two `--fixes` names from `MAINTAINERS`, not from
+  `get_maintainer.pl`'s output.** `35ed38d58257` is from 2024, and its
+  trailers carry `Zack Rusin <zackr@vmware.com>` and
+  `Sima Vetter <daniel.vetter@ffwll.ch>`; both have since moved, to
+  `zack.rusin@broadcom.com` and `simona@ffwll.ch`, so pasting that output
+  mails two addresses that may bounce. The lookup also needs real history: in
+  a `--depth 1` clone it fails with
+  `fatal: ambiguous argument '35ed38d58257'` and drops both names silently,
+  with the rest of the output looking perfectly normal.
+
+  **The virtio-gpu maintainers came off this list on 2026-11-30** -- Gerd
+  Hoffmann, Dmitry Osipenko, David Airlie `<airlied@redhat.com>` and
+  `virtualization@lists.linux.dev`, which earlier revisions of this note said
+  to add by hand. The patch touches no virtio file, and since `a9cc9905ddb7`
+  landed in v7.4 virtio-gpu is fixed in mainline, so this submission asks
+  nothing of them; their stake is in the stable branches, which this mail does
+  not raise. That reasoning inverts for options 2 and 3 under "The three ways
+  to send this", both of which ask for the virtio-gpu backport: either one
+  puts them back on.
+
+  Christian Hergert `<christian@sourceandstack.com>` and Lyude Paul
+  `<lyude@redhat.com>`, who wrote and applied that v7.4 fix, are the marginal
+  call. Their commit is the alternative this patch argues against, so they
+  may want to weigh in, but `dri-devel` reaches them either way: eleven
+  addresses with them, nine without.
+
+  Re-run `get_maintainer.pl` at send time rather than reusing any of this.
 - **Does the measurement still reproduce on a current kernel?** On stable,
   yes -- the driver code that produces it is unchanged on every live branch.
   On current mainline, no: see the second limit under "Evidence". If a fresh
@@ -286,6 +324,22 @@ it.
 
 ## Status
 
-`config.yaml` records `disposition: submit`, which means this series is
-*intended* for upstream and is not carried in any build. It has not been
-sent. Submission is Michael's, by hand, and we work through it together.
+Sent to dri-devel on 2026-11-30, as a single patch with no cover letter:
+
+- **Subject** `[PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on
+  state duplication`
+- **Archive**
+  <https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/>
+- **To** the five DRM misc maintainers (Maarten Lankhorst, Maxime Ripard,
+  Thomas Zimmermann, Dave Airlie, Simona Vetter); **Cc** dri-devel,
+  linux-kernel, Javier Martinez Canillas as the `Fixes:` commit's author, and
+  Zack Rusin for vmwgfx. `stable@vger.kernel.org` was *not* mailed:
+  `--suppress-cc=bodycc` keeps the `Cc: stable` trailer from being read as a
+  recipient, which is right, because that tag asks for a backport once the
+  patch is in mainline.
+- **No replies** as of 2026-12-01.
+
+`config.yaml` records `disposition: submit` and a `submitted` block with the
+same date and archive link; it is the machine-readable copy of the above. The
+series is not carried in any build. Replying to review is Michael's, by hand,
+and we work through it together.

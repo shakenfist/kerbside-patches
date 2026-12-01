@@ -1,6 +1,6 @@
-commit 8c1913e2baf4aeab46b9d3fa56cbd60ed6046d95
+commit 5bf4c4afe7ee5179efb248d7bd7ca985a6f49745
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Nov 18 19:42:29 2026 +1100
+Date:   Tue Dec 1 17:38:49 2026 +1100
 
     Find patched threading without importing eventlet
     

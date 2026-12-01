@@ -1,6 +1,6 @@
-commit 467fa5a2388055e39242e2fd002e54808bf8e686
+commit 369c032bdd8f08b9fb7b41a15efad2af20ccc6c5
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:09:28 2026 +1100
+Date:   Tue Dec 1 17:35:53 2026 +1100
 
     dhcp: Do not report ports of a network with no dnsmasq
     

@@ -1,6 +1,6 @@
-commit fc1a47e2cda8af03c0c1f3b7f0cf57e0bb68e945
+commit 08b37268c594e9414973f476ade1bbc7a3cdc647
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:32 2026 +1100
+Date:   Tue Dec 1 17:41:15 2026 +1100
 
     Convert the storage services to JSON logging.
     

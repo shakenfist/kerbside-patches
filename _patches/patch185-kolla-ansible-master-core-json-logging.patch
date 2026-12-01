@@ -1,6 +1,6 @@
-commit 204de0568eaaf97d6e28afff55d09b8a37238dd2
+commit e69e770c81643600aa46b08099b72124f831732f
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:32 2026 +1100
+Date:   Tue Dec 1 17:41:15 2026 +1100
 
     Convert the core services to JSON logging.
     
@@ -41,7 +41,7 @@ index 4fc6400ca..99af4610d 100644
  
  image_cache_max_size = {{ glance_cache_max_size }}
 diff --git a/ansible/roles/placement/templates/placement.conf.j2 b/ansible/roles/placement/templates/placement.conf.j2
-index 552862fdf..d1d34df65 100644
+index a07a875ec..7d9c0eb3d 100644
 --- a/ansible/roles/placement/templates/placement.conf.j2
 +++ b/ansible/roles/placement/templates/placement.conf.j2
 @@ -1,5 +1,6 @@

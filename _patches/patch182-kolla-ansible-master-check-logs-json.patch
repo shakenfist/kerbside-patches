@@ -1,6 +1,6 @@
-commit c5a4612061b235b202e89eb375e07c8cd45dea23
+commit 66435cc59fc024c5bb8be6aad5ddb2e5760dc300
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:31 2026 +1100
+Date:   Tue Dec 1 17:41:14 2026 +1100
 
     Detect log levels in JSON formatted logs.
     

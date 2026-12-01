@@ -1,6 +1,6 @@
-commit 76dffa935d141b3c11dae5190b9a1f65406a174a
+commit 0cacd463d2424adc089f18c4e0ab45b53c1506e4
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Nov 24 19:13:33 2026 +1100
+Date:   Tue Dec 1 17:41:16 2026 +1100
 
     Exercise JSON logging in the telemetry scenario.
     
@@ -18,7 +18,7 @@ Date:   Tue Nov 24 19:13:33 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/tests/templates/globals-scenario/telemetry.j2 b/tests/templates/globals-scenario/telemetry.j2
-index 000000000..000000000 100644
+index 20e06077c..f08552707 100644
 --- a/tests/templates/globals-scenario/telemetry.j2
 +++ b/tests/templates/globals-scenario/telemetry.j2
 @@ -1,3 +1,4 @@

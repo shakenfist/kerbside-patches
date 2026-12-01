@@ -54,3 +54,22 @@ res_flush: 381 total; top geometries:
 
 These numbers match the ones quoted in the patch's own commit message
 notes (`../series/v1/0001-*.patch`).
+
+## Reproduced on Debian 6.12.118-1, 2026-11-30
+
+The tables above are the original run, on Debian 6.12.101-1. That
+version's `linux-headers`/`linux-kbuild`/`linux-source` packages have
+since left the archive, so the rig was re-run on 6.12.118-1 -- which
+carries the same conditional `ignore_damage_clips` assignment in
+`virtgpu_plane.c` -- to confirm `../rig/build-module.sh`'s rewritten
+recipe end to end. `res_flush` totals and geometries:
+
+| Run | Flushes | Top geometries |
+|-----|---------|----------------|
+| A-debian-stock | 383 | 383 x 1280x800+0+0 |
+| B-rebuilt-unfixed | 382 | 382 x 1280x800+0+0 |
+| C-rebuilt-fixed | 381 | 362 x 480x360+437+241, 13 x 80x28+24+740, 5 x 1280x800+0+0, 1 x 8x16+0+144 |
+
+C is identical to the 6.12.101 run. A and B differ from it only in
+total, which is how many frames fit in `run-trace.sh`'s 15 seconds and
+varies by a few either way between runs.
