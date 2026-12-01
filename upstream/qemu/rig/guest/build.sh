@@ -63,7 +63,12 @@ fetch_kernel_image() {
     else
         local url="https://snapshot.debian.org/archive/debian/latest/pool/main/l/linux/${pkg}_${DEBIAN_KERNEL_VERSION}_amd64.deb"
         echo "apt-get download failed; trying $url" >&2
-        curl -fsSLo "$WORK/${pkg}.deb" "$url"
+        # Same filename apt-get download would have produced, not a
+        # bare ${pkg}.deb: ../../../linux/rig/build-module.sh reads the
+        # kernel version back out of this name to decide what to build
+        # against, and a name without the version in it made it fall
+        # through to its own hardcoded default instead.
+        curl -fsSLo "$WORK/${pkg}_${DEBIAN_KERNEL_VERSION}_amd64.deb" "$url"
     fi
     mkdir -p "$WORK/kernel-sysroot"
     dpkg-deb -x "$WORK/${pkg}"*.deb "$WORK/kernel-sysroot"

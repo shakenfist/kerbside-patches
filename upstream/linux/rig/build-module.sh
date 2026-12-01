@@ -20,7 +20,10 @@
 # package pins CC to x86_64-linux-gnu-gcc-14 in .kernelvariables),
 # make, bc, bison, flex, rsync, libelf-dev, libssl-dev, cpio, xz,
 # dpkg-deb, patch, and apt-get download reaching a Debian mirror.
-# Needs about 2.5 GB in $WORK and roughly five minutes on 16 cores.
+# Needs about 1 GB in $WORK. Most of a first run is fetching the
+# 154 MB linux-source package; the two module builds are about ten
+# seconds each on 16 cores. ../README.md's "Running the rig" has the
+# measured figures and is the one to keep current.
 #
 # Env overrides:
 #   DEBIAN_KERNEL_VERSION  Debian kernel package version to build
@@ -38,7 +41,12 @@
 #                          ../../qemu/rig).
 #   WORK                   scratch directory (default: ./.build).
 #   JOBS                   make -j (default: nproc).
-set -eu
+#
+# pipefail matters here: make_initrd's find|cpio|gzip would otherwise
+# report the exit status of gzip alone, and a cpio that failed halfway
+# would leave a short but perfectly valid .gz that only shows up as a
+# guest which does not boot.
+set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 QEMU_RIG=${QEMU_RIG:-$HERE/../../qemu/rig}
 GUEST_BUILD=${GUEST_BUILD:-$QEMU_RIG/guest/.build}
@@ -54,7 +62,9 @@ fi
 # vermagic does not match the booted vmlinuz is rejected by the
 # guest's finit_module(), which passes no ignore-vermagic flag.
 if [ -z "${DEBIAN_KERNEL_VERSION:-}" ]; then
-    deb=$(find "$GUEST_BUILD" -maxdepth 1 -name 'linux-image-*_amd64.deb' | head -1)
+    # `|| true` because of pipefail: head closing the pipe early makes
+    # find exit on SIGPIPE, which would otherwise end the script here.
+    deb=$(find "$GUEST_BUILD" -maxdepth 1 -name 'linux-image-*_amd64.deb' | head -1 || true)
     if [ -n "$deb" ]; then
         DEBIAN_KERNEL_VERSION=$(basename "$deb" | sed 's/.*_\(.*\)_amd64\.deb/\1/')
         echo "building against the guest's kernel, $DEBIAN_KERNEL_VERSION"
@@ -70,9 +80,14 @@ mkdir -p "$WORK"
 # unpacked, rather than discovering the mismatch as an unhelpful
 # "Invalid argument" from the guest's module load.
 if [ -d "$GUEST_BUILD/kernel-sysroot" ]; then
+    # Both module paths are offered because Debian moved to
+    # /usr/lib/modules with usrmerge, so one of the two is always
+    # missing and find always exits non-zero: under pipefail that is
+    # the pipeline's status, hence `|| true`. The empty case is handled
+    # by the ${guest_abi:-none} below.
     guest_abi=$(find "$GUEST_BUILD/kernel-sysroot/usr/lib/modules" \
                      "$GUEST_BUILD/kernel-sysroot/lib/modules" \
-                     -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)
+                     -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1 || true)
     guest_abi=$(basename "${guest_abi:-none}")
     if [ "$guest_abi" != "${ABI}-amd64" ]; then
         echo "guest kernel is $guest_abi but this would build for ${ABI}-amd64;" >&2
@@ -93,15 +108,40 @@ fi
 #
 # linux-source-<major.minor> carries the Debian-patched tree Debian
 # built from, as a single 154 MB .deb, so there is no clone here.
+#
+# Every package is pinned to $DEBIAN_KERNEL_VERSION. Unpinned,
+# `apt-get download linux-source-6.12` takes the mirror's candidate,
+# which after a point release is a different kernel from the headers:
+# the module still loads, because vermagic comes from the headers, but
+# it is no longer the kernel the measurement claims to be about. The
+# paths of the four fetched packages are collected in $DEBS so the
+# unpack step can use exactly them -- $WORK persists between runs, and
+# globbing it would hand dpkg-deb both versions' packages after
+# $DEBIAN_KERNEL_VERSION changes. Each linux-source deb holds its
+# tarball at the same path, so whichever unpacked last would silently
+# decide which kernel's DRM sources got built.
+DEBS=()
 fetch() {
     local pkg=$1 arch=$2
-    if [ -f "$WORK/${pkg}_${DEBIAN_KERNEL_VERSION}_${arch}.deb" ]; then
+    local deb="$WORK/${pkg}_${DEBIAN_KERNEL_VERSION}_${arch}.deb"
+    if [ -f "$deb" ]; then
+        DEBS+=("$deb")
         return
     fi
     # apt-get download writes to the current directory and ignores
     # Dir::Cache::archives, which is the bug ../../qemu/rig/guest/build.sh
     # and ../../qemu/rig/sysroot/build.sh both had: cd first.
-    (cd "$WORK" && apt-get download "$pkg") && return
+    if (cd "$WORK" && apt-get download "${pkg}=${DEBIAN_KERNEL_VERSION}"); then
+        # Assert rather than trust: a download that produced some other
+        # filename is a pin that did not hold, and is worth failing on
+        # here rather than building something mislabelled.
+        if [ -f "$deb" ]; then
+            DEBS+=("$deb")
+            return
+        fi
+        echo "apt-get download $pkg=$DEBIAN_KERNEL_VERSION left no $deb" >&2
+        exit 1
+    fi
     cat >&2 <<EOF
 
 apt-get download $pkg failed. Its version is probably no longer in the
@@ -125,8 +165,7 @@ fetch "linux-source-${KVER%.*}" all
 SYSROOT=$WORK/sysroot
 rm -rf "$SYSROOT"
 mkdir -p "$SYSROOT"
-for deb in "$WORK"/linux-headers-*.deb "$WORK"/linux-kbuild-*.deb \
-           "$WORK"/linux-source-*.deb; do
+for deb in "${DEBS[@]}"; do
     dpkg-deb -x "$deb" "$SYSROOT"
 done
 KDIR=$SYSROOT/usr/src/linux-headers-${ABI}-amd64
@@ -191,6 +230,19 @@ grep -q 'ignore_damage_clips = false' "$DRM/drm_atomic_state_helper.c" || {
 }
 build_module fix
 
+# The grep above proves the source changed; this proves the object did.
+# Both builds share one object directory and rely on make noticing the
+# patched drm_atomic_state_helper.c, so a rebuild that was skipped --
+# preserved mtime, clock skew, a future patch touching only a header
+# this build does not read -- would leave B and C identical and the
+# comparison would report no effect, which is the one failure that
+# looks like an answer rather than an error.
+if cmp -s "$HERE/drm_kms_helper-stock.ko" "$HERE/drm_kms_helper-fix.ko"; then
+    echo "drm_kms_helper-fix.ko is identical to the stock one:" >&2
+    echo "the second build did not pick up series/v1's patch" >&2
+    exit 1
+fi
+
 # 5. Wrap each in an initrd: the guest's /init plus /m/<module>.ko.xz,
 # the stock set from the qemu rig with our drm_kms_helper swapped in.
 #
@@ -213,7 +265,9 @@ make_initrd() {
     chmod 755 "$stage/init"
     mkdir -p "$stage/m"
     cp "$mods/"*.ko.xz "$stage/m/"
-    (cd "$stage" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$HERE/$out"
+    # --quiet drops cpio's "NNN blocks" chatter but keeps its real
+    # diagnostics, which the old 2>/dev/null discarded along with it.
+    (cd "$stage" && find . | cpio -o -H newc --quiet | gzip -9) > "$HERE/$out"
     rm -rf "$stage"
 }
 make_initrd stock initrd-rebuilt-unfixed.gz

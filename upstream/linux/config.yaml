@@ -9,6 +9,15 @@ branch: https://gitlab.freedesktop.org/drm/misc/kernel.git#drm-misc-next
 base_sha: 479e381e77dcde0dfcc9d51e89ff3273da199804
 current_series: v1
 disposition: submit
+# Where and when current_series was mailed upstream. Absent until it
+# has been. The patch file in series/v1/ is the text that was sent,
+# except that git send-email replaced its Date: and Message-ID: at
+# send time -- the archive link below is the authority for both.
+submitted:
+  date: 2026-11-30
+  list: dri-devel@lists.freedesktop.org
+  message_id: 20261130083406.3214314-1-mikal@stillhq.com
+  archive: https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/
 # Other trees/branches the patch was confirmed to apply to cleanly,
 # each with the base SHA it was tested against (see ../README.md's
 # verification section for how). Not used for anything but recording

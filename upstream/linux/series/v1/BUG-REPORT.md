@@ -4,7 +4,9 @@ Working notes for submitting `0001-drm-atomic-state-helper-*.patch`. The
 patch's own commit message and `Notes:` block are the technical record,
 written for the list; this file is what does not belong in a commit message --
 the open decisions, what to re-check before sending, and what upstream policy
-requires. **Nothing here has been sent. Staged only.**
+requires. **Sent to dri-devel on 2026-11-30**; "Status" at the end has the
+posting and what has come back. The re-check questions below are kept for a
+v2.
 
 Facts about other people's trees go stale. Everything below was checked on
 **2026-11-26** against mainline `4dce97c6c265` (v7.4-rc4+), `drm-misc-next`
@@ -217,13 +219,19 @@ marker. **The marker is deliberate**, like the missing `Signed-off-by`: it
 comes out by hand, once he has read the paragraph and adopted or rewritten
 it, so an accidental send cannot carry an attestation he has not made.
 
-The patch also **deliberately carries no `Signed-off-by`**. That is not an
-oversight and should not be "fixed" by any later automated pass: the sign-off
-is Michael's attestation that he wrote or reviewed the change and has the
-right to submit it under the kernel's licence, so it is added by hand
-immediately before sending. Its absence is also what stops a staged patch
-being mailable by accident, and it is the only thing `checkpatch.pl --strict`
-now complains about.
+The patch was also **deliberately staged with no `Signed-off-by`**, which no
+later automated pass should have "fixed": the sign-off is Michael's
+attestation that he wrote or reviewed the change and has the right to submit
+it under the kernel's licence, so he added it by hand before sending, and its
+absence was what stopped the staged patch being mailable by accident.
+
+It went in below the `---` first, inside the `Notes:` block, which looks
+right and is not. `git am` discards everything after the separator, so
+applying the patch produced a commit whose message ended at the `Cc: stable`
+trailer with no attestation in it at all -- and `checkpatch.pl --strict` does
+not catch it, because it counts the misplaced line and then reports no
+missing sign-off. It belongs in the trailer block above the `---`, which a
+`git am` of the result confirms. A v2 restages without it.
 
 ## Before sending, re-check these
 
@@ -316,6 +324,22 @@ it.
 
 ## Status
 
-`config.yaml` records `disposition: submit`, which means this series is
-*intended* for upstream and is not carried in any build. It has not been
-sent. Submission is Michael's, by hand, and we work through it together.
+Sent to dri-devel on 2026-11-30, as a single patch with no cover letter:
+
+- **Subject** `[PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on
+  state duplication`
+- **Archive**
+  <https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/>
+- **To** the five DRM misc maintainers (Maarten Lankhorst, Maxime Ripard,
+  Thomas Zimmermann, Dave Airlie, Simona Vetter); **Cc** dri-devel,
+  linux-kernel, Javier Martinez Canillas as the `Fixes:` commit's author, and
+  Zack Rusin for vmwgfx. `stable@vger.kernel.org` was *not* mailed:
+  `--suppress-cc=bodycc` keeps the `Cc: stable` trailer from being read as a
+  recipient, which is right, because that tag asks for a backport once the
+  patch is in mainline.
+- **No replies** as of 2026-12-01.
+
+`config.yaml` records `disposition: submit` and a `submitted` block with the
+same date and archive link; it is the machine-readable copy of the above. The
+series is not carried in any build. Replying to review is Michael's, by hand,
+and we work through it together.

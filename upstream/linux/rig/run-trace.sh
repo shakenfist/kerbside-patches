@@ -21,6 +21,27 @@
 # rig checkout -- curated summaries of past runs live in ../results/.
 set -u
 K=$(cd "$(dirname "$0")" && pwd)
+
+# Validate both arguments before anything uses them. <label> names a
+# directory this script then rm -rf's, so an empty one would make that
+# results/ itself and take every previously collected run with it, and
+# a label with a slash in it would point the delete somewhere else
+# again. Without the arity check, no arguments at all dies as
+# "$2: unbound variable" from inside a command substitution.
+if [ $# -ne 2 ] || [ -z "$1" ] || [ -z "$2" ]; then
+    echo "usage: $(basename "$0") <label> <initrd>" >&2
+    exit 1
+fi
+case $1 in
+    */*|.|..)
+        echo "<label> names one directory under $K/results: got '$1'" >&2
+        exit 1
+        ;;
+esac
+if [ ! -r "$2" ]; then
+    echo "cannot read initrd '$2' (build it with $K/build-module.sh)" >&2
+    exit 1
+fi
 QEMU_RIG=${QEMU_RIG:-$K/../../qemu/rig}
 Q=$QEMU_RIG
 if [ -z "${QEMU:-}" ]; then

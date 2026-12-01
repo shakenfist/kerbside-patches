@@ -19,14 +19,17 @@ functional test result are in the patch's own commit message.
 note for submitting it: what the bug is, what mainline v7.4 already
 fixes and what it leaves broken, the three ways the change could be
 sent, what the kernel asks of an AI-assisted patch, and the facts about
-other people's trees to re-check before sending. Nothing has been sent.
+other people's trees to re-check before sending. Sent to dri-devel on
+2026-11-30: [the posting](https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/), also recorded in `config.yaml`'s
+`submitted` block.
 
 ## Sending it
 
-Nothing has been sent. This section is the mechanics; `series/v1/BUG-REPORT.md`
-is the argument, the open decisions and the facts to re-check first, and
-[../README.md](../README.md)'s "Per-project status" is the policy. Submission
-is Michael's, by hand.
+`series/v1/0001-*.patch` went to dri-devel on 2026-11-30 ([the posting](https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/)).
+This section is the mechanics, kept because a v2 would use them again;
+`series/v1/BUG-REPORT.md` is the argument, the open decisions and the facts to
+re-check, and [../README.md](../README.md)'s "Per-project status" is the
+policy. Sending is Michael's, by hand.
 
 ### Where it goes
 
@@ -50,21 +53,38 @@ Not from a shallow clone, though: `--fixes` is on by default and resolves the
 author of that commit and the vmwgfx maintainer. Either clone with history, or
 take those two from `MAINTAINERS` and the commit itself by hand.
 
-### Two edits to make by hand first
+### The two by-hand edits, and what they cost
 
-Both absences are deliberate, and both are what stop the staged patch being
-mailable by accident:
+The patch was staged with no `Signed-off-by` and with its disclosure
+paragraph behind a `[Sender: ...]` marker. Both absences were deliberate, and
+together they were what stopped the staged patch being mailable by accident.
+Both were made good by hand before the 2026-11-30 send:
 
-1. Add `Signed-off-by: Michael Still <mikal@stillhq.com>`. It is an
-   attestation, so only Michael adds it, immediately before sending; the
+1. `Signed-off-by: Michael Still <mikal@stillhq.com>`, in the trailer block
+   **above** the `---`. It is an attestation, so only Michael adds it; the
    kernel's `Documentation/process/coding-assistants.rst` states that an AI
-   agent must not add one.
-2. Read the disclosure paragraph in the patch's `Notes:` block, adopt or
-   rewrite it, and delete its `[Sender: ...]` marker line. It ends in the
-   first person, so it is a statement for the sender to make.
+   agent must not. Putting it below the `---`, inside `Notes:`, looks right
+   and is not: `git am` discards everything there, so the applied commit
+   carries no attestation at all, and `checkpatch.pl --strict` does not
+   notice -- it counts the line and reports no missing sign-off.
+2. The disclosure paragraph adopted and its `[Sender: ...]` marker deleted.
 
-The `From:` the mail is sent with has to match that `Signed-off-by`, or the
-DCO reading of the patch does not hold together and reviewers notice.
+So the safety property is spent: `series/v1/` now holds the text that was
+sent, and it can be mailed again as it stands. A v2 restages from the same
+two absences -- strip the sign-off and re-mark the paragraph when reworking.
+
+Two things to check by hand at every send:
+
+- The `From:` has to match the `Signed-off-by`, or the DCO reading of the
+  patch does not hold together and reviewers notice. Over Gmail's SMTP that
+  means the `From:` address must be a verified "Send mail as" alias on the
+  account; otherwise Gmail refuses the message outright.
+- Re-run `get_maintainer.pl`. The list goes stale, and two of the addresses
+  in `BUG-REPORT.md`'s first pass already had.
+
+The stored patch file keeps the `Date:` and `Message-ID:` `git format-patch`
+gave it, which is why its header says September. `git send-email` replaces
+both at send time, so the archive link is the authority for when it went.
 
 ### How to send it
 
