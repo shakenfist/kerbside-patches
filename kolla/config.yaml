@@ -5,5 +5,5 @@ shallow_clone: true
 directory: kolla
 release: master
 depends_on: ''
-source_sha: a33188568843ee8ba73b81c8ca19642609fce1d9
-previous_source_sha: 2fd420da8070a118a1682654e0cd0e2ab081934a
+source_sha: c1b3c4ac8f27124b48544fbb96c1c65e6c58f95b
+previous_source_sha: a33188568843ee8ba73b81c8ca19642609fce1d9
