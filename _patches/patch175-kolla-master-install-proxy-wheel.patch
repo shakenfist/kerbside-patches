@@ -17,21 +17,35 @@ Date:   Tue Dec 1 17:33:53 2026 +1100
     However, it might be desirable for developers or deployers to be
     able to optionally override the kerbside-proxy wheel when building
     images. This patch therefore exposes such an override mechanism.
+
+    The override rides on kolla's additions-archive, in the
+    kerbside_base_footer block, so that it runs after kerbside itself
+    has been installed from PyPI. An empty additions-archive is always
+    created, so the ADD is safe when no wheel is supplied. Wheels are
+    taken from /additions/proxy-wheels, which a deployer populates with
+    a kolla-build.conf section:
+
+        [kerbside-base-additions-proxy-wheels]
+        type = local
+        location = /path/to/proxy-wheels
     
     Change-Id: Iaa556368a1d995a6764bd8b47833cc9472b1bb5d
+    Assisted-By: Claude Opus 5
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-index bc181258f..fbf3fc519 100644
+index bc181258f..b8fe67e5f 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -35,6 +35,9 @@ RUN ln -s kerbside-source/* kerbside \
-            {{ macros.install_pip(kerbside_plugins_pip_packages) }}; \
-        fi \
-     && {{ macros.install_pip(kerbside_pip_packages | customizable("pip_packages"), false) }} \
-+    && if ls /kerbside/proxy-wheels/*.whl >/dev/null 2>&1; then \
-+           {{ macros.install_pip(['/kerbside/proxy-wheels/*.whl'], false) }}; \
-+       fi \
+@@ -38,5 +38,10 @@ RUN ln -s kerbside-source/* kerbside \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
+-{% block kerbside_base_footer %}{% endblock %}
++{% block kerbside_base_footer %}
++ADD additions-archive /
++RUN if ls /additions/proxy-wheels/*.whl >/dev/null 2>&1; then \
++        {{ macros.install_pip(['/additions/proxy-wheels/*.whl'], false) }}; \
++    fi
++{% endblock %}
+ {{ macros.kolla_cleanup_repos() }}

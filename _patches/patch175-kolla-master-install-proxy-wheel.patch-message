@@ -14,5 +14,17 @@ However, it might be desirable for developers or deployers to be
 able to optionally override the kerbside-proxy wheel when building
 images. This patch therefore exposes such an override mechanism.
 
+The override rides on kolla's additions-archive, in the
+kerbside_base_footer block, so that it runs after kerbside itself
+has been installed from PyPI. An empty additions-archive is always
+created, so the ADD is safe when no wheel is supplied. Wheels are
+taken from /additions/proxy-wheels, which a deployer populates with
+a kolla-build.conf section:
+
+    [kerbside-base-additions-proxy-wheels]
+    type = local
+    location = /path/to/proxy-wheels
+
 Change-Id: Iaa556368a1d995a6764bd8b47833cc9472b1bb5d
+Assisted-By: Claude Opus 5
 Signed-off-by: Michael Still <mikal@stillhq.com>
