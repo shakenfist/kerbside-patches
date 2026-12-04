@@ -227,7 +227,11 @@ repos:
         files: ^(tools/(ci-select-lanes|test-ci-select-lanes)\.py|\.github/ci-lanes\.json)$
 
   # The SHA bump detector reads project config.yaml files through git, so its
-  # tests build throwaway repositories and need nothing but git.
+  # tests build throwaway repositories and need nothing but git for that part.
+  # pyyaml is for the workflow-wiring check, which reads
+  # functional-tests.yml; the detector itself stays standard library only,
+  # because check_paths runs it with the runner's bare python3. The hook
+  # reruns when the workflow changes for the same reason.
   - repo: local
     hooks:
       - id: ci-detect-sha-bump-tests
@@ -235,7 +239,8 @@ repos:
         entry: python tools/test-ci-detect-sha-bump.py
         language: python
         pass_filenames: false
-        files: ^tools/(ci-detect-sha-bump|test-ci-detect-sha-bump)\.py$
+        additional_dependencies: [pyyaml]
+        files: ^(tools/(ci-detect-sha-bump|test-ci-detect-sha-bump)\.py|\.github/workflows/functional-tests\.yml)$
 
   # The superseded merge group check is a copy of the script in
   # shakenfist/shakenfist, tested here against stub git and gh commands.

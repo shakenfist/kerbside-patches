@@ -8,7 +8,10 @@ name: Build test clouds
 # merge tier on the commit that will actually land (every distribution's
 # images and two Debian 13 clouds), and a weekly schedule runs the weekly
 # tier on develop: every lane, including the clouds too costly to run on
-# every queue entry.
+# every queue entry. A pull request which bumps a kolla, kolla-ansible or
+# ansible-collection-kolla source SHA runs the bump tier instead of the
+# smoke tier's builds and installs: the full trixie build and one Debian 13
+# cloud, both of which the merge tier runs too.
 # Which lanes sit in which tier is data rather than workflow:
 # .github/ci-lanes.json lists every image build, install test and patch
 # test lane with the tiers it runs in, and check_paths selects them for the
@@ -129,11 +132,23 @@ jobs:
       - name: Report verdict
         run: echo "code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}"
 
-      # A pull request which moves the source SHA of kolla or kolla-ansible
-      # (a daily rebase does) runs the bump tier's deploy lane, because an
-      # upstream change can break a deploy without touching any patch and
-      # nothing in the smoke tier would notice. See docs/ci.md. The base is
-      # fetched by SHA because the checkout is a depth-one merge commit.
+      # A pull request which moves the source SHA of kolla, kolla-ansible or
+      # ansible-collection-kolla (a daily rebase does) runs the bump tier's
+      # deploy lane, because an upstream change can break a deploy without
+      # touching any patch and nothing in the smoke tier would notice. See
+      # docs/ci.md. The base is fetched by SHA because the checkout is a
+      # depth-one merge commit.
+      #
+      # This step fails closed: shell: bash gives it -eo pipefail, so a failed
+      # fetch or a detector error fails Check paths and therefore both gates,
+      # rather than reporting no bump. That is the intent. A verdict this step
+      # could not reach is not "no deploy needed", and the alternative -- one
+      # flaky fetch quietly putting a rebase back on the old smoke tier -- is
+      # the failure this tier exists to stop. The cost is that a flaky fetch
+      # from GitHub blocks the pull request until someone re-runs the job:
+      # ci-auto-retry.sh's INFRA_PATTERNS cover opendev.org, not github.com,
+      # so this is not retried automatically. Add a pattern there, rather
+      # than failing this step open, if it turns out to happen.
       - name: Detect kolla SHA bumps
         id: bump
         if: github.event_name == 'pull_request'
