@@ -17,35 +17,47 @@ Date:   Tue Dec 1 17:33:53 2026 +1100
     However, it might be desirable for developers or deployers to be
     able to optionally override the kerbside-proxy wheel when building
     images. This patch therefore exposes such an override mechanism.
-
-    The override rides on kolla's additions-archive, in the
-    kerbside_base_footer block, so that it runs after kerbside itself
-    has been installed from PyPI. An empty additions-archive is always
-    created, so the ADD is safe when no wheel is supplied. Wheels are
-    taken from /additions/proxy-wheels, which a deployer populates with
-    a kolla-build.conf section:
-
+    
+    The override rides on kolla's additions-archive, added after the
+    main RUN has installed kerbside so that the wheel really does
+    override whatever kerbside pulled in. An additions-archive is
+    always created, empty when there are no additions, so the ADD is
+    safe when no wheel is supplied. A deployer names the wheels in
+    kolla-build.conf:
+    
         [kerbside-base-additions-proxy-wheels]
         type = local
         location = /path/to/proxy-wheels
+    
+    The glob is deliberately name agnostic, matching the /plugins/*
+    handling above it. kolla names an extracted addition after the
+    basename of location, or for a git source after the clone
+    directory, never after the config section, so a fixed path would
+    silently ignore a wheel directory spelled any other way. location
+    must be a directory: a file is copied rather than archived, and
+    extracting it fails. Either branch of the test says what it did,
+    so a build that was meant to carry an override and missed does not
+    look like one that carried none.
     
     Change-Id: Iaa556368a1d995a6764bd8b47833cc9472b1bb5d
     Assisted-By: Claude Opus 5
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-index bc181258f..b8fe67e5f 100644
+index bc181258f..4330605f8 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -38,5 +38,10 @@ RUN ln -s kerbside-source/* kerbside \
+@@ -38,5 +38,13 @@ RUN ln -s kerbside-source/* kerbside \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
--{% block kerbside_base_footer %}{% endblock %}
-+{% block kerbside_base_footer %}
 +ADD additions-archive /
-+RUN if ls /additions/proxy-wheels/*.whl >/dev/null 2>&1; then \
-+        {{ macros.install_pip(['/additions/proxy-wheels/*.whl'], false) }}; \
++RUN if ls /additions/*/*.whl >/dev/null 2>&1; then \
++        echo "Installing additional wheels:" /additions/*/*.whl; \
++        {{ macros.install_pip(['/additions/*/*.whl'], false) }}; \
++    else \
++        echo "No additional wheels supplied"; \
 +    fi
-+{% endblock %}
++
+ {% block kerbside_base_footer %}{% endblock %}
  {{ macros.kolla_cleanup_repos() }}

@@ -6,9 +6,15 @@ debug = true
 push = false
 use_ligenix_qemu = true
 
-# Optionally override the kerbside-proxy wheel installed into kerbside
-# images (see patch175). Every *.whl in the location is pip installed
-# after kerbside itself. Uncomment and point at a directory of wheels.
+[kerbside-base]
+type = local
+location = TOPSRCDIR/kerbside
+
+# Optionally install extra wheels into the kerbside images, which in
+# practice means overriding the kerbside-proxy wheel. Every *.whl in
+# the location is pip installed after kerbside itself. Uncomment and
+# point location at a directory of wheels; the directory may be named
+# anything. See docs/building.md for the details.
 # [kerbside-base-additions-proxy-wheels]
 # type = local
 # location = /path/to/proxy-wheels

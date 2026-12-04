@@ -107,6 +107,50 @@ Archival complete.
 ==================================================
 ```
 
+## Overriding the kerbside-proxy wheel
+
+The kerbside package depends on `kerbside-proxy`, so an image build
+normally receives a matching proxy wheel from PyPI without any help
+from us. `patch175` adds an escape hatch for developers who want to
+build an image against a proxy wheel they have built locally. It
+applies to the `master` target only.
+
+Add a section to the generated `kolla-build.conf` (the template is
+`etc/kolla-build-master.conf.in`, where the example is present but
+commented out):
+
+```ini
+[kerbside-base-additions-proxy-wheels]
+type = local
+location = /path/to/proxy-wheels
+```
+
+Points worth knowing:
+
+- `location` must be a **directory**. kolla tars a directory location
+  into the additions archive, but copies a file location verbatim, and
+  the extraction of a non-tar addition fails the build.
+- The directory may be named anything. kolla names the extracted
+  addition after the basename of `location`, not after the config
+  section, so the Dockerfile globs `/additions/*/*.whl` rather than a
+  fixed path.
+- The wheels must be the immediate contents of `location`. The glob is
+  one level deep, so wheels in a `dist/` subdirectory are not found.
+- **Every** `*.whl` one level below `/additions` is installed, not just
+  a `kerbside-proxy` one, and they are installed without upper
+  constraints and with dependency resolution enabled. A wheel with
+  dependency bounds of its own can therefore move kerbside's other
+  dependencies.
+- The install runs after kerbside itself, so it wins over the wheel
+  PyPI supplied.
+- The build log says which wheels were installed, or that none were
+  supplied. Check it: an override that lands in the wrong place is
+  otherwise invisible.
+
+For iterating on the proxy in an already deployed environment, see
+[kolla-devmode.md](kolla-devmode.md) instead -- it avoids an image
+build altogether.
+
 ## To actually deploy Kolla-Ansible
 
 In order to deploy Kolla-Ansible with our newly built images, we need to
