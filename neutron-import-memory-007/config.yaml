@@ -5,5 +5,5 @@ shallow_clone: true
 directory: neutron
 release: master-neutron-import-memory-007
 depends_on: ''
-source_sha: be191840c3d7a746ed33717b74fad1d57cbbbe6b
-previous_source_sha: ba6e6096ce38b124d8afbfb347dd35e4e31ffd3f
+source_sha: c788ed0f251692c7d0b94cfefc8972c46e8d37b3
+previous_source_sha: be191840c3d7a746ed33717b74fad1d57cbbbe6b
