@@ -129,6 +129,21 @@ jobs:
       - name: Report verdict
         run: echo "code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}"
 
+      # A pull request which moves the source SHA of kolla or kolla-ansible
+      # (a daily rebase does) runs the bump tier's deploy lane, because an
+      # upstream change can break a deploy without touching any patch and
+      # nothing in the smoke tier would notice. See docs/ci.md. The base is
+      # fetched by SHA because the checkout is a depth-one merge commit.
+      - name: Detect kolla SHA bumps
+        id: bump
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "${BASE_SHA}"
+          tools/ci-detect-sha-bump.py --base "${BASE_SHA}" | tee -a "$GITHUB_OUTPUT"
+
       # Prints the build, install and patch test matrices for this event,
       # and a run_ flag beside each. A job whose fromJSON matrix is empty
       # fails rather than skips, so each matrix job is gated on its flag
@@ -141,10 +156,12 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           TIER: ${{ inputs.tier }}
           CODE_CHANGED: ${{ steps.filter.outputs.code || 'true' }}
+          SHA_BUMPED: ${{ steps.bump.outputs.sha_bumped || 'false' }}
         run: |
           tools/ci-select-lanes.py --lanes .github/ci-lanes.json \
               --event "${EVENT_NAME}" --tier "${TIER}" \
-              --code-changed "${CODE_CHANGED}" | tee -a "$GITHUB_OUTPUT"
+              --code-changed "${CODE_CHANGED}" \
+              --sha-bumped "${SHA_BUMPED}" | tee -a "$GITHUB_OUTPUT"
 
       # A superseded merge group run cancels itself here, before any of its
       # jobs enter the merge-group-keyed concurrency groups below. Without
