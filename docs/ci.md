@@ -14,7 +14,11 @@ Every lane belongs to one or more tiers:
 
 * **Smoke** runs on every pull request, and on every push to one. It
   answers "do the patches apply and pass their own tests, and do the
-  Kerbside images build?" quickly, and runs no test cloud.
+  Kerbside images build?" quickly, and runs no test cloud (with the one
+  exception the bump tier makes, below).
+* **Bump** replaces the smoke tier's builds and installs on a pull
+  request which moves an upstream source SHA that the deploy depends
+  on. Described after the table.
 * **Merge** runs on a merge queue entry, on the commit that will
   actually land rather than the pull request's head. It builds every
   distribution's images and stands up the two Debian 13 clouds that
@@ -36,12 +40,13 @@ file described below, not in the workflow.
 | Lint | The pre-commit run, and the `Ansible lint check` inside the patch tests | The same | The same |
 | Patch tests | Debian 13 (kolla, kolla-ansible and both deployer series) | The same | Adds Rocky 9 (kolla and kolla-ansible) |
 | Image builds | Debian trixie, Kerbside images and their parents only | Debian trixie, Ubuntu noble and Rocky 10, the full CI selection | The same |
-| Test clouds | None, except on a kolla SHA bump (below) | Debian images on a Debian 13 host: the all-in-one install and the containerised deployer | All eight: adds Ubuntu images on a Debian 13 host, an install without Kerbside, a multinode install, and Debian images, Rocky images and the containerised deployer on a Rocky 10 host |
+| Test clouds | None, except on a source SHA bump (below) | Debian images on a Debian 13 host: the all-in-one install and the containerised deployer | All eight: adds Ubuntu images on a Debian 13 host, an install without Kerbside, a multinode install, and Debian images, Rocky images and the containerised deployer on a Rocky 10 host |
 | Local build | Not run | `Local build` builds every image the way a user would on their own machine, without the CI registry | The same |
 
-A pull request that moves the `source_sha` of kolla or kolla-ansible
-(which every daily rebase does) gets one more lane, the **bump** tier:
-`Check paths` runs `tools/ci-detect-sha-bump.py` against the pull
+A pull request that moves the `source_sha` of kolla, kolla-ansible or
+ansible-collection-kolla (which every daily rebase does) gets one more
+lane, the **bump** tier: `Check paths` runs
+`tools/ci-detect-sha-bump.py` against the pull
 request's base, and when it reports a bump, `ci-select-lanes.py` swaps
 the smoke tier's Kerbside-only build for the full Debian trixie build
 and adds the Debian 13 all-in-one install, both of which the merge
@@ -55,12 +60,20 @@ is left to the queue; it shares the Kerbside bootstrap this lane
 exercises. A bump lane must also be in the merge tier, and
 `tools/test-ci-select-lanes.py` checks that.
 
+Those three repositories are the trees which make up the deployment
+tooling itself: `_build/calculate-container-hash.sh` hashes all of them
+into the image tag, and patch199 installs the collection into the
+deployer image. The service trees (neutron, keystone, the oslo
+libraries) are deliberately not watched, because the image builds the
+smoke tier already runs are what a change there breaks.
+
 The split follows what each check costs and where its failure lands:
 
 * **Test clouds** are the expensive part. Each holds an sfcbr cloud
   claim, the scarcest thing CI uses, for about an hour, and is where
-  sfcbr flakes show. Smoke runs on every push, so it runs none; a
-  change that breaks a deployment is found in the queue instead. Use a
+  sfcbr flakes show. Smoke runs on every push, so it runs none, except
+  on a SHA bump as described above; a change that breaks a deployment
+  is otherwise found in the queue instead. Use a
   `tier=full` dispatch before queueing a change you expect to be risky.
   The merge queue is serial, so every cloud it runs is held by every
   entry behind it and is one more lane a flake can eject the entry

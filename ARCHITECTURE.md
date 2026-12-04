@@ -328,12 +328,16 @@ rest of the workflow reads its matrices from that selection:
    so that layer data from successful builds is still collected.
    It is skipped when the builds were. It is outside the gates.
 
-There are three tiers of lanes: smoke for pull requests, merge for
-the queue, and weekly for a scheduled run on `develop`. The smoke tier
-runs the Debian 13 patch tests and a Kerbside-only image build, and no
-test cloud; the merge tier builds every distribution's images and runs
-the Debian 13 all-in-one and containerised deployer clouds and the
-local build; the weekly tier adds the other six clouds and the Rocky 9
+There are four tiers of lanes. The smoke tier runs on pull requests:
+the Debian 13 patch tests and a Kerbside-only image build, and no test
+cloud. The bump tier replaces the smoke tier's builds and installs on a
+pull request which moves an upstream source SHA the deploy depends on,
+with the full trixie build and the Debian 13 all-in-one, because an
+upstream change can break a deploy without touching any carried patch.
+The merge tier runs on the queue: it builds every distribution's images
+and runs the Debian 13 all-in-one and containerised deployer clouds and
+the local build. The weekly tier is a scheduled run on `develop` that
+adds the other six clouds and the Rocky 9
 patch tests, and `report_weekly` files an issue when it fails. The ruleset
 requires the gates and sends merges through the queue. See
 `docs/ci.md`.
