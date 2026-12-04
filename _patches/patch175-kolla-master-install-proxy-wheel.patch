@@ -18,20 +18,46 @@ Date:   Tue Dec 1 17:33:53 2026 +1100
     able to optionally override the kerbside-proxy wheel when building
     images. This patch therefore exposes such an override mechanism.
     
+    The override rides on kolla's additions-archive, added after the
+    main RUN has installed kerbside so that the wheel really does
+    override whatever kerbside pulled in. An additions-archive is
+    always created, empty when there are no additions, so the ADD is
+    safe when no wheel is supplied. A deployer names the wheels in
+    kolla-build.conf:
+    
+        [kerbside-base-additions-proxy-wheels]
+        type = local
+        location = /path/to/proxy-wheels
+    
+    The glob is deliberately name agnostic, matching the /plugins/*
+    handling above it. kolla names an extracted addition after the
+    basename of location, or for a git source after the clone
+    directory, never after the config section, so a fixed path would
+    silently ignore a wheel directory spelled any other way. location
+    must be a directory: a file is copied rather than archived, and
+    extracting it fails. Either branch of the test says what it did,
+    so a build that was meant to carry an override and missed does not
+    look like one that carried none.
+    
     Change-Id: Iaa556368a1d995a6764bd8b47833cc9472b1bb5d
+    Assisted-By: Claude Opus 5
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-index bc181258f..fbf3fc519 100644
+index bc181258f..4330605f8 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -35,6 +35,9 @@ RUN ln -s kerbside-source/* kerbside \
-            {{ macros.install_pip(kerbside_plugins_pip_packages) }}; \
-        fi \
-     && {{ macros.install_pip(kerbside_pip_packages | customizable("pip_packages"), false) }} \
-+    && if ls /kerbside/proxy-wheels/*.whl >/dev/null 2>&1; then \
-+           {{ macros.install_pip(['/kerbside/proxy-wheels/*.whl'], false) }}; \
-+       fi \
+@@ -38,5 +38,13 @@ RUN ln -s kerbside-source/* kerbside \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
++ADD additions-archive /
++RUN if ls /additions/*/*.whl >/dev/null 2>&1; then \
++        echo "Installing additional wheels:" /additions/*/*.whl; \
++        {{ macros.install_pip(['/additions/*/*.whl'], false) }}; \
++    else \
++        echo "No additional wheels supplied"; \
++    fi
++
+ {% block kerbside_base_footer %}{% endblock %}
+ {{ macros.kolla_cleanup_repos() }}

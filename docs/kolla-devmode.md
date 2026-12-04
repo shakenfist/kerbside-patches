@@ -12,6 +12,10 @@ container images - changes take effect after a container restart.
 **Warning**: Devmode is intended for development only. Do not use in
 production environments.
 
+Devmode replaces the kerbside python code in a running container. To
+bake a locally built `kerbside-proxy` wheel into the image instead, see
+[Overriding the kerbside-proxy wheel](building.md#overriding-the-kerbside-proxy-wheel).
+
 ## How Devmode Works
 
 When devmode is enabled for kerbside, the following volume mount is added to

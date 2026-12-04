@@ -10,6 +10,15 @@ use_ligenix_qemu = true
 type = local
 location = TOPSRCDIR/kerbside
 
+# Optionally install extra wheels into the kerbside images, which in
+# practice means overriding the kerbside-proxy wheel. Every *.whl in
+# the location is pip installed after kerbside itself. Uncomment and
+# point location at a directory of wheels; the directory may be named
+# anything. See docs/building.md for the details.
+# [kerbside-base-additions-proxy-wheels]
+# type = local
+# location = /path/to/proxy-wheels
+
 [nova-base]
 type = local
 location = TOPSRCDIR/nova
