@@ -36,8 +36,24 @@ file described below, not in the workflow.
 | Lint | The pre-commit run, and the `Ansible lint check` inside the patch tests | The same | The same |
 | Patch tests | Debian 13 (kolla, kolla-ansible and both deployer series) | The same | Adds Rocky 9 (kolla and kolla-ansible) |
 | Image builds | Debian trixie, Kerbside images and their parents only | Debian trixie, Ubuntu noble and Rocky 10, the full CI selection | The same |
-| Test clouds | None | Debian images on a Debian 13 host: the all-in-one install and the containerised deployer | All eight: adds Ubuntu images on a Debian 13 host, an install without Kerbside, a multinode install, and Debian images, Rocky images and the containerised deployer on a Rocky 10 host |
+| Test clouds | None, except on a kolla SHA bump (below) | Debian images on a Debian 13 host: the all-in-one install and the containerised deployer | All eight: adds Ubuntu images on a Debian 13 host, an install without Kerbside, a multinode install, and Debian images, Rocky images and the containerised deployer on a Rocky 10 host |
 | Local build | Not run | `Local build` builds every image the way a user would on their own machine, without the CI registry | The same |
+
+A pull request that moves the `source_sha` of kolla or kolla-ansible
+(which every daily rebase does) gets one more lane, the **bump** tier:
+`Check paths` runs `tools/ci-detect-sha-bump.py` against the pull
+request's base, and when it reports a bump, `ci-select-lanes.py` swaps
+the smoke tier's Kerbside-only build for the full Debian trixie build
+and adds the Debian 13 all-in-one install, both of which the merge
+queue also runs. The patch tests are unchanged. This is the one
+exception to "smoke runs no test cloud", and it exists because an
+upstream commit can break a deploy without touching any carried patch:
+#2175 was green on its pull request and failed both deploy lanes in the
+queue, because upstream kolla had dropped the `/kerbside` source tree a
+carried wrapper script `cd`ed into. The containerised deployer install
+is left to the queue; it shares the Kerbside bootstrap this lane
+exercises. A bump lane must also be in the merge tier, and
+`tools/test-ci-select-lanes.py` checks that.
 
 The split follows what each check costs and where its failure lands:
 
@@ -128,8 +144,10 @@ event, not against `develop` as it is now, so re-running an old queue
 run cannot pass on skips having tested nothing. A manual dispatch
 skips the filter and runs everything its tier selects.
 
-It selects the lanes. `Select lanes` runs `tools/ci-select-lanes.py`
-over `.github/ci-lanes.json` for the event, the tier and the verdict,
+It selects the lanes. On a pull request, `Detect kolla SHA bumps` first
+runs `tools/ci-detect-sha-bump.py` (see the bump tier above). `Select
+lanes` runs `tools/ci-select-lanes.py` over `.github/ci-lanes.json` for
+the event, the tier, the verdict and the bump result,
 and the build, install and patch test jobs read their matrices from its
 outputs. Each matrix has a matching `run_` flag that the job tests in
 its `if:`, because a job whose matrix expands to nothing fails rather
@@ -163,7 +181,8 @@ and that is why the job grants its own permissions.
   it tests.
 * `local_build`: a single object, since the local build is one job.
 
-Every entry carries `"tiers": ["smoke", "merge", "weekly"]` or a subset. The
+Every entry carries `"tiers": ["smoke", "merge", "weekly"]` or a subset;
+builds and installs may also list `bump`, for the tier above. The
 selector strips `tiers` before handing an entry to the workflow, so
 the jobs see only the fields they use.
 
