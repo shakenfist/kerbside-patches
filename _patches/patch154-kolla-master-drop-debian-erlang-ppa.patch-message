@@ -1,40 +1,33 @@
-Address intermittent launchpad availability.
+Use the Debian archive Erlang for Debian rabbitmq images.
 
 Launchpad has recently been unreliable due to denial of service
 attacks.
 
-The kolla-toolbox and rabbitmq images on Debian enable the
-rabbitmq-erlang PPA hosted on Launchpad
-(ppa.launchpadcontent.net) to obtain Erlang 27. Debian Trixie now
-ships erlang-base 1:27.3.4.1+dfsg-1+deb13u1 in the base archive,
-which removes the Launchpad dependency for Debian builds entirely
-on both amd64 and arm64.
+Erlang for the Debian and Ubuntu amd64 images now comes from the
+RabbitMQ team's deb1/deb2.rabbitmq.com mirrors, but aarch64 images
+still enable the rabbitmq-erlang PPA hosted on Launchpad
+(ppa.launchpadcontent.net), because those mirrors only publish
+amd64 Erlang packages.
 
-For Ubuntu Noble on amd64, the RabbitMQ team publishes the same
-packages at
-``https://deb1.rabbitmq.com/rabbitmq-erlang/ubuntu/noble``, signed
-by the same ``RabbitMQ Release Signing Key`` (key ID
-``6B73A36E6026DFCA``) that the existing ``rabbitmq-server`` apt
-repo already uses.
+Debian Trixie ships erlang-base 1:27.3.4.1+dfsg-1+deb13u1 in the
+base archive on both amd64 and arm64, which already satisfies the
+``erlang* version 1:27.*`` pin in apt_preferences_rabbitmq.debian.
+The kolla-toolbox and rabbitmq images on Debian therefore no longer
+enable the extra erlang repository at all, which removes the
+Launchpad dependency for debian-aarch64 builds and the external
+Erlang repository for Debian builds in general.
 
-The RabbitMQ-hosted mirror only publishes amd64 Erlang packages
-(per ``https://www.rabbitmq.com/docs/install-debian``), so
-``ubuntu-aarch64`` builds keep using the Launchpad PPA via an
-arch-specific override in ``kolla/template/repos.yaml``. The
-``erlang-ppa`` keyring entry in ``base_apt_keys`` is therefore
-retained -- it is still required to verify the Launchpad PPA on
-``ubuntu-aarch64``.
-
-Net effect: Debian builds (both arches) and Ubuntu amd64 builds
-no longer touch Launchpad. Ubuntu arm64 builds remain dependent
-on Launchpad until the RabbitMQ team publishes arm64 Erlang
-builds.
+Ubuntu builds are unchanged.
 
 Prompt: Upstream review pointed out that the rabbitmq.com
 mirror is amd64-only and asked whether we need to special-case
 by architecture. Update the patch to keep the Launchpad PPA as
 an arm64 fallback for Ubuntu, while still dropping it for
 Debian (both arches) and Ubuntu amd64.
+
+Prompt: Upstream has since switched Debian and Ubuntu amd64 to
+the rabbitmq.com Erlang mirrors itself. Rebase the patch down to
+the remaining Debian-only change.
 
 Assisted-By: Claude Opus 4.7 (medium effort)
 

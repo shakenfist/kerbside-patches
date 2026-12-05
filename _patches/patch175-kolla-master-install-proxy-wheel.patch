@@ -47,7 +47,7 @@ diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/ke
 index bc181258f..4330605f8 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -38,5 +38,13 @@ RUN ln -s kerbside-source/* kerbside \
+@@ -42,5 +42,13 @@ RUN if [ "$(ls /plugins)" ]; then \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
