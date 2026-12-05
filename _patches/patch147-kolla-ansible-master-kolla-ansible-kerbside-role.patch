@@ -581,15 +581,17 @@ index 000000000..8eb3dad51
 +haproxy_kerbside_proxy_tunnel_timeout: "1h"
 diff --git a/ansible/roles/kerbside/files/kerbside_alembic_wrapper b/ansible/roles/kerbside/files/kerbside_alembic_wrapper
 new file mode 100644
-index 000000000..370058959
+index 000000000..e622d2a34
 --- /dev/null
 +++ b/ansible/roles/kerbside/files/kerbside_alembic_wrapper
-@@ -0,0 +1,4 @@
+@@ -0,0 +1,7 @@
 +#!/bin/bash
 +
-+cd /kerbside
-+alembic upgrade head
-\ No newline at end of file
++# Kerbside is installed from PyPI, so there is no /kerbside source tree to
++# cd into. The wheel ships its migrations inside the package, and
++# "kerbside db upgrade" points alembic at them with an explicit
++# script_location, so this works from any directory.
++exec kerbside db upgrade
 diff --git a/ansible/roles/kerbside/handlers/main.yml b/ansible/roles/kerbside/handlers/main.yml
 new file mode 100644
 index 000000000..c82360691

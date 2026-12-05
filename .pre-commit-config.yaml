@@ -178,7 +178,7 @@ repos:
     rev: 7.5.0
     hooks:
       - id: flake8
-        files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
+        files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
         args: ['--max-line-length=120']
 
   - repo: local
@@ -225,6 +225,22 @@ repos:
         language: python
         pass_filenames: false
         files: ^(tools/(ci-select-lanes|test-ci-select-lanes)\.py|\.github/ci-lanes\.json)$
+
+  # The SHA bump detector reads project config.yaml files through git, so its
+  # tests build throwaway repositories and need nothing but git for that part.
+  # pyyaml is for the workflow-wiring check, which reads
+  # functional-tests.yml; the detector itself stays standard library only,
+  # because check_paths runs it with the runner's bare python3. The hook
+  # reruns when the workflow changes for the same reason.
+  - repo: local
+    hooks:
+      - id: ci-detect-sha-bump-tests
+        name: ci-detect-sha-bump unit tests
+        entry: python tools/test-ci-detect-sha-bump.py
+        language: python
+        pass_filenames: false
+        additional_dependencies: [pyyaml]
+        files: ^(tools/(ci-detect-sha-bump|test-ci-detect-sha-bump)\.py|\.github/workflows/functional-tests\.yml)$
 
   # The superseded merge group check is a copy of the script in
   # shakenfist/shakenfist, tested here against stub git and gh commands.

@@ -12,6 +12,12 @@ the merge queue runs the merge tier, and the weekly schedule runs the weekly
 tier, which holds every lane. A manual dispatch runs smoke unless it asks for
 full, which means the merge tier, or weekly.
 
+A pull request that bumps the source SHA of kolla or kolla-ansible (see
+ci-detect-sha-bump.py) runs the bump tier's image builds and installs in place
+of the smoke tier's, and the smoke tier's patch tests as before. The smoke
+tier never builds the deploy images, so a SHA bump that breaks a deploy would
+otherwise first be seen in the merge queue.
+
 A build may carry "images", a kolla-build regexp narrowing what it builds; the
 smoke tier's kerbside-only build does. It is passed through to the workflow
 like any other field.
@@ -23,7 +29,7 @@ run_patch_tests and run_local_build say whether each kind of job should run.
 
 Usage:
     ci-select-lanes.py --lanes .github/ci-lanes.json --event pull_request \
-        --code-changed true
+        --code-changed true [--sha-bumped true]
 """
 
 import argparse
@@ -73,15 +79,23 @@ def strip_tiers(lane):
     return {k: v for k, v in lane.items() if k != 'tiers'}
 
 
-def select(lanes, event, tier, code_changed):
+def select(lanes, event, tier, code_changed, sha_bumped=False):
     """Return the output as an ordered dict of key to string value."""
     chosen = selected_tier(event, tier)
     check_unique_names(lanes)
 
+    # Image builds and installs are the lanes that cost a deploy, so only they
+    # move up to the bump tier; the cheap patch tests stay on the smoke tier.
+    # Only a pull request bumps: a dispatch or a queue entry already names its
+    # tier.
+    tiers_for = {kind: chosen for kind in LANE_KINDS}
+    if sha_bumped and event == 'pull_request':
+        tiers_for['builds'] = tiers_for['installs'] = 'bump'
+
     selected = {}
     for kind in LANE_KINDS:
         if code_changed:
-            selected[kind] = [strip_tiers(lane) for lane in lanes[kind] if chosen in lane['tiers']]
+            selected[kind] = [strip_tiers(lane) for lane in lanes[kind] if tiers_for[kind] in lane['tiers']]
         else:
             selected[kind] = []
 
@@ -118,6 +132,9 @@ def main(argv=None):
     parser.add_argument('--lanes', required=True, help='Path to the lanes JSON file')
     parser.add_argument('--event', required=True, help='pull_request, merge_group, schedule or workflow_dispatch')
     parser.add_argument('--tier', default='', help='smoke, full, weekly or empty; only read for workflow_dispatch')
+    parser.add_argument('--sha-bumped', default='false', choices=['true', 'false'],
+                        help='Whether the change bumps the source SHA of kolla or kolla-ansible; '
+                             'only read for pull_request')
     parser.add_argument('--code-changed', required=True, choices=['true', 'false'],
                         help='Whether anything outside the docs-only paths changed')
     args = parser.parse_args(argv)
@@ -125,7 +142,8 @@ def main(argv=None):
     try:
         with open(args.lanes) as f:
             lanes = json.load(f)
-        output = select(lanes, args.event, args.tier, args.code_changed == 'true')
+        output = select(lanes, args.event, args.tier, args.code_changed == 'true',
+                        args.sha_bumped == 'true')
     except (SelectionError, OSError, ValueError, KeyError) as e:
         print('ERROR: %s' % (e if not isinstance(e, KeyError) else 'lanes file lacks %s' % e), file=sys.stderr)
         return 1

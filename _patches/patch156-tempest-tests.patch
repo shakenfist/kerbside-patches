@@ -17,10 +17,10 @@ Date:   Tue Dec 1 17:31:48 2026 +1100
     Change-Id: I1784562d42c44f8d89e983846cb81d4d35daf6a2
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
-diff --git a/tests/run.yml b/tests/run.yml
+diff --git a/tests/playbooks/run.yml b/tests/playbooks/run.yml
 index 718108027..c618c2983 100644
---- a/tests/run.yml
-+++ b/tests/run.yml
+--- a/tests/playbooks/run.yml
++++ b/tests/playbooks/run.yml
 @@ -30,7 +30,7 @@
          need_build_image: "{{ kolla_build_images | default(false) }}"
          build_image_tag: "change_{{ zuul.change | default('none') }}"

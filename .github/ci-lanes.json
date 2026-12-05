@@ -20,6 +20,7 @@
       "container_distro": "debian",
       "container_distro_version": "trixie",
       "tiers": [
+        "bump",
         "merge",
         "weekly"
       ]
@@ -91,6 +92,7 @@
       "container_distro": "debian",
       "container_distro_version": "trixie",
       "tiers": [
+        "bump",
         "merge",
         "weekly"
       ]

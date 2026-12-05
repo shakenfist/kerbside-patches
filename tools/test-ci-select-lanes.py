@@ -50,6 +50,15 @@ def fixture():
     }
 
 
+def bump_fixture():
+    """The fixture plus a deploy lane that a pull request runs only when it bumps a SHA."""
+    lanes = fixture()
+    lanes['builds'].append(dict(build('b-bump', ['bump', 'merge', 'weekly']), container_distro='ubuntu',
+                                container_distro_version='noble'))
+    lanes['installs'].append(install('i-bump', ['bump', 'merge', 'weekly'], distro='ubuntu', version='noble'))
+    return lanes
+
+
 class SelectLanesTestCase(unittest.TestCase):
     def run_main(self, lanes, *args):
         with tempfile.TemporaryDirectory() as d:
@@ -152,6 +161,43 @@ class SelectionTest(SelectLanesTestCase):
         self.assertEqual('true', r['run_installs'])
 
 
+class ShaBumpTest(SelectLanesTestCase):
+    def test_bump_swaps_builds_and_installs_for_the_bump_tier(self):
+        r = self.select(bump_fixture(), '--event', 'pull_request', '--code-changed', 'true', '--sha-bumped', 'true')
+        self.assertEqual(['b-bump'], self.names(r, 'builds'))
+        self.assertEqual(['i-bump'], self.names(r, 'installs'))
+        self.assertEqual('true', r['run_installs'])
+
+    def test_bump_keeps_the_smoke_patch_tests(self):
+        r = self.select(bump_fixture(), '--event', 'pull_request', '--code-changed', 'true', '--sha-bumped', 'true')
+        self.assertEqual(['p-smoke', 'p-both'], self.names(r, 'patch_tests'))
+        self.assertEqual('false', r['run_local_build'])
+
+    def test_no_bump_is_unchanged(self):
+        r = self.select(bump_fixture(), '--event', 'pull_request', '--code-changed', 'true', '--sha-bumped', 'false')
+        self.assertEqual(['b-both'], self.names(r, 'builds'))
+        self.assertEqual(['i-both'], self.names(r, 'installs'))
+
+    def test_bump_is_only_read_for_pull_requests(self):
+        for event, tier in (('merge_group', ''), ('schedule', ''), ('workflow_dispatch', 'smoke')):
+            plain = self.select(bump_fixture(), '--event', event, '--tier', tier, '--code-changed', 'true')
+            bumped = self.select(bump_fixture(), '--event', event, '--tier', tier, '--code-changed', 'true',
+                                 '--sha-bumped', 'true')
+            self.assertEqual(plain, bumped, event)
+
+    def test_bump_with_no_code_change_selects_nothing(self):
+        r = self.select(bump_fixture(), '--event', 'pull_request', '--code-changed', 'false', '--sha-bumped', 'true')
+        self.assertEqual('false', r['run_installs'])
+
+    def test_bump_install_needs_a_bump_build(self):
+        lanes = bump_fixture()
+        lanes['builds'][1]['tiers'] = ['merge', 'weekly']
+        code, out, err = self.run_main(lanes, '--event', 'pull_request', '--code-changed', 'true',
+                                       '--sha-bumped', 'true')
+        self.assertEqual(1, code)
+        self.assertIn('i-bump', err)
+
+
 class ErrorTest(SelectLanesTestCase):
     def test_unknown_event(self):
         code, out, err = self.run_main(fixture(), '--event', 'push', '--code-changed', 'true')
@@ -210,9 +256,11 @@ class RealLanesTest(SelectLanesTestCase):
                             ('workflow_dispatch', 'smoke'), ('workflow_dispatch', 'full'),
                             ('workflow_dispatch', 'weekly')):
             for changed in ('true', 'false'):
-                code, out, err = self.run_main_path(
-                    REAL_LANES, '--event', event, '--tier', tier, '--code-changed', changed)
-                self.assertEqual(0, code, '%s %s %s: %s' % (event, tier, changed, err))
+                for bumped in ('true', 'false'):
+                    code, out, err = self.run_main_path(
+                        REAL_LANES, '--event', event, '--tier', tier, '--code-changed', changed,
+                        '--sha-bumped', bumped)
+                    self.assertEqual(0, code, '%s %s %s %s: %s' % (event, tier, changed, bumped, err))
 
     def select(self, event):
         code, out, err = self.run_main_path(REAL_LANES, '--event', event, '--code-changed', 'true')
@@ -252,6 +300,27 @@ class RealLanesTest(SelectLanesTestCase):
             'master-h-debian13-c-debian13-multi'], names['installs'])
         self.assertEqual(['debian-13', 'rocky-9'], names['patch_tests'])
         self.assertEqual('true', local_build)
+
+    def test_sha_bump_selection(self):
+        code, out, err = self.run_main_path(REAL_LANES, '--event', 'pull_request', '--code-changed', 'true',
+                                            '--sha-bumped', 'true')
+        self.assertEqual(0, code, err)
+        r = dict(line.split('=', 1) for line in out.splitlines())
+        self.assertEqual(['build-debian-trixie-master'], [x['name'] for x in json.loads(r['builds'])['test']])
+        self.assertEqual(['master-h-debian13-c-debian13-aio'],
+                         [x['name'] for x in json.loads(r['installs'])['test']])
+        self.assertEqual(['debian-13'], [x['name'] for x in json.loads(r['patch_tests'])['test']])
+
+    def test_bump_lanes_are_in_the_merge_tier(self):
+        # A deploy that is worth running on a bump is worth running in the
+        # queue, and the queue is what the bump tier is a preview of.
+        with open(REAL_LANES) as f:
+            lanes = json.load(f)
+        for kind in ('builds', 'installs'):
+            for lane in lanes[kind]:
+                if 'bump' in lane['tiers']:
+                    self.assertIn('merge', lane['tiers'], lane['name'])
+                    self.assertNotIn('images', lane, lane['name'])
 
     def test_tiers_nest(self):
         # docs/ci.md promises that each tier is a superset of the one before
