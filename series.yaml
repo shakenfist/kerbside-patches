@@ -63,10 +63,6 @@ kolla-ansible:
     status: push
 
   # Fixes
-  kolla-ansible-fluentd-patience:
-    description: CI flake fix
-    upstream: https://review.opendev.org/c/openstack/kolla-ansible/+/1001633
-    status: push
   kolla-ansible-fluentd-virtlogd:
     description: Bug fix
     upstream: https://review.opendev.org/c/openstack/kolla-ansible/+/1010532

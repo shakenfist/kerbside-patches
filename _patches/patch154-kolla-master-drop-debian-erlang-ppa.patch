@@ -2,43 +2,36 @@ commit 2513bb5e3c2f5d7dbb6d5e8a7ff776bfb9802ae9
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Jul 21 11:23:48 2026 +1000
 
-    Address intermittent launchpad availability.
+    Use the Debian archive Erlang for Debian rabbitmq images.
     
     Launchpad has recently been unreliable due to denial of service
     attacks.
     
-    The kolla-toolbox and rabbitmq images on Debian enable the
-    rabbitmq-erlang PPA hosted on Launchpad
-    (ppa.launchpadcontent.net) to obtain Erlang 27. Debian Trixie now
-    ships erlang-base 1:27.3.4.1+dfsg-1+deb13u1 in the base archive,
-    which removes the Launchpad dependency for Debian builds entirely
-    on both amd64 and arm64.
+    Erlang for the Debian and Ubuntu amd64 images now comes from the
+    RabbitMQ team's deb1/deb2.rabbitmq.com mirrors, but aarch64 images
+    still enable the rabbitmq-erlang PPA hosted on Launchpad
+    (ppa.launchpadcontent.net), because those mirrors only publish
+    amd64 Erlang packages.
     
-    For Ubuntu Noble on amd64, the RabbitMQ team publishes the same
-    packages at
-    ``https://deb1.rabbitmq.com/rabbitmq-erlang/ubuntu/noble``, signed
-    by the same ``RabbitMQ Release Signing Key`` (key ID
-    ``6B73A36E6026DFCA``) that the existing ``rabbitmq-server`` apt
-    repo already uses.
+    Debian Trixie ships erlang-base 1:27.3.4.1+dfsg-1+deb13u1 in the
+    base archive on both amd64 and arm64, which already satisfies the
+    ``erlang* version 1:27.*`` pin in apt_preferences_rabbitmq.debian.
+    The kolla-toolbox and rabbitmq images on Debian therefore no longer
+    enable the extra erlang repository at all, which removes the
+    Launchpad dependency for debian-aarch64 builds and the external
+    Erlang repository for Debian builds in general.
     
-    The RabbitMQ-hosted mirror only publishes amd64 Erlang packages
-    (per ``https://www.rabbitmq.com/docs/install-debian``), so
-    ``ubuntu-aarch64`` builds keep using the Launchpad PPA via an
-    arch-specific override in ``kolla/template/repos.yaml``. The
-    ``erlang-ppa`` keyring entry in ``base_apt_keys`` is therefore
-    retained -- it is still required to verify the Launchpad PPA on
-    ``ubuntu-aarch64``.
-    
-    Net effect: Debian builds (both arches) and Ubuntu amd64 builds
-    no longer touch Launchpad. Ubuntu arm64 builds remain dependent
-    on Launchpad until the RabbitMQ team publishes arm64 Erlang
-    builds.
+    Ubuntu builds are unchanged.
     
     Prompt: Upstream review pointed out that the rabbitmq.com
     mirror is amd64-only and asked whether we need to special-case
     by architecture. Update the patch to keep the Launchpad PPA as
     an arm64 fallback for Ubuntu, while still dropping it for
     Debian (both arches) and Ubuntu amd64.
+    
+    Prompt: Upstream has since switched Debian and Ubuntu amd64 to
+    the rabbitmq.com Erlang mirrors itself. Rebase the patch down to
+    the remaining Debian-only change.
     
     Assisted-By: Claude Opus 4.7 (medium effort)
     
@@ -49,7 +42,7 @@ diff --git a/kolla/docker/kolla-toolbox/Dockerfile.j2 b/kolla/docker/kolla-toolb
 index eac78905d..4ea42a8e7 100644
 --- a/kolla/docker/kolla-toolbox/Dockerfile.j2
 +++ b/kolla/docker/kolla-toolbox/Dockerfile.j2
-@@ -13,7 +13,11 @@ LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
+@@ -15,7 +15,11 @@ LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
  {{ macros.configure_user(name='ansible') }}
  {{ macros.configure_user(name='rabbitmq') }}
  
@@ -65,7 +58,7 @@ diff --git a/kolla/docker/rabbitmq/Dockerfile.j2 b/kolla/docker/rabbitmq/Dockerf
 index a167356a7..c0612d1f2 100644
 --- a/kolla/docker/rabbitmq/Dockerfile.j2
 +++ b/kolla/docker/rabbitmq/Dockerfile.j2
-@@ -9,7 +9,11 @@ LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
+@@ -11,7 +11,11 @@ LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
  
  {{ macros.configure_user(name='rabbitmq') }}
  
@@ -77,70 +70,19 @@ index a167356a7..c0612d1f2 100644
  
  {% block rabbitmq_apt_preferences %}
  {% if base_package_type == 'deb' %}
-diff --git a/kolla/template/repos.yaml b/kolla/template/repos.yaml
-index 42e0185c4..05c1bd16c 100644
---- a/kolla/template/repos.yaml
-+++ b/kolla/template/repos.yaml
-@@ -24,11 +24,6 @@ debian:
-     distro: True
-   debian-security:
-     distro: True
--  erlang:
--    url: "https://ppa.launchpadcontent.net/rabbitmq/rabbitmq-erlang/ubuntu"
--    suite: "noble"
--    component: "main"
--    gpg_key: "erlang-ppa.gpg"
-   docker-ce:
-     url: "https://download.docker.com/linux/debian"
-     suite: "trixie"
-@@ -77,10 +72,10 @@ ubuntu:
-     component: "main"
-     gpg_key: "/usr/share/keyrings/ubuntu-cloud-keyring.gpg"
-   erlang:
--    url: "https://ppa.launchpadcontent.net/rabbitmq/rabbitmq-erlang/ubuntu"
-+    url: "https://deb1.rabbitmq.com/rabbitmq-erlang/ubuntu/noble"
-     suite: "noble"
-     component: "main"
--    gpg_key: "erlang-ppa.gpg"
-+    gpg_key: "rabbitmq.gpg"
-   docker-ce:
-     url: "https://download.docker.com/linux/ubuntu"
-     suite: "noble"
-@@ -120,6 +115,14 @@ ubuntu-aarch64:
-     # syncing binary-aarch64 - we're using amd64 here.
-     arch: "amd64"
-     gpg_key: "rabbitmq.gpg"
-+  # NOTE: The RabbitMQ team's own Erlang mirror at deb1.rabbitmq.com is
-+  # amd64-only, so on aarch64 we fall back to the Launchpad PPA which
-+  # builds Erlang for arm64.
-+  erlang:
-+    url: "https://ppa.launchpadcontent.net/rabbitmq/rabbitmq-erlang/ubuntu"
-+    suite: "noble"
-+    component: "main"
-+    gpg_key: "erlang-ppa.gpg"
- 
- rpm:
-   ceph:
 diff --git a/releasenotes/notes/drop-debian-erlang-ppa-f0e5625a060f55a9.yaml b/releasenotes/notes/drop-debian-erlang-ppa-f0e5625a060f55a9.yaml
 new file mode 100644
 index 000000000..e6fdf3364
 --- /dev/null
 +++ b/releasenotes/notes/drop-debian-erlang-ppa-f0e5625a060f55a9.yaml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,10 @@
 +upgrade:
 +  - |
 +    The ``kolla-toolbox`` and ``rabbitmq`` images on Debian no longer
-+    enable the ``rabbitmq-erlang`` PPA hosted on Launchpad
-+    (``ppa.launchpadcontent.net``). Debian Trixie now ships
-+    ``erlang-base`` 1:27.x in its base archive, which already satisfies
-+    the ``erlang* version 1:27.*`` pin in
-+    ``apt_preferences_rabbitmq.debian``. The ``rabbitmq-server`` package
-+    continues to come from ``deb1.rabbitmq.com``.
-+
-+    Similarly,  the Ubuntu ``amd64`` image builds use the RabbitMQ team's
-+    own Debian/Ubuntu mirror. However, the RabbitMQ-hosted packages are
-+    Only build for ``amd64``, so ``ubuntu-aarch64`` builds continue to
-+    enable the Launchpad PPA via an ``ubuntu-aarch64`` override in
-+    ``kolla/template/repos.yaml``. Until the RabbitMQ team publishes
-+    ``arm64`` builds, ``arm64`` Ubuntu image builds remain dependent
-+    on Launchpad availability for Erlang.
++    enable an extra Erlang repository. Debian Trixie ships
++    ``erlang-base`` 1:27.x in its base archive on both ``amd64`` and
++    ``arm64``, which already satisfies the ``erlang* version 1:27.*``
++    pin in ``apt_preferences_rabbitmq.debian``. This removes the
++    dependency on the Launchpad ``rabbitmq-erlang`` PPA for Debian
++    ``aarch64`` builds. The ``rabbitmq-server`` package continues to
++    come from the RabbitMQ mirrors.
