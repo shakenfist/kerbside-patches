@@ -18,7 +18,7 @@ Date:   Tue Dec 1 17:31:48 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/tests/playbooks/run.yml b/tests/playbooks/run.yml
-index 718108027..c618c2983 100644
+index c43fbdf1a..c618c2983 100644
 --- a/tests/playbooks/run.yml
 +++ b/tests/playbooks/run.yml
 @@ -30,7 +30,7 @@
