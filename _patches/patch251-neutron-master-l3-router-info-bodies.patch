@@ -1,6 +1,6 @@
-commit e2986c8934cd919196eff6ff78b2fe5728160f1f
+commit f3faa25bf457fac248ba55c78a3eea694b229232
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 16:57:24 2026 +1100
+Date:   Mon Dec 7 10:51:52 2026 +1100
 
     l3: Check the function bodies in router_info
     
@@ -14,10 +14,10 @@ Date:   Wed Oct 28 16:57:24 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/router_info.py b/neutron/agent/l3/router_info.py
-index defb1a6dd8..82dc6272a9 100644
+index 093b9e2bdd..768f8a2a61 100644
 --- a/neutron/agent/l3/router_info.py
 +++ b/neutron/agent/l3/router_info.py
-@@ -120,6 +120,10 @@ class BaseRouterInfo(metaclass=abc.ABCMeta):
+@@ -122,6 +122,10 @@ class BaseRouterInfo(metaclass=abc.ABCMeta):
  
  class RouterInfo(BaseRouterInfo):
  
@@ -28,7 +28,7 @@ index defb1a6dd8..82dc6272a9 100644
      def __init__(self,
                   agent,
                   router_id,
-@@ -619,6 +623,9 @@ class RouterInfo(BaseRouterInfo):
+@@ -621,6 +625,9 @@ class RouterInfo(BaseRouterInfo):
          LOG.debug('Spawning radvd daemon in router device: %s', self.router_id)
          if not internal_ports:
              internal_ports = self.internal_ports
@@ -39,7 +39,7 @@ index defb1a6dd8..82dc6272a9 100644
  
      def disable_radvd(self):
 diff --git a/pyproject.toml b/pyproject.toml
-index 0003446dd6..ee1359990e 100644
+index fefc202d70..fdcc08070f 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -389,7 +389,6 @@ module = [

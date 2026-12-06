@@ -78,11 +78,13 @@ neutron:
   neutron-import-time-config-check:
     description: Config should not be read at import time
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012623
-    status: push
+    status: carry
+    note: Has reviewer engagement
   neutron-dhcp-agent-fixes:
     description: Various bug fixes and mypy guards against regressions
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012618
-    status: push
+    status: carry
+    note: Has reviewer engagement
   neutron-dvr-fip-ns-locking:
     description: DVR lock correctness
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012621
@@ -105,8 +107,9 @@ neutron:
   # Incomplete and not yet pushed
   neutron-agent-typing-base:
     description: Start adding mypy for neutron OVS agents
-    upstream: None
+    upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
     status: carry
+    note: Pushed out of cycle on 7 December 2026.
 
 oslo.messaging:
   oslo.messaging-import-memory-011:

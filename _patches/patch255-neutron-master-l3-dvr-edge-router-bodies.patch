@@ -1,6 +1,6 @@
-commit 0c4a17eb8f7537374cfc9595a59105e8945f2745
+commit f18031855935ab2a0ebc3346d52620ba7794e2e3
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:33:57 2026 +1100
+Date:   Mon Dec 7 10:51:52 2026 +1100
 
     l3: Check the function bodies in the DVR edge router
     
@@ -14,7 +14,7 @@ Date:   Wed Oct 28 17:33:57 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/dvr_edge_ha_router.py b/neutron/agent/l3/dvr_edge_ha_router.py
-index c206a1588d..c3de2e1d64 100644
+index 37462cca74..542c1b4603 100644
 --- a/neutron/agent/l3/dvr_edge_ha_router.py
 +++ b/neutron/agent/l3/dvr_edge_ha_router.py
 @@ -16,6 +16,7 @@
@@ -89,7 +89,7 @@ index 193de8bb84..aef79d589d 100644
      def process_floating_ip_nat_rules(self):
          if self._is_this_snat_host():
 diff --git a/pyproject.toml b/pyproject.toml
-index 6af6e3b5a0..dc183dab80 100644
+index efd7de71e3..6f73bafa88 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -381,9 +381,7 @@ check_untyped_defs = true

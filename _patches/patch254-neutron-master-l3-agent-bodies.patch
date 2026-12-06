@@ -1,6 +1,6 @@
-commit 3e049b3f0f274d2b66a6f2aeb47620ccb1b0311d
+commit 3f707fcd20efa4712c96a55ecec69d62fc7a2883
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:07:37 2026 +1100
+Date:   Mon Dec 7 10:51:52 2026 +1100
 
     l3: Check the function bodies in the L3 agent
     
@@ -14,7 +14,7 @@ Date:   Wed Oct 28 17:07:37 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/agent.py b/neutron/agent/l3/agent.py
-index b8041c7af2..5c0423d167 100644
+index 051572c8aa..4376e11347 100644
 --- a/neutron/agent/l3/agent.py
 +++ b/neutron/agent/l3/agent.py
 @@ -15,6 +15,7 @@
@@ -65,7 +65,7 @@ index b8041c7af2..5c0423d167 100644
  
      def after_start(self):
 diff --git a/pyproject.toml b/pyproject.toml
-index 03db7039e7..6af6e3b5a0 100644
+index 69b3fbcdfa..efd7de71e3 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -380,7 +380,6 @@ check_untyped_defs = true

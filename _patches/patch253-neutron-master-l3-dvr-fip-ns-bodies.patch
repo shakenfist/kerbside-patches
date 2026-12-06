@@ -1,6 +1,6 @@
-commit 5b4dd79162bfbf1815846fe0691d857971a9041b
+commit 562bc2d59cc420fd82acf65c1e7cf25fdbac7a1d
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:04:51 2026 +1100
+Date:   Mon Dec 7 10:51:52 2026 +1100
 
     l3: Check the function bodies in dvr_fip_ns
     
@@ -14,10 +14,10 @@ Date:   Wed Oct 28 17:04:51 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/dvr_fip_ns.py b/neutron/agent/l3/dvr_fip_ns.py
-index d01c4a8b31..6028c8d420 100644
+index 3234192177..f6f2c56ff0 100644
 --- a/neutron/agent/l3/dvr_fip_ns.py
 +++ b/neutron/agent/l3/dvr_fip_ns.py
-@@ -282,13 +282,18 @@ class FipNamespace(namespaces.Namespace):
+@@ -286,13 +286,18 @@ class FipNamespace(namespaces.Namespace):
          # TODO(Swami): Rename the _get_snat_idx function to some
          # generic name that can be used for SNAT and FIP
          rt_tbl_index = ri._get_snat_idx(fip_2_rtr)
@@ -39,7 +39,7 @@ index d01c4a8b31..6028c8d420 100644
                                             interface_name,
                                             tbl_index=rt_tbl_index)
          except Exception:
-@@ -297,7 +302,7 @@ class FipNamespace(namespaces.Namespace):
+@@ -301,7 +306,7 @@ class FipNamespace(namespaces.Namespace):
              # the next call will trigger the interface to be plugged.
              # We reraise the exception in order to resync the router.
              with excutils.save_and_reraise_exception():
@@ -49,7 +49,7 @@ index d01c4a8b31..6028c8d420 100644
                  LOG.exception('DVR: Gateway setup in FIP namespace '
                                'failed')
 diff --git a/pyproject.toml b/pyproject.toml
-index e92a36c9c7..03db7039e7 100644
+index 0a8f2721a2..69b3fbcdfa 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -383,7 +383,6 @@ module = [

@@ -1,6 +1,6 @@
-commit 0193a9d7771e13d54304c90d657b74d90029bbcd
+commit ac9a6825481c387b88f4396b8980cf757a0a395d
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:01:53 2026 +1100
+Date:   Mon Dec 7 10:51:52 2026 +1100
 
     l3: Check the function bodies in the extensions manager
     
@@ -72,7 +72,7 @@ index c3450da68f..eb27bad22c 100644
          LOG.debug('L3 agent extension(s) finished HA state change to "%s" '
                    'for router %s', data['state'], data['router_id'])
 diff --git a/pyproject.toml b/pyproject.toml
-index ee1359990e..e92a36c9c7 100644
+index fdcc08070f..0a8f2721a2 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -388,7 +388,6 @@ module = [
