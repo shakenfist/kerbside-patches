@@ -83,24 +83,32 @@ start_occystrap_proxy() {
 }
 
 stop_occystrap_proxy() {
+    PROXY_STATUS=0
     if [ -n "${PROXY_PID}" ] \
         && kill -0 ${PROXY_PID} 2>/dev/null
     then
         echo
         echo -e "${H2}Stopping occystrap proxy (PID ${PROXY_PID})${Color_Off}"
         kill -TERM ${PROXY_PID}
-        wait ${PROXY_PID} || true
+        wait ${PROXY_PID} || PROXY_STATUS=$?
         echo -e "${H3}Proxy stopped.${Color_Off}"
     fi
     PROXY_PID=""
 }
 
 # Every push after the proxy dies fails with connection refused, so a dead
-# proxy fails the build here, in words tools/ci-auto-retry.sh matches, rather
-# than as a retry against a port nothing listens on. Exit status 137 is
-# SIGKILL, which in practice is the kernel's OOM killer.
+# proxy fails the build in these words, which tools/ci-auto-retry.sh matches,
+# rather than as a retry against a port nothing listens on or a missing image
+# found after the drain. Exit status 137 is SIGKILL, which in practice is the
+# kernel's OOM killer.
+occystrap_proxy_died() {
+    banner "occystrap proxy died during the build (exit status ${1})"
+    exit 1
+}
+
 fail_if_occystrap_proxy_died() {
     if [ "${proxy_running}" != "true" ] \
+        || [ -z "${PROXY_PID}" ] \
         || kill -0 ${PROXY_PID} 2>/dev/null
     then
         return 0
@@ -108,12 +116,11 @@ fail_if_occystrap_proxy_died() {
     local status=0
     wait ${PROXY_PID} || status=$?
     PROXY_PID=""
-    banner "occystrap proxy died during the build (exit status ${status})"
-    exit 1
+    occystrap_proxy_died ${status}
 }
 
 ##############################################################################
-# Registry helper functions                                                 #
+# Registry helper functions                                                  #
 ##############################################################################
 
 # Run tools/write-build-manifest with this build's registry settings. The
@@ -432,7 +439,12 @@ done
 
 # Stop the proxy after all targets are built and package layer data
 if [ "${proxy_running}" == "true" ]; then
+    fail_if_occystrap_proxy_died
     stop_occystrap_proxy
+    # The drain ends on our SIGTERM, so a SIGKILL during it came from elsewhere.
+    if [ "${PROXY_STATUS}" -eq 137 ]; then
+        occystrap_proxy_died ${PROXY_STATUS}
+    fi
 
     layers_dir="${topdir}/archive/layers"
     if [ -d "${layers_dir}" ]; then
