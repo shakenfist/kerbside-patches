@@ -83,16 +83,40 @@ start_occystrap_proxy() {
 }
 
 stop_occystrap_proxy() {
+    PROXY_STATUS=0
     if [ -n "${PROXY_PID}" ] \
         && kill -0 ${PROXY_PID} 2>/dev/null
     then
         echo
         echo -e "${H2}Stopping occystrap proxy (PID ${PROXY_PID})${Color_Off}"
         kill -TERM ${PROXY_PID}
-        wait ${PROXY_PID} || true
+        wait ${PROXY_PID} || PROXY_STATUS=$?
         echo -e "${H3}Proxy stopped.${Color_Off}"
     fi
     PROXY_PID=""
+}
+
+# Every push after the proxy dies fails with connection refused, so a dead
+# proxy fails the build in these words, which tools/ci-auto-retry.sh matches,
+# rather than as a retry against a port nothing listens on or a missing image
+# found after the drain. Exit status 137 is SIGKILL, which in practice is the
+# kernel's OOM killer.
+occystrap_proxy_died() {
+    banner "occystrap proxy died during the build (exit status ${1})"
+    exit 1
+}
+
+fail_if_occystrap_proxy_died() {
+    if [ "${proxy_running}" != "true" ] \
+        || [ -z "${PROXY_PID}" ] \
+        || kill -0 ${PROXY_PID} 2>/dev/null
+    then
+        return 0
+    fi
+    local status=0
+    wait ${PROXY_PID} || status=$?
+    PROXY_PID=""
+    occystrap_proxy_died ${status}
 }
 
 ##############################################################################
@@ -324,6 +348,7 @@ for target in ${build_targets}; do
                 --distro-version "${distro_version}" \
                 --image-tag "${complete_image_tag}" \
                 ${proxy_args} || true
+        fail_if_occystrap_proxy_died
 
         # Guard against errors in base distro version selection
         if [ $(grep -c "${distro_version}" ${topdir}/archive/build.log || true) -eq 0 ]; then
@@ -335,12 +360,17 @@ for target in ${build_targets}; do
             echo
             echo
             echo -e "${H2}Retry build once.${Color_Off}"
+            retry_status=""
             ./_build/imagebuild.sh --build-targets "${target}" \
                 --build-images "${build_images}" \
                 --distro "${distro}" \
                 --distro-version "${distro_version}" \
                 --image-tag "${complete_image_tag}" \
-                ${proxy_args}
+                ${proxy_args} || retry_status=$?
+            fail_if_occystrap_proxy_died
+            if [ -n "${retry_status}" ]; then
+                exit ${retry_status}
+            fi
         fi
 
         cat ${topdir}/archive/images | sort | uniq > ${topdir}/archive/images.uniq
@@ -409,7 +439,12 @@ done
 
 # Stop the proxy after all targets are built and package layer data
 if [ "${proxy_running}" == "true" ]; then
+    fail_if_occystrap_proxy_died
     stop_occystrap_proxy
+    # The drain ends on our SIGTERM, so a SIGKILL during it came from elsewhere.
+    if [ "${PROXY_STATUS}" -eq 137 ]; then
+        occystrap_proxy_died ${PROXY_STATUS}
+    fi
 
     layers_dir="${topdir}/archive/layers"
     if [ -d "${layers_dir}" ]; then

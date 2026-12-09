@@ -155,7 +155,10 @@ build-containers.sh stops proxy (SIGTERM, graceful drain)
 Build and push overlap: kolla-build pushes each image to the
 local proxy as it finishes, and the proxy filters and forwards
 to the CI registry concurrently. The proxy's layer cache
-provides cross-image deduplication.
+provides cross-image deduplication. A proxy that dies during the
+build -- in practice to the OOM killer -- fails it at the next
+check with a message auto-retry recognises (see
+[docs/ci.md](docs/ci.md#automatic-retries)).
 
 When using the proxy, kolla-build's `--namespace` is set to
 the CI registry project path (`openstack/kolla-images`) so

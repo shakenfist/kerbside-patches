@@ -439,6 +439,14 @@ infrastructure (a runner that lost its connection, for example) rather
 than the change. Since the patch tests and the local build now run as
 jobs of that workflow, it is the only workflow it needs to watch.
 
+The patterns live in `INFRA_PATTERNS` in `tools/ci-auto-retry.sh`.
+One is a message of this repository's own: when the occystrap push
+proxy dies, `_build/build-containers.sh` fails the build with
+"occystrap proxy died during the build", checked after each
+kolla-build run and around the final drain, rather than retrying
+pushes against a dead port. The proxy's memory growth behind that is
+shakenfist/occystrap#240.
+
 ## When a merge-tier lane fails
 
 `tools/ci-auto-retry.sh`, run by `auto-retry-infra-failures.yml`,

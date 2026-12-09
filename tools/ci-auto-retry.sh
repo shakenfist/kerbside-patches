@@ -118,6 +118,12 @@ INFRA_PATTERNS=(
   # environment" before any change under test had run.
   "No nodes remaining at scheduling stage"
   "second timeout (last state: preflight)"
+  # Printed by _build/build-containers.sh when the occystrap push proxy
+  # dies mid-build. Seen 2026-12-09 on run 48205768444, where the
+  # kernel OOM killer took it at 14.8GB on a 16GB runner, a day after
+  # the same build passed on the same occystrap. The proxy's unbounded
+  # buffering is shakenfist/occystrap#240; this retry is the stopgap.
+  "occystrap proxy died during the build"
 )
 
 # Set MATCHED to the first infrastructure pattern found in a job's
