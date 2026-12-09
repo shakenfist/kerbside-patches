@@ -226,6 +226,15 @@ class CiAutoRetryScriptTestCase(GhStubTestCase):
         self.assert_retried(proc)
         self.assertIn('matching: No nodes remaining at scheduling stage', proc.stdout)
 
+    def test_a_dead_occystrap_proxy_retries_the_failed_jobs(self):
+        # As build-containers.sh's banner prints it: timestamped, coloured.
+        self.job_log(log_lines(
+            2000, 1000,
+            '2026-12-09T02:14:39.8Z \x1b[0;31moccystrap proxy died during the build (exit status 137)\x1b[0m'))
+        proc = self.run_script()
+        self.assert_retried(proc)
+        self.assertIn('matching: occystrap proxy died during the build', proc.stdout)
+
     def test_a_log_pattern_is_matched_without_regard_to_case(self):
         self.job_log(log_lines(50, 25, 'NO SPACE LEFT ON DEVICE'))
         self.assert_retried(self.run_script())

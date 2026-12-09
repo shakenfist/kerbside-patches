@@ -95,8 +95,25 @@ stop_occystrap_proxy() {
     PROXY_PID=""
 }
 
+# Every push after the proxy dies fails with connection refused, so a dead
+# proxy fails the build here, in words tools/ci-auto-retry.sh matches, rather
+# than as a retry against a port nothing listens on. Exit status 137 is
+# SIGKILL, which in practice is the kernel's OOM killer.
+fail_if_occystrap_proxy_died() {
+    if [ "${proxy_running}" != "true" ] \
+        || kill -0 ${PROXY_PID} 2>/dev/null
+    then
+        return 0
+    fi
+    local status=0
+    wait ${PROXY_PID} || status=$?
+    PROXY_PID=""
+    banner "occystrap proxy died during the build (exit status ${status})"
+    exit 1
+}
+
 ##############################################################################
-# Registry helper functions                                                  #
+# Registry helper functions                                                 #
 ##############################################################################
 
 # Run tools/write-build-manifest with this build's registry settings. The
@@ -324,6 +341,7 @@ for target in ${build_targets}; do
                 --distro-version "${distro_version}" \
                 --image-tag "${complete_image_tag}" \
                 ${proxy_args} || true
+        fail_if_occystrap_proxy_died
 
         # Guard against errors in base distro version selection
         if [ $(grep -c "${distro_version}" ${topdir}/archive/build.log || true) -eq 0 ]; then
@@ -335,12 +353,17 @@ for target in ${build_targets}; do
             echo
             echo
             echo -e "${H2}Retry build once.${Color_Off}"
+            retry_status=""
             ./_build/imagebuild.sh --build-targets "${target}" \
                 --build-images "${build_images}" \
                 --distro "${distro}" \
                 --distro-version "${distro_version}" \
                 --image-tag "${complete_image_tag}" \
-                ${proxy_args}
+                ${proxy_args} || retry_status=$?
+            fail_if_occystrap_proxy_died
+            if [ -n "${retry_status}" ]; then
+                exit ${retry_status}
+            fi
         fi
 
         cat ${topdir}/archive/images | sort | uniq > ${topdir}/archive/images.uniq
