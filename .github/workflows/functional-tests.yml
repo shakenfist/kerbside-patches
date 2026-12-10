@@ -823,11 +823,13 @@ jobs:
               ${{ matrix.test.baseuser }}@10.0.2.2 \
               'cd /srv/shakenfist/kerbside-patches; ./tools/check-deployer-manifest'
 
-      # Post-deploy sanity scripts that Zuul runs against the
-      # kolla-ansible source tree. These are cheap (seconds) and catch
-      # the same /etc/kolla permission and container-health regressions
-      # that surface late in Zuul. Tempest is deliberately *not* run
-      # here -- it would add 30-90 minutes per matrix entry.
+      # The post-deploy sanity checks Zuul runs on Kolla-Ansible. These
+      # are cheap (seconds) and catch the same /etc/kolla permission and
+      # container-health regressions that surface late in Zuul. Tempest
+      # is deliberately *not* run here -- it would add 30-90 minutes per
+      # matrix entry. Zuul's configuration check is now a role, not a
+      # script, so tools/check-kolla-config.py makes it from the role's
+      # defaults.
       #
       # tests/check-logs.sh is intentionally NOT run: it requires
       # fluentd to be enabled (it scans /var/log/kolla/fluentd/fluentd.log
@@ -842,14 +844,15 @@ jobs:
               -o UserKnownHostsFile=/dev/null \
               ${{ matrix.test.baseuser }}@10.0.2.2 \
               'set -e
-               cd /srv/shakenfist/kerbside-patches/src/kolla-ansible
+               cd /srv/shakenfist/kerbside-patches
 
                echo "::group::tests/check-failure.sh"
-               CONTAINER_ENGINE=docker tests/check-failure.sh
+               (cd src/kolla-ansible; CONTAINER_ENGINE=docker tests/check-failure.sh)
                echo "::endgroup::"
 
-               echo "::group::tests/check-config.sh"
-               tests/check-config.sh
+               echo "::group::tools/check-kolla-config.py"
+               sudo python3 tools/check-kolla-config.py \
+                   --defaults src/kolla-ansible/roles/kolla-ansible-check/defaults/main.yml
                echo "::endgroup::"'
 
       - name: Dump internal VIP CA cert details

@@ -2,7 +2,7 @@ commit 24fe67931e0cf8188fee11670171bf6b7e2cb9e4
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 1 17:40:40 2026 +1100
 
-    Ignore deployer.conf in check-config.sh.
+    Ignore deployer.conf in the CI config check.
     
     deployer.conf is the configuration file of a containerised deployer
     launcher, a prototype which runs kolla-ansible from a container. It
@@ -10,24 +10,24 @@ Date:   Tue Dec 1 17:40:40 2026 +1100
     and is owned by the deploy user rather than being written by
     kolla-ansible for a service.
     
-    Like the other deploy host files already excluded here, such as
-    globals.yml, passwords.yml and kolla-build.conf, it is not service
-    configuration, so skip it when checking file permissions and
-    ownership.
+    Like the other deploy host files already excluded by the
+    kolla-ansible-check role, such as globals.yml, passwords.yml and
+    kolla-build.conf, it is not service configuration, so skip it when
+    checking file permissions and ownership.
     
     Assisted-By: Claude Opus 5.5 (low effort)
     Change-Id: I12a66c77883c2d42b5464d4275bc3e5a75c5cbca
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
-diff --git a/tests/check-config.sh b/tests/check-config.sh
-index d1fb7dd9f..6c316b86b 100755
---- a/tests/check-config.sh
-+++ b/tests/check-config.sh
-@@ -28,6 +28,7 @@ function check_config {
-                 -not -name header \
-                 -not -name inventory \
-                 -not -name ceph-inventory \
-+                -not -name deployer.conf \
-                 -not -name kolla-build.conf \
-                 -not -name passwords.yml \
-                 -not -name passwords.yml.old \
+diff --git a/roles/kolla-ansible-check/defaults/main.yml b/roles/kolla-ansible-check/defaults/main.yml
+index 2070278da..71221963f 100644
+--- a/roles/kolla-ansible-check/defaults/main.yml
++++ b/roles/kolla-ansible-check/defaults/main.yml
+@@ -21,6 +21,7 @@ kolla_ansible_check_config_exclude_names:
+   - header
+   - inventory
+   - ceph-inventory
++  - deployer.conf
+   - kolla-build.conf
+   - passwords.yml
+   - passwords.yml.old

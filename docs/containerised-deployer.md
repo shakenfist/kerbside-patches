@@ -454,7 +454,7 @@ These were not run, and nothing on this page claims them:
 |--------|-------------|------------|
 | The deployer image | openstack/kolla | `patch199` |
 | `validate-config` without controller `become` | openstack/kolla-ansible | `patch200` |
-| `deployer.conf` in `tests/check-config.sh` | openstack/kolla-ansible | `patch201` |
+| `deployer.conf` in the CI configuration check | openstack/kolla-ansible | `patch201` |
 | The version safeguards | openstack/kolla-ansible | `patch206` |
 | Digest references in `kolla_container` | openstack/kolla-ansible | `patch208` |
 | The build manifest lookup | openstack/kolla-ansible | `patch209` |
