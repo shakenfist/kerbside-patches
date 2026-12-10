@@ -354,9 +354,9 @@ per-service `<service>_tag` override is not.
 `reconfigure`, `upgrade` and `migrate-container-engine` writes
 `/etc/kolla/kolla-ansible-deployment.json` on every host it acted on
 (the directory is `node_config_directory`). It is owned by
-`config_owner_user`, mode 0600, so it passes
-`tests/check-config.sh`. It is written whatever `--tags` were given,
-because a partial deploy still changed the host.
+`config_owner_user`, mode 0600, so it passes the CI configuration
+check (`tools/check-kolla-config.py`). It is written whatever `--tags`
+were given, because a partial deploy still changed the host.
 
 ```
 {

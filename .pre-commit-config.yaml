@@ -178,7 +178,7 @@ repos:
     rev: 7.5.0
     hooks:
       - id: flake8
-        files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
+        files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|check-kolla-config\.py|test-check-kolla-config\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
         args: ['--max-line-length=120']
 
   - repo: local
@@ -241,6 +241,18 @@ repos:
         pass_filenames: false
         additional_dependencies: [pyyaml]
         files: ^(tools/(ci-detect-sha-bump|test-ci-detect-sha-bump)\.py|\.github/workflows/functional-tests\.yml)$
+
+  # The configuration check runs on the target with its bare python3, so it and
+  # its tests are standard library only. The hook reruns when the workflow
+  # changes, because the tests also check the workflow still runs it.
+  - repo: local
+    hooks:
+      - id: check-kolla-config-tests
+        name: check-kolla-config unit tests
+        entry: python3 tools/test-check-kolla-config.py
+        language: system
+        pass_filenames: false
+        files: ^(tools/(check-kolla-config|test-check-kolla-config)\.py|\.github/workflows/functional-tests\.yml)$
 
   # The superseded merge group check is a copy of the script in
   # shakenfist/shakenfist, tested here against stub git and gh commands.
