@@ -5,7 +5,7 @@ shallow_clone: false
 directory: kolla-ansible
 release: master-kolla-ansible-host-virtlogd-precheck
 depends_on: ''
-source_sha: 495fc1e2c96f16959b5b6b18ced92e13771cdd27
-previous_source_sha: e21502edb45ccd01a800a4daca219fc9e09b102d
+source_sha: c84cb6ba5fb963af5138567177a7e819b01e53f6
+previous_source_sha: 495fc1e2c96f16959b5b6b18ced92e13771cdd27
 skip_rebase: false
 skip_claude: true
