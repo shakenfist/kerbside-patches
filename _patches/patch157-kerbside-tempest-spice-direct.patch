@@ -34,13 +34,14 @@ diff --git a/roles/kolla-ansible-tempest/defaults/main.yml b/roles/kolla-ansible
 index 66ceeb23e..f4bf7fd18 100644
 --- a/roles/kolla-ansible-tempest/defaults/main.yml
 +++ b/roles/kolla-ansible-tempest/defaults/main.yml
-@@ -6,6 +6,7 @@ kolla_ansible_tempest_packages:
+@@ -6,7 +6,8 @@ kolla_ansible_tempest_packages:
  kolla_ansible_tempest_build_timeout: 900
  kolla_ansible_tempest_cirros_ver: "0.6.3"
  kolla_ansible_tempest_concurrency: 4
 +kolla_ansible_tempest_discover_overrides: []
  kolla_ansible_tempest_exclude_regex: []
  kolla_ansible_tempest_packages_extra: []
+ kolla_ansible_tempest_ping_timeout: 300
  kolla_ansible_tempest_regex: []
 diff --git a/roles/kolla-ansible-tempest/tasks/main.yml b/roles/kolla-ansible-tempest/tasks/main.yml
 index ff14e3c33..be17e433c 100644
@@ -50,6 +51,7 @@ index ff14e3c33..be17e433c 100644
        --image {{ image }}
        --os-cloud kolla-admin
        compute.build_timeout {{ kolla_ansible_tempest_build_timeout }}
+       validation.ping_timeout {{ kolla_ansible_tempest_ping_timeout }}
 +      {{ kolla_ansible_tempest_discover_overrides | join(' ') }}
        >/tmp/logs/ansible/test-init-tempest-discover 2>&1
    changed_when: false

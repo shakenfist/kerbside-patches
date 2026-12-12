@@ -5,5 +5,5 @@ shallow_clone: true
 directory: neutron
 release: master-neutron-import-time-config-check
 depends_on: ''
-source_sha: be6fd1aa6e4e1761a2f7d001ee54b2c904e3343c
-previous_source_sha: 6cd3ef4da140ea5ef35a416c5d9c132b5ee8c0f6
+source_sha: 2b64fb34b055782da7fe582d9390d1e25c9eea25
+previous_source_sha: be6fd1aa6e4e1761a2f7d001ee54b2c904e3343c

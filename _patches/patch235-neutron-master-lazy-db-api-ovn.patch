@@ -298,11 +298,12 @@ diff --git a/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_o
 index c15d7152c5..00c070caaf 100644
 --- a/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py
 +++ b/neutron/tests/unit/plugins/ml2/drivers/ovn/mech_driver/ovsdb/test_ovsdb_monitor.py
-@@ -18,6 +18,7 @@ import os
+@@ -18,7 +18,8 @@ import os
  from unittest import mock
  import uuid
  
 +from neutron_lib import constants as lib_const
+ from neutron_lib.exceptions import agent as agent_exc
  from neutron_lib.plugins import constants as n_const
  from neutron_lib.plugins import directory
  from oslo_utils import timeutils

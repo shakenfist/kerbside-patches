@@ -32,10 +32,11 @@ diff --git a/roles/kolla-ansible-tempest/defaults/main.yml b/roles/kolla-ansible
 index f4bf7fd18..2ae0d73dc 100644
 --- a/roles/kolla-ansible-tempest/defaults/main.yml
 +++ b/roles/kolla-ansible-tempest/defaults/main.yml
-@@ -9,6 +9,7 @@ kolla_ansible_tempest_concurrency: 4
+@@ -9,7 +9,8 @@ kolla_ansible_tempest_concurrency: 4
  kolla_ansible_tempest_discover_overrides: []
  kolla_ansible_tempest_exclude_regex: []
  kolla_ansible_tempest_packages_extra: []
+ kolla_ansible_tempest_ping_timeout: 300
 +kolla_ansible_tempest_plugins: []
  kolla_ansible_tempest_regex: []
  kolla_ansible_tempest_upper_constraints: >-
