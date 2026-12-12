@@ -299,7 +299,7 @@ index f1cce8627..7ba7d75ac 100644
 @@ -13,6 +13,8 @@
      required-projects:
        - name: gnocchixyz/gnocchi
-         override-checkout: 4.7.0
+         override-checkout: 4.7.1
 +      - name: openstack/ansible-collection-kolla
 +        override-checkout: master
        - openstack/aodh
