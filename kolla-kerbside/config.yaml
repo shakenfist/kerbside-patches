@@ -5,7 +5,7 @@ shallow_clone: false
 directory: kolla
 release: master-wave-8
 depends_on: ''
-source_sha: 5d9d6fb492165ce9510dc9d08ca19bbe5d7d7dc7
-previous_source_sha: c7ad02f8a78776ee5a648939611d253e503e86ce
+source_sha: 592684d44e1bbbbb6a08c9a24e8a98dfa57a09d4
+previous_source_sha: 5d9d6fb492165ce9510dc9d08ca19bbe5d7d7dc7
 skip_rebase: true
 skip_claude: true

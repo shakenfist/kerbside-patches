@@ -5,5 +5,5 @@ shallow_clone: true
 directory: oslo.messaging
 release: master-oslo.messaging-import-memory-011
 depends_on: ''
-source_sha: 42c15e3360fe57ebbdaa8c81754eb96fcd239859
-previous_source_sha: eecaef86a414c6bf0bedca10adc79086d364a961
+source_sha: b7ae621ae4fa9e685e3ca65712ee2113cac92f5e
+previous_source_sha: 42c15e3360fe57ebbdaa8c81754eb96fcd239859

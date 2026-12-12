@@ -50,6 +50,7 @@ index ff14e3c33..be17e433c 100644
        --image {{ image }}
        --os-cloud kolla-admin
        compute.build_timeout {{ kolla_ansible_tempest_build_timeout }}
+       validation.ping_timeout {{ kolla_ansible_tempest_ping_timeout }}
 +      {{ kolla_ansible_tempest_discover_overrides | join(' ') }}
        >/tmp/logs/ansible/test-init-tempest-discover 2>&1
    changed_when: false
