@@ -5,7 +5,7 @@ shallow_clone: false
 directory: kolla-ansible
 release: master-kolla-ansible-fluentd-virtlogd
 depends_on: ''
-source_sha: c84cb6ba5fb963af5138567177a7e819b01e53f6
-previous_source_sha: 495fc1e2c96f16959b5b6b18ced92e13771cdd27
+source_sha: 6e0bf1273c6a8c1eefce6af70af6d3331f3da2e1
+previous_source_sha: c84cb6ba5fb963af5138567177a7e819b01e53f6
 skip_rebase: false
 skip_claude: true
