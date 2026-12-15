@@ -131,7 +131,8 @@ oslo.utils:
   oslo.utils-import-memory-010:
     description: Do not import eventlet in eventletutils until used
     upstream: https://review.opendev.org/c/openstack/oslo.utils/+/1012175
-    status: push
+    status: carry
+    note: Needs tweaks I don't have time for right now
 
 placement:
   placement-import-memory-009:
