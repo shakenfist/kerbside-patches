@@ -1,6 +1,6 @@
-commit f3faa25bf457fac248ba55c78a3eea694b229232
+commit 71e399307766735e39194f6c90a924d7d69d5b91
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:52 2026 +1100
+Date:   Tue Dec 15 12:58:10 2026 +1100
 
     l3: Check the function bodies in router_info
     
@@ -38,15 +38,3 @@ index 093b9e2bdd..768f8a2a61 100644
          self.radvd.enable(internal_ports)
  
      def disable_radvd(self):
-diff --git a/pyproject.toml b/pyproject.toml
-index fefc202d70..fdcc08070f 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -389,7 +389,6 @@ module = [
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
-     "neutron.agent.l3.l3_agent_extensions_manager",
--    "neutron.agent.l3.router_info",
- ]
- check_untyped_defs = false
- 

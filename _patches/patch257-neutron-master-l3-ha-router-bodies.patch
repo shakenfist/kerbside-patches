@@ -1,6 +1,6 @@
-commit 4c63953f4b6a77eb8aaa4474cb5eb6cf572440a4
+commit ac83643b51980fdf8bd0f9f757911023bbc117e5
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:53 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
     l3: Check the function bodies in the HA router
     
@@ -175,15 +175,3 @@ index 57133e34c0..92bd719135 100644
 +        if (self._get_keepalived_manager().get_process().active and
                  self.ha_state == 'primary'):
              super().enable_radvd(internal_ports)
-diff --git a/pyproject.toml b/pyproject.toml
-index 6f73bafa88..1c91632018 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -383,7 +383,6 @@ module = [
-     "neutron.agent.l3.dvr",
-     "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.ha",
--    "neutron.agent.l3.ha_router",
- ]
- check_untyped_defs = false
- 

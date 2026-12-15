@@ -1,6 +1,6 @@
-commit ac9a6825481c387b88f4396b8980cf757a0a395d
+commit cabf0f8aa6f5cbae62866be1f735419e580a5846
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:52 2026 +1100
+Date:   Tue Dec 15 12:58:10 2026 +1100
 
     l3: Check the function bodies in the extensions manager
     
@@ -71,15 +71,3 @@ index c3450da68f..eb27bad22c 100644
 +            extension.ha_state_change(context, data)
          LOG.debug('L3 agent extension(s) finished HA state change to "%s" '
                    'for router %s', data['state'], data['router_id'])
-diff --git a/pyproject.toml b/pyproject.toml
-index fdcc08070f..0a8f2721a2 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -388,7 +388,6 @@ module = [
-     "neutron.agent.l3.dvr_router_base",
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
--    "neutron.agent.l3.l3_agent_extensions_manager",
- ]
- check_untyped_defs = false
- 

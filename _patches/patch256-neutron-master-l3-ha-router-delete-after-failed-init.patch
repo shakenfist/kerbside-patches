@@ -1,6 +1,6 @@
-commit b11017121881c147a6b57a91f89ed5a18a4c86ba
+commit b998dfb6f2dc1f7231560d493b95e41d0e6841e5
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:53 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
     l3: Finish deleting an HA router that failed to initialize
     

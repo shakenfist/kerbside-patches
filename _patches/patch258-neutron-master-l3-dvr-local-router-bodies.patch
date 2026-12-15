@@ -1,6 +1,6 @@
-commit 63217a25b0c1da9eef86233dfb57f123f653d4d4
+commit c4969efd073a3a561923db50d5204640762f4be1
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:53 2026 +1100
+Date:   Tue Dec 15 12:58:12 2026 +1100
 
     l3: Check the function bodies in the DVR local router
     
@@ -186,15 +186,3 @@ index 7afd59d274..8b5e018166 100644
  
      def update_routing_table(self, operation, route):
          # TODO(Swami): The static routes should be added to the
-diff --git a/pyproject.toml b/pyproject.toml
-index 1c91632018..a5aa9259ae 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -381,7 +381,6 @@ check_untyped_defs = true
- [[tool.mypy.overrides]]
- module = [
-     "neutron.agent.l3.dvr",
--    "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.ha",
- ]
- check_untyped_defs = false

@@ -1,6 +1,6 @@
-commit f18031855935ab2a0ebc3346d52620ba7794e2e3
+commit 22558f013dff966149f7c85d7f7dc4bf74a5973c
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:52 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
     l3: Check the function bodies in the DVR edge router
     
@@ -88,17 +88,3 @@ index 193de8bb84..aef79d589d 100644
  
      def process_floating_ip_nat_rules(self):
          if self._is_this_snat_host():
-diff --git a/pyproject.toml b/pyproject.toml
-index efd7de71e3..6f73bafa88 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -381,9 +381,7 @@ check_untyped_defs = true
- [[tool.mypy.overrides]]
- module = [
-     "neutron.agent.l3.dvr",
--    "neutron.agent.l3.dvr_edge_router",
-     "neutron.agent.l3.dvr_local_router",
--    "neutron.agent.l3.dvr_router_base",
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
- ]

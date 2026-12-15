@@ -1,6 +1,6 @@
-commit 562bc2d59cc420fd82acf65c1e7cf25fdbac7a1d
+commit 5d84fba07df790d243a499dae2fadd6c161e4021
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:51:52 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
     l3: Check the function bodies in dvr_fip_ns
     
@@ -48,15 +48,3 @@ index 3234192177..f6f2c56ff0 100644
                  self.agent_gateway_port = None
                  LOG.exception('DVR: Gateway setup in FIP namespace '
                                'failed')
-diff --git a/pyproject.toml b/pyproject.toml
-index 0a8f2721a2..69b3fbcdfa 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -383,7 +383,6 @@ module = [
-     "neutron.agent.l3.agent",
-     "neutron.agent.l3.dvr",
-     "neutron.agent.l3.dvr_edge_router",
--    "neutron.agent.l3.dvr_fip_ns",
-     "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.dvr_router_base",
-     "neutron.agent.l3.ha",
