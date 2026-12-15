@@ -1,6 +1,6 @@
-commit e63ba161a8e80736b1180c38cdd49133154132d8
+commit 05a5ecf8254f0c2a53e537677fce485b1dadf0d0
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:16 2026 +1100
+Date:   Tue Dec 15 19:06:41 2026 +1100
 
     Convert the telemetry services to JSON logging.
     
@@ -11,7 +11,7 @@ Date:   Tue Dec 1 17:41:16 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/roles/aodh/templates/aodh.conf.j2 b/ansible/roles/aodh/templates/aodh.conf.j2
-index c9c180385..62242a430 100644
+index 2f4639165..7e6b6afb1 100644
 --- a/ansible/roles/aodh/templates/aodh.conf.j2
 +++ b/ansible/roles/aodh/templates/aodh.conf.j2
 @@ -6,6 +6,7 @@ log_dir = /var/log/kolla/aodh
@@ -23,7 +23,7 @@ index c9c180385..62242a430 100644
  transport_url = {{ rpc_transport_url }}
  
 diff --git a/ansible/roles/ceilometer/templates/ceilometer.conf.j2 b/ansible/roles/ceilometer/templates/ceilometer.conf.j2
-index b4359f1b1..8f3983646 100644
+index 163348111..89bd8dc9f 100644
 --- a/ansible/roles/ceilometer/templates/ceilometer.conf.j2
 +++ b/ansible/roles/ceilometer/templates/ceilometer.conf.j2
 @@ -1,5 +1,6 @@
@@ -34,7 +34,7 @@ index b4359f1b1..8f3983646 100644
  log_dir = /var/log/kolla/ceilometer
  
 diff --git a/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2 b/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2
-index 0231d46f3..ae1f1fcad 100644
+index 975d7e776..fb107ca18 100644
 --- a/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2
 +++ b/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2
 @@ -1,5 +1,6 @@

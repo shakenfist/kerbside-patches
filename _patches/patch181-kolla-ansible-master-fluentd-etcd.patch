@@ -1,6 +1,6 @@
-commit c122d7c5b94d0cac25b12733d283688dde1f749b
+commit 9a82992080edc3dff3ee35fc791a6b1559aba1e3
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:31:48 2026 +1100
+Date:   Tue Dec 15 18:20:51 2026 +1100
 
     Collect etcd logs with Fluentd.
     
@@ -89,7 +89,7 @@ index 000000000..86b50de68
 +    renamed to match the rest of the pipeline before being shipped, and the
 +    gate check that every log file is being tailed no longer exempts etcd.
 diff --git a/tests/check-logs.sh b/tests/check-logs.sh
-index 454fbf893..aa4116e42 100755
+index 0341e7c56..3ab95c00a 100755
 --- a/tests/check-logs.sh
 +++ b/tests/check-logs.sh
 @@ -36,9 +36,6 @@ function check_fluentd_missing_logs {

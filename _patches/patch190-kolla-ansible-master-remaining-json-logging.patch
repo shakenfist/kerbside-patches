@@ -1,6 +1,6 @@
-commit 65937f8a298da964c4fcfe58535cb0f621b08dc6
+commit 78c658bef29dcf848c4e3abb90bf743986710342
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:16 2026 +1100
+Date:   Tue Dec 15 19:06:41 2026 +1100
 
     Convert the remaining services to JSON logging.
     
@@ -23,7 +23,7 @@ Date:   Tue Dec 1 17:41:16 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/roles/barbican/templates/barbican.conf.j2 b/ansible/roles/barbican/templates/barbican.conf.j2
-index 6f023bd59..f8abf2754 100644
+index 7d0274f46..9df257630 100644
 --- a/ansible/roles/barbican/templates/barbican.conf.j2
 +++ b/ansible/roles/barbican/templates/barbican.conf.j2
 @@ -1,5 +1,6 @@
@@ -34,7 +34,7 @@ index 6f023bd59..f8abf2754 100644
  {% if service_name == "barbican-api" %}
  log_file = barbican-api.log
 diff --git a/ansible/roles/blazar/templates/blazar.conf.j2 b/ansible/roles/blazar/templates/blazar.conf.j2
-index 633a0a3af..db6b0680d 100644
+index 6dfaffb70..ff11ab2bf 100644
 --- a/ansible/roles/blazar/templates/blazar.conf.j2
 +++ b/ansible/roles/blazar/templates/blazar.conf.j2
 @@ -1,5 +1,6 @@
@@ -45,7 +45,7 @@ index 633a0a3af..db6b0680d 100644
  transport_url = {{ rpc_transport_url }}
  host = {{ api_interface_address }}
 diff --git a/ansible/roles/heat/templates/heat.conf.j2 b/ansible/roles/heat/templates/heat.conf.j2
-index 3c6f7af72..5c8b73229 100644
+index 666f2f8bc..c1e9cfac9 100644
 --- a/ansible/roles/heat/templates/heat.conf.j2
 +++ b/ansible/roles/heat/templates/heat.conf.j2
 @@ -1,5 +1,6 @@
@@ -56,7 +56,7 @@ index 3c6f7af72..5c8b73229 100644
  log_dir = /var/log/kolla/heat
  log_file = $log_dir/{{ service_name }}.log
 diff --git a/ansible/roles/magnum/templates/magnum.conf.j2 b/ansible/roles/magnum/templates/magnum.conf.j2
-index 00667ad5c..b837607ec 100644
+index 1fe7eedae..0c45369b2 100644
 --- a/ansible/roles/magnum/templates/magnum.conf.j2
 +++ b/ansible/roles/magnum/templates/magnum.conf.j2
 @@ -1,5 +1,6 @@
@@ -67,7 +67,7 @@ index 00667ad5c..b837607ec 100644
  log_dir = /var/log/kolla/magnum
  log_file = /var/log/kolla/magnum/{{ service_name }}.log
 diff --git a/ansible/roles/mistral/templates/mistral.conf.j2 b/ansible/roles/mistral/templates/mistral.conf.j2
-index aeb2dab9d..8ad8402be 100644
+index 899c6b158..20fd01b4d 100644
 --- a/ansible/roles/mistral/templates/mistral.conf.j2
 +++ b/ansible/roles/mistral/templates/mistral.conf.j2
 @@ -1,5 +1,6 @@
@@ -78,7 +78,7 @@ index aeb2dab9d..8ad8402be 100644
  log_dir = /var/log/kolla/mistral
  {% if service_name == 'mistral-api' %}
 diff --git a/ansible/roles/tacker/templates/tacker.conf.j2 b/ansible/roles/tacker/templates/tacker.conf.j2
-index de1d38a72..144397a8b 100644
+index f3327d278..d60a4ef3d 100644
 --- a/ansible/roles/tacker/templates/tacker.conf.j2
 +++ b/ansible/roles/tacker/templates/tacker.conf.j2
 @@ -1,5 +1,6 @@
@@ -89,7 +89,7 @@ index de1d38a72..144397a8b 100644
  
  transport_url = {{ rpc_transport_url }}
 diff --git a/ansible/roles/trove/templates/trove-guestagent.conf.j2 b/ansible/roles/trove/templates/trove-guestagent.conf.j2
-index c3333f6c8..3cf1b9b0d 100644
+index 1dc730c24..382e7222e 100644
 --- a/ansible/roles/trove/templates/trove-guestagent.conf.j2
 +++ b/ansible/roles/trove/templates/trove-guestagent.conf.j2
 @@ -6,6 +6,7 @@ control_exchange = trove
@@ -101,7 +101,7 @@ index c3333f6c8..3cf1b9b0d 100644
  [service_credentials]
  auth_url = {{ keystone_internal_url }}
 diff --git a/ansible/roles/trove/templates/trove.conf.j2 b/ansible/roles/trove/templates/trove.conf.j2
-index e4fbd6c2e..abedf86a4 100644
+index 22f8fde66..6a0895046 100644
 --- a/ansible/roles/trove/templates/trove.conf.j2
 +++ b/ansible/roles/trove/templates/trove.conf.j2
 @@ -1,5 +1,6 @@
@@ -112,7 +112,7 @@ index e4fbd6c2e..abedf86a4 100644
  log_dir = /var/log/kolla/trove
  {% if service_name == "trove-api" %}
 diff --git a/ansible/roles/watcher/templates/watcher.conf.j2 b/ansible/roles/watcher/templates/watcher.conf.j2
-index 74ed796d6..bd4f997cc 100644
+index 89a4ca9ae..5d3454f0c 100644
 --- a/ansible/roles/watcher/templates/watcher.conf.j2
 +++ b/ansible/roles/watcher/templates/watcher.conf.j2
 @@ -1,5 +1,6 @@

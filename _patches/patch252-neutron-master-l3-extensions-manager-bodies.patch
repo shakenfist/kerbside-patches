@@ -1,6 +1,6 @@
-commit cabf0f8aa6f5cbae62866be1f735419e580a5846
+commit a440aab74760b02ef0fef0e63b8e70d285c7197d
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:10 2026 +1100
+Date:   Tue Dec 15 19:07:48 2026 +1100
 
     l3: Fix the type errors in the extensions manager
     

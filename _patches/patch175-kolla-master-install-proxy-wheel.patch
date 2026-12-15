@@ -1,6 +1,6 @@
-commit ffc88fc1964058ceba3b72a143d6754a614ddc69
+commit 242687db3efb93fe29960269891dab020a6290e9
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:13:33 2026 +1100
+Date:   Tue Dec 15 18:21:55 2026 +1100
 
     Install the kerbside-proxy wheel into kerbside images.
     
@@ -23,7 +23,7 @@ Date:   Mon Dec 7 10:13:33 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-index 88adc0e91..26023c9bd 100644
+index 88adc0e91..a638d3ead 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 @@ -42,5 +42,18 @@ RUN if [ "$(ls /plugins)" ]; then \

@@ -1,6 +1,6 @@
-commit b662d97057591eabd98a63a262d8300279ee8cc1
+commit 8e06a04e1a9565bc6c93cd4f9f8d8d57a827830d
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:21:52 2026 +1100
+Date:   Tue Dec 15 18:18:39 2026 +1100
 
     Import the SAML IdP only when it is used
     

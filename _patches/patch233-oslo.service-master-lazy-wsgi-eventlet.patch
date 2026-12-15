@@ -1,6 +1,6 @@
-commit 763721c24595cc4100a8eff292c0c1369f0bece9
+commit 87e229ec8bf54db290c4e2006240e6a215c59b30
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 13:28:09 2026 +1100
+Date:   Tue Dec 15 19:05:05 2026 +1100
 
     Import eventlet only for the WSGI server
     
@@ -67,7 +67,7 @@ index d72681e..a5f0e07 100644
  
 diff --git a/oslo_service/tests/test_wsgi_no_eventlet.py b/oslo_service/tests/test_wsgi_no_eventlet.py
 new file mode 100644
-index 0000000..0eeab12
+index 0000000..605e52f
 --- /dev/null
 +++ b/oslo_service/tests/test_wsgi_no_eventlet.py
 @@ -0,0 +1,53 @@

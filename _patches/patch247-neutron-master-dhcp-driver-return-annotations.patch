@@ -1,6 +1,6 @@
-commit 16eeca344f3b2683e2bbf84a154501cc0460e74e
+commit 67e140ed5696016068dbf5f2f5c181863f5e5300
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:35:53 2026 +1100
+Date:   Tue Dec 15 18:24:27 2026 +1100
 
     dhcp: Annotate the DHCP driver's return types
     
@@ -16,7 +16,7 @@ Date:   Tue Dec 1 17:35:53 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/linux/dhcp.py b/neutron/agent/linux/dhcp.py
-index fd7d893783..982d9b3442 100644
+index fe80dc7384..83453b53c5 100644
 --- a/neutron/agent/linux/dhcp.py
 +++ b/neutron/agent/linux/dhcp.py
 @@ -185,25 +185,25 @@ class DhcpBase(metaclass=abc.ABCMeta):
@@ -50,7 +50,7 @@ index fd7d893783..982d9b3442 100644
          """Force the DHCP server to reload the assignment database."""
  
      @classmethod
-@@ -273,7 +273,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+@@ -274,7 +274,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
                  del cls._interfaces[network_id]
  
      @classmethod
@@ -59,7 +59,7 @@ index fd7d893783..982d9b3442 100644
          """Safe method that checks for interfaces"""
          return bool(cls._interfaces.get(network_id))
  
-@@ -309,7 +309,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+@@ -310,7 +310,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
                  return True
          return False
  
@@ -68,7 +68,7 @@ index fd7d893783..982d9b3442 100644
          """Enables DHCP for this network by spawning a local process.
  
          Returns True if the process was started and False if it was not.
-@@ -351,7 +351,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+@@ -352,7 +352,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
              pid_file=self.get_conf_file_name('pid'),
              run_as_root=True)
  
@@ -77,7 +77,7 @@ index fd7d893783..982d9b3442 100644
          """Disable DHCP for this network by killing the local process."""
          pm = self._get_process_manager()
          self.process_monitor.unregister(pm.uuid, self.service_name)
-@@ -412,7 +412,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+@@ -413,7 +413,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
          return self.device_manager.get_interface_name(self.network, port)
  
      @property

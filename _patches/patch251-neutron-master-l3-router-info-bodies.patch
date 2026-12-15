@@ -1,6 +1,6 @@
-commit 71e399307766735e39194f6c90a924d7d69d5b91
+commit aff37275968f7fe2cf64fb31b1730c9130e1465c
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:10 2026 +1100
+Date:   Tue Dec 15 19:07:47 2026 +1100
 
     l3: Fix the type errors in router_info
     

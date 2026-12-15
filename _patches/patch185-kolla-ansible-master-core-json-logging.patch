@@ -1,6 +1,6 @@
-commit e69e770c81643600aa46b08099b72124f831732f
+commit 378389e5c85ec2416840bee9bf3816cde005d5a3
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:15 2026 +1100
+Date:   Tue Dec 15 19:06:40 2026 +1100
 
     Convert the core services to JSON logging.
     
@@ -17,7 +17,7 @@ Date:   Tue Dec 1 17:41:15 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/roles/glance/templates/glance-api.conf.j2 b/ansible/roles/glance/templates/glance-api.conf.j2
-index aa6a3e8f5..bda046aad 100644
+index 117bbe9f1..2186e2126 100644
 --- a/ansible/roles/glance/templates/glance-api.conf.j2
 +++ b/ansible/roles/glance/templates/glance-api.conf.j2
 @@ -1,6 +1,7 @@

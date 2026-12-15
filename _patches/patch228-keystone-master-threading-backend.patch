@@ -1,6 +1,6 @@
-commit dc871ae96e638a447b0d34f28aa102c9ce216090
+commit d697fa9f54b19ac24950ba58b8ff45bc8ff63344
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:21:52 2026 +1100
+Date:   Tue Dec 15 18:18:39 2026 +1100
 
     Prefer the threading oslo.service backend
     

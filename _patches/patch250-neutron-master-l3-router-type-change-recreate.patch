@@ -1,6 +1,6 @@
-commit 439345ee3b93de51c74edd5721a1ac877516580b
+commit e0e4f964e8f3b86c12e7775b3554cbfb4fb6ecb3
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:10 2026 +1100
+Date:   Tue Dec 15 19:07:47 2026 +1100
 
     l3: Re-create a router whose type changed instead of swapping it
     

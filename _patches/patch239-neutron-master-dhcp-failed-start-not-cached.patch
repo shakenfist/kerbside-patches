@@ -1,6 +1,6 @@
-commit 369c032bdd8f08b9fb7b41a15efad2af20ccc6c5
+commit 8a9267c1a16c066b57014d61baba108c09b5b039
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:35:53 2026 +1100
+Date:   Tue Dec 15 18:24:27 2026 +1100
 
     dhcp: Do not report ports of a network with no dnsmasq
     
@@ -24,7 +24,7 @@ Date:   Tue Dec 1 17:35:53 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/dhcp/agent.py b/neutron/agent/dhcp/agent.py
-index 07cc826ff4..d1cb6dd0ba 100644
+index b5a994e63f..705f8692a3 100644
 --- a/neutron/agent/dhcp/agent.py
 +++ b/neutron/agent/dhcp/agent.py
 @@ -97,6 +97,19 @@ class DHCPResourceUpdate(queue.ResourceUpdate):
@@ -211,7 +211,7 @@ index 07cc826ff4..d1cb6dd0ba 100644
              self.dhcp_prio_ready_ports.add(port.id)
          else:
 diff --git a/neutron/agent/linux/dhcp.py b/neutron/agent/linux/dhcp.py
-index ead6fcb044..fd7d893783 100644
+index 57a183a2a9..fe80dc7384 100644
 --- a/neutron/agent/linux/dhcp.py
 +++ b/neutron/agent/linux/dhcp.py
 @@ -195,7 +195,7 @@ class DhcpBase(metaclass=abc.ABCMeta):
@@ -223,7 +223,7 @@ index ead6fcb044..fd7d893783 100644
  
      @property
      @abc.abstractmethod
-@@ -310,12 +310,17 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+@@ -311,12 +311,17 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
          return False
  
      def enable(self):
@@ -243,7 +243,7 @@ index ead6fcb044..fd7d893783 100644
      def _enable(self):
          try:
 diff --git a/neutron/tests/unit/agent/dhcp/test_agent.py b/neutron/tests/unit/agent/dhcp/test_agent.py
-index a4f4f22502..adc69caf98 100644
+index 7e89d7d1d5..711a6a2dd0 100644
 --- a/neutron/tests/unit/agent/dhcp/test_agent.py
 +++ b/neutron/tests/unit/agent/dhcp/test_agent.py
 @@ -496,6 +496,72 @@ class TestDhcpAgent(base.BaseTestCase):
@@ -582,7 +582,7 @@ index e5ffa78bc7..843bdd79a5 100644
  
 diff --git a/releasenotes/notes/dhcp-failed-start-not-cached-eb993c54633f23fc.yaml b/releasenotes/notes/dhcp-failed-start-not-cached-eb993c54633f23fc.yaml
 new file mode 100644
-index 0000000000..e382c18d32
+index 0000000000..a258a75e39
 --- /dev/null
 +++ b/releasenotes/notes/dhcp-failed-start-not-cached-eb993c54633f23fc.yaml
 @@ -0,0 +1,8 @@

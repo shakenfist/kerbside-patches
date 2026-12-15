@@ -1,6 +1,6 @@
-commit ffb87880938b7d96b015e4222d2045643e7cfd47
+commit a8e7b3d11aae07273efe4124f2d9842d231c89a6
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:31:48 2026 +1100
+Date:   Tue Dec 15 18:20:50 2026 +1100
 
     Run a Kerbside-fronted SPICE tempest test in the kerbside scenario.
     
@@ -29,11 +29,10 @@ Date:   Tue Dec 1 17:31:48 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/roles/kolla-ansible-tempest/defaults/main.yml b/roles/kolla-ansible-tempest/defaults/main.yml
-index f4bf7fd18..2ae0d73dc 100644
+index 672bdc306..3ae973cc5 100644
 --- a/roles/kolla-ansible-tempest/defaults/main.yml
 +++ b/roles/kolla-ansible-tempest/defaults/main.yml
-@@ -9,7 +9,8 @@ kolla_ansible_tempest_concurrency: 4
- kolla_ansible_tempest_discover_overrides: []
+@@ -10,6 +10,7 @@ kolla_ansible_tempest_discover_overrides: []
  kolla_ansible_tempest_exclude_regex: []
  kolla_ansible_tempest_packages_extra: []
  kolla_ansible_tempest_ping_timeout: 300
@@ -42,7 +41,7 @@ index f4bf7fd18..2ae0d73dc 100644
  kolla_ansible_tempest_upper_constraints: >-
    {{ upper_constraints_file | default(ansible_env.HOME +
 diff --git a/roles/kolla-ansible-tempest/tasks/main.yml b/roles/kolla-ansible-tempest/tasks/main.yml
-index be17e433c..2afc51610 100644
+index d1383a8fb..0b2fd5f5b 100644
 --- a/roles/kolla-ansible-tempest/tasks/main.yml
 +++ b/roles/kolla-ansible-tempest/tasks/main.yml
 @@ -1,7 +1,7 @@

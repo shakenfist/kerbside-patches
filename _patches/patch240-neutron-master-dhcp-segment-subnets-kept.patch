@@ -1,6 +1,6 @@
-commit cc856df6c77c323d601a69ef36c844db4593ef7e
+commit fe46b237a6d8517adfe7ebcd037668fe22fd45c6
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:35:53 2026 +1100
+Date:   Tue Dec 15 18:24:27 2026 +1100
 
     dhcp: Keep every segment's subnets on the cached network
     
@@ -17,7 +17,7 @@ Date:   Tue Dec 1 17:35:53 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/dhcp/agent.py b/neutron/agent/dhcp/agent.py
-index d1cb6dd0ba..cde1d587ae 100644
+index 705f8692a3..37d90c8049 100644
 --- a/neutron/agent/dhcp/agent.py
 +++ b/neutron/agent/dhcp/agent.py
 @@ -15,6 +15,7 @@
@@ -45,7 +45,7 @@ index d1cb6dd0ba..cde1d587ae 100644
              return all(ret)
          # In case subnets are not attached to segments. default behavior.
 diff --git a/neutron/tests/unit/agent/dhcp/test_agent.py b/neutron/tests/unit/agent/dhcp/test_agent.py
-index adc69caf98..a1291e1d2e 100644
+index 711a6a2dd0..81b3327e28 100644
 --- a/neutron/tests/unit/agent/dhcp/test_agent.py
 +++ b/neutron/tests/unit/agent/dhcp/test_agent.py
 @@ -422,7 +422,7 @@ class TestDhcpAgent(base.BaseTestCase):

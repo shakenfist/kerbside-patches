@@ -1,6 +1,6 @@
-commit 591f40c020fad60e571256d90813621063d91f97
+commit 88783e088e16d59055ccacd45ca702f51b87401d
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:38:27 2026 +1100
+Date:   Tue Dec 15 18:28:15 2026 +1100
 
     tests: Shorten the thread switch interval under test
     
