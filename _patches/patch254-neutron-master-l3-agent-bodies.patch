@@ -2,12 +2,14 @@ commit 36aa8d0cb5923caa8746e7d7b74f6cb740ab5909
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 15 12:58:11 2026 +1100
 
-    l3: Check the function bodies in the L3 agent
+    l3: Fix the type errors in the L3 agent
     
     Annotate agent_state and heartbeat where init_host() assigns them, so
     mypy can type their reads in _report_state(). The legacy state change
     check raises a RuntimeError naming process_monitor if it is unset,
     inside the try that already logs and skips any failure to register.
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I7f8ef0f85f15671084bea3ec1901aff633a52242

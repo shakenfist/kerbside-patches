@@ -7,7 +7,9 @@ Date:   Tue Dec 15 13:28:09 2026 +1100
     Only the deprecated Server uses eventlet and greenlet, yet neutron
     imports oslo_service.wsgi everywhere for Loader, Request and
     register_opts. Import them in Server's methods; protocol now defaults
-    to None, which still means eventlet.wsgi.HttpProtocol.
+    to None, which still means eventlet.wsgi.HttpProtocol. A new test
+    imports oslo_service.wsgi in a fresh interpreter with eventlet and
+    greenlet blocked, so a reintroduced eager import fails the gate.
     
     The saving also needs eventlet gone from futurist, oslo.utils'
     eventletutils, oslo.messaging's _utils and oslo.privsep (1011795). With
@@ -68,7 +70,19 @@ new file mode 100644
 index 0000000..0eeab12
 --- /dev/null
 +++ b/oslo_service/tests/test_wsgi_no_eventlet.py
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,48 @@
++# Licensed under the Apache License, Version 2.0 (the "License"); you may
++# not use this file except in compliance with the License. You may obtain
++# a copy of the License at
++#
++#      http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
++# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
++# License for the specific language governing permissions and limitations
++# under the License.
++
 +"""Unit tests for `wsgi` when eventlet is absent."""
 +
 +import subprocess
@@ -98,8 +112,13 @@ index 0000000..0eeab12
 +            "except exceptions.UnsupportedBackendError:\n"
 +            "    print('ok')\n"
 +        )
-+        out = subprocess.check_output([sys.executable, "-c", code], text=True)
-+        self.assertEqual('ok', out.strip())
++        result = subprocess.run(
++            [sys.executable, "-c", code], capture_output=True, text=True,
++            timeout=60)
++        self.assertEqual(
++            0, result.returncode,
++            'child failed:\n%s' % result.stderr)
++        self.assertIn('ok', result.stdout.split())
 diff --git a/oslo_service/wsgi.py b/oslo_service/wsgi.py
 index 90f802e..2814044 100644
 --- a/oslo_service/wsgi.py

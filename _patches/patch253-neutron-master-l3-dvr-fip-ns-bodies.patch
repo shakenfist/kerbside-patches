@@ -2,12 +2,14 @@ commit 5d84fba07df790d243a499dae2fadd6c161e4021
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 15 12:58:11 2026 +1100
 
-    l3: Check the function bodies in dvr_fip_ns
+    l3: Fix the type errors in dvr_fip_ns
     
     The FIP namespace is shared by every router on an external network, so
     another thread can clear agent_gateway_port while a router links to it.
     Read it once, raise a RuntimeError naming it if it is unset, and use
     the same value in the failure path that unsubscribes the network.
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: Ifd494064ca1add97730aa911136512c5895c78b4

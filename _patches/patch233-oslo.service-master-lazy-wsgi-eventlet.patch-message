@@ -3,7 +3,9 @@ Import eventlet only for the WSGI server
 Only the deprecated Server uses eventlet and greenlet, yet neutron
 imports oslo_service.wsgi everywhere for Loader, Request and
 register_opts. Import them in Server's methods; protocol now defaults
-to None, which still means eventlet.wsgi.HttpProtocol.
+to None, which still means eventlet.wsgi.HttpProtocol. A new test
+imports oslo_service.wsgi in a fresh interpreter with eventlet and
+greenlet blocked, so a reintroduced eager import fails the gate.
 
 The saving also needs eventlet gone from futurist, oslo.utils'
 eventletutils, oslo.messaging's _utils and oslo.privsep (1011795). With

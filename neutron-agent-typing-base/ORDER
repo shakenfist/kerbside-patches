@@ -9,4 +9,5 @@
 ../_patches/patch256-neutron-master-l3-ha-router-delete-after-failed-init.patch
 ../_patches/patch257-neutron-master-l3-ha-router-bodies.patch
 ../_patches/patch258-neutron-master-l3-dvr-local-router-bodies.patch
+# The mypy enablement must land after the per-module fixes, so it is last.
 ../_patches/patch246-neutron-master-mypy-check-untyped-agent-defs.patch

@@ -2,12 +2,14 @@ commit ac83643b51980fdf8bd0f9f757911023bbc117e5
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 15 12:58:11 2026 +1100
 
-    l3: Check the function bodies in the HA router
+    l3: Fix the type errors in the HA router
     
     The readers of ha_port and keepalived_manager go through one accessor
     each, which raises a RuntimeError naming the attribute if it is unset,
     rather than an AttributeError or TypeError on None. enable_conntrackd()
     and external_gateway_updated() check conntrackd_manager and ex_gw_port.
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I1113efc375d1edf459bb706ea8bae4b14413b540

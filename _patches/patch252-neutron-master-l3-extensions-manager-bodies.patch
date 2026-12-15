@@ -2,12 +2,14 @@ commit cabf0f8aa6f5cbae62866be1f735419e580a5846
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 15 12:58:10 2026 +1100
 
-    l3: Check the function bodies in the extensions manager
+    l3: Fix the type errors in the extensions manager
     
     stevedore types an extension's obj as optional, but the constructor
     already rejects any extension whose obj is not an L3AgentExtension.
     Iterate the extensions through one helper that narrows obj with the
     same isinstance check, so mypy can check the four notifiers.
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I35413e2136bbff8bb365ee6b3e822194309b2e22

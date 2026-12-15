@@ -103,9 +103,8 @@ neutron:
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012170
     status: push
 
-  # Incomplete and not yet pushed
   neutron-agent-typing-base:
-    description: Start adding mypy for neutron OVS agents
+    description: Check untyped function bodies in the L3 and DHCP agents
     upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
     status: push
 

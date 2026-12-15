@@ -8,9 +8,12 @@ Date:   Tue Dec 15 12:58:12 2026 +1100
     almost nothing in the L3 and DHCP agents has any, so mypy checks very
     little of either agent today.
     
-    Turn on check_untyped_defs for both packages, so that new modules are
-    checked from the start, and list the twelve modules that do not pass
-    yet as exceptions, to be removed as their errors are fixed.
+    Turn on check_untyped_defs for both packages and for the dnsmasq
+    driver, neutron.agent.linux.dhcp, so that new modules in them are
+    checked from the start. This lands last in the series, once the
+    changes before it have fixed the errors it would otherwise report.
+    Two modules still do not pass, and stay listed as exceptions to be
+    removed when their errors are fixed.
     
     Assisted-By: Claude Sonnet 5.5 (medium effort)
     Change-Id: I2af9c68d9175aa4634f3d9a2d205ebc55be0ae4b
@@ -20,7 +23,7 @@ diff --git a/pyproject.toml b/pyproject.toml
 index 1c9a3d8148..035ecbf50d 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -382,6 +382,25 @@ disallow_untyped_decorators = true
+@@ -382,6 +382,24 @@ disallow_untyped_decorators = true
  disable_error_code = ["import-untyped"]
  exclude = "(?x)(^neutron/tests/$)"
  
@@ -38,7 +41,6 @@ index 1c9a3d8148..035ecbf50d 100644
 +[[tool.mypy.overrides]]
 +module = [
 +    "neutron.agent.l3.dvr",
-+    "neutron.agent.l3.dvr_snat_ns"
 +    "neutron.agent.l3.ha",
 +]
 +check_untyped_defs = false
