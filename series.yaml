@@ -78,12 +78,12 @@ neutron:
   neutron-import-time-config-check:
     description: Config should not be read at import time
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012623
-    status: carry
-    note: Has reviewer engagement
+    status: push
+    note: Has reviewer engagement, but went idle for two weeks
   neutron-dhcp-agent-fixes:
     description: Various bug fixes and mypy guards against regressions
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012618
-    status: carry
+    status: push
     note: Has reviewer engagement
   neutron-dvr-fip-ns-locking:
     description: DVR lock correctness
