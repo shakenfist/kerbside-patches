@@ -107,6 +107,7 @@ neutron:
     description: Check untyped function bodies in the L3 and DHCP agents
     upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
     status: push
+    after: [neutron-dhcp-agent-fixes]
 
 oslo.messaging:
   oslo.messaging-import-memory-011:

@@ -23,11 +23,12 @@ diff --git a/pyproject.toml b/pyproject.toml
 index 1c9a3d8148..035ecbf50d 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -382,6 +382,24 @@ disallow_untyped_decorators = true
+@@ -382,6 +382,25 @@ disallow_untyped_decorators = true
  disable_error_code = ["import-untyped"]
  exclude = "(?x)(^neutron/tests/$)"
  
-+# Check the bodies of unannotated functions in the L3 and DHCP agents.
++# Check the bodies of unannotated functions in the L3 and DHCP agents and the
++# dnsmasq driver, so that new modules in them are checked from the start.
 +[[tool.mypy.overrides]]
 +module = [
 +    "neutron.agent.dhcp.*",

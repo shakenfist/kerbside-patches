@@ -26,11 +26,14 @@ diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/ke
 index 88adc0e91..26023c9bd 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -42,5 +42,13 @@ RUN if [ "$(ls /plugins)" ]; then \
+@@ -42,5 +42,16 @@ RUN if [ "$(ls /plugins)" ]; then \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
 +ADD additions-archive /
++{# The directory component of the glob is deliberate: kolla names an extracted
++   addition after the basename of its location (or the clone directory for a
++   git source), never after the config section name. #}
 +RUN if ls /additions/*/*.whl >/dev/null 2>&1; then \
 +        echo "Installing additional wheels:" /additions/*/*.whl; \
 +        {{ macros.install_pip(['/additions/*/*.whl'], false) }}; \
