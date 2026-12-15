@@ -1,6 +1,6 @@
-commit 6057fa3017c8741816eed0cba114267d8e4944a8
+commit ffc88fc1964058ceba3b72a143d6754a614ddc69
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:33:53 2026 +1100
+Date:   Mon Dec 7 10:13:33 2026 +1100
 
     Install the kerbside-proxy wheel into kerbside images.
     
@@ -18,40 +18,24 @@ Date:   Tue Dec 1 17:33:53 2026 +1100
     able to optionally override the kerbside-proxy wheel when building
     images. This patch therefore exposes such an override mechanism.
     
-    The override rides on kolla's additions-archive, added after the
-    main RUN has installed kerbside so that the wheel really does
-    override whatever kerbside pulled in. An additions-archive is
-    always created, empty when there are no additions, so the ADD is
-    safe when no wheel is supplied. A deployer names the wheels in
-    kolla-build.conf:
-    
-        [kerbside-base-additions-proxy-wheels]
-        type = local
-        location = /path/to/proxy-wheels
-    
-    The glob is deliberately name agnostic, matching the /plugins/*
-    handling above it. kolla names an extracted addition after the
-    basename of location, or for a git source after the clone
-    directory, never after the config section, so a fixed path would
-    silently ignore a wheel directory spelled any other way. location
-    must be a directory: a file is copied rather than archived, and
-    extracting it fails. Either branch of the test says what it did,
-    so a build that was meant to carry an override and missed does not
-    look like one that carried none.
-    
     Change-Id: Iaa556368a1d995a6764bd8b47833cc9472b1bb5d
     Assisted-By: Claude Opus 5
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2 b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-index bc181258f..4330605f8 100644
+index 88adc0e91..26023c9bd 100644
 --- a/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
 +++ b/kolla/docker/kerbside/kerbside-base/Dockerfile.j2
-@@ -42,5 +42,13 @@ RUN if [ "$(ls /plugins)" ]; then \
+@@ -42,5 +42,18 @@ RUN if [ "$(ls /plugins)" ]; then \
      && rm -f /etc/machine-id
  
  {{ macros.kolla_patch_sources() }}
 +ADD additions-archive /
++{# Kolla always writes additions-archive, empty when nothing is configured, so
++   the ADD succeeds whether or not a wheel was supplied.
++   The directory component of the glob is deliberate: kolla names an extracted
++   addition after the basename of its location (or the clone directory for a
++   git source), never after the config section name. #}
 +RUN if ls /additions/*/*.whl >/dev/null 2>&1; then \
 +        echo "Installing additional wheels:" /additions/*/*.whl; \
 +        {{ macros.install_pip(['/additions/*/*.whl'], false) }}; \
@@ -61,3 +45,29 @@ index bc181258f..4330605f8 100644
 +
  {% block kerbside_base_footer %}{% endblock %}
  {{ macros.kolla_cleanup_repos() }}
+diff --git a/releasenotes/notes/kerbside-proxy-wheel-override-828d691b8ce8053c.yaml b/releasenotes/notes/kerbside-proxy-wheel-override-828d691b8ce8053c.yaml
+new file mode 100644
+index 000000000..108e34764
+--- /dev/null
++++ b/releasenotes/notes/kerbside-proxy-wheel-override-828d691b8ce8053c.yaml
+@@ -0,0 +1,20 @@
++---
++features:
++  - |
++    The kerbside images now install any wheels supplied to the
++    ``kerbside-base`` image as an addition, which makes it possible to
++    override the ``kerbside-proxy`` wheel at build time. The ``kerbside``
++    package depends on ``kerbside-proxy``, so an ordinary build receives a
++    matching proxy wheel from PyPI and needs no configuration at all. To
++    build an image against a proxy wheel you have built yourself, add a
++    section like this one to ``kolla-build.conf``::
++
++        [kerbside-base-additions-proxy-wheels]
++        type = local
++        location = /path/to/proxy-wheels
++
++    ``location`` must be a directory, and the wheels must be its immediate
++    contents. Every ``*.whl`` found there is installed after kerbside
++    itself, so the wheels you supply take precedence over the ones
++    installed from PyPI. The build log reports which wheels were
++    installed, or that none were supplied.

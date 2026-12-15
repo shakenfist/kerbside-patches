@@ -1,13 +1,15 @@
-commit 81d20b4e60308973bd4ff15ea3875e00a5dd9a18
+commit c4969efd073a3a561923db50d5204640762f4be1
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:57:37 2026 +1100
+Date:   Tue Dec 15 12:58:12 2026 +1100
 
-    l3: Check the function bodies in the DVR local router
+    l3: Fix the type errors in the DVR local router
     
     The readers of fip_ns go through one accessor, which raises a
     RuntimeError naming the attribute if it runs before process() has set
     it, rather than an AttributeError on None. No reader can reach that
     today. _get_snat_idx() takes the IPv4 index from int(net.ip).
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I753897aef2ccffa5d425dafafb020c9ea538dfe0
@@ -186,15 +188,3 @@ index 7afd59d274..8b5e018166 100644
  
      def update_routing_table(self, operation, route):
          # TODO(Swami): The static routes should be added to the
-diff --git a/pyproject.toml b/pyproject.toml
-index d30961a0ff..062640a239 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -381,7 +381,6 @@ check_untyped_defs = true
- [[tool.mypy.overrides]]
- module = [
-     "neutron.agent.l3.dvr",
--    "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.ha",
- ]
- check_untyped_defs = false

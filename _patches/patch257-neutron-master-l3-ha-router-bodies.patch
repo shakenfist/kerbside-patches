@@ -1,20 +1,22 @@
-commit 9f5edbfba0434e823c71f89a48e5d8906ba84ccd
+commit ac83643b51980fdf8bd0f9f757911023bbc117e5
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:43:14 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
-    l3: Check the function bodies in the HA router
+    l3: Fix the type errors in the HA router
     
     The readers of ha_port and keepalived_manager go through one accessor
     each, which raises a RuntimeError naming the attribute if it is unset,
     rather than an AttributeError or TypeError on None. enable_conntrackd()
     and external_gateway_updated() check conntrackd_manager and ex_gw_port.
     
+    The last change of this series turns on the check.
+    
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I1113efc375d1edf459bb706ea8bae4b14413b540
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/ha_router.py b/neutron/agent/l3/ha_router.py
-index 3254243b01..4945b285c7 100644
+index 57133e34c0..92bd719135 100644
 --- a/neutron/agent/l3/ha_router.py
 +++ b/neutron/agent/l3/ha_router.py
 @@ -22,6 +22,7 @@ from neutron_lib import constants as n_consts
@@ -25,7 +27,7 @@ index 3254243b01..4945b285c7 100644
  from neutron.agent.l3 import ha_state
  from neutron.agent.l3 import namespaces
  from neutron.agent.l3 import router_info as router
-@@ -92,6 +93,18 @@ class HaRouter(router.RouterInfo):
+@@ -112,6 +113,18 @@ class HaRouter(router.RouterInfo):
          return HaRouterNamespace(
              router_id, agent_conf, iface_driver, use_ipv6)
  
@@ -44,7 +46,7 @@ index 3254243b01..4945b285c7 100644
      @property
      def ha_state_path(self):
          if not self._ha_state_path and self.keepalived_manager:
-@@ -111,7 +124,7 @@ class HaRouter(router.RouterInfo):
+@@ -131,7 +144,7 @@ class HaRouter(router.RouterInfo):
          # When the physical host was down/up, the 'primary' router may still
          # have its original state in the _ha_state_path file. We directly
          # reset it to 'backup'.
@@ -53,7 +55,7 @@ index 3254243b01..4945b285c7 100644
                  os.path.exists(self.ha_state_path) and
                  self.ha_state == 'primary'):
              LOG.debug("Setting ha_state of router %s to: backup",
-@@ -166,13 +179,13 @@ class HaRouter(router.RouterInfo):
+@@ -186,13 +199,13 @@ class HaRouter(router.RouterInfo):
          self.spawn_state_change_monitor(process_monitor)
  
      def _get_ha_port_fixed_ip_with_subnet(self, subnet):
@@ -69,7 +71,7 @@ index 3254243b01..4945b285c7 100644
  
      def _init_conntrackd_manager(self, process_monitor):
          self.conntrackd_manager = conntrackd.ConntrackdManager(
-@@ -201,7 +214,7 @@ class HaRouter(router.RouterInfo):
+@@ -221,7 +234,7 @@ class HaRouter(router.RouterInfo):
          config = self.keepalived_manager.config
  
          interface_name = self.get_ha_device_name()
@@ -78,7 +80,7 @@ index 3254243b01..4945b285c7 100644
          ha_port_cidrs = [subnet['cidr'] for subnet in subnets]
          instance = keepalived.KeepalivedInstance(
              'BACKUP',
-@@ -236,37 +249,43 @@ class HaRouter(router.RouterInfo):
+@@ -256,37 +269,43 @@ class HaRouter(router.RouterInfo):
                  pass
  
      def enable_keepalived(self):
@@ -130,7 +132,7 @@ index 3254243b01..4945b285c7 100644
          self.driver.init_l3(interface_name, ip_cidrs,
                              namespace=self.ha_namespace,
                              preserve_ips=[self._get_primary_vip()])
-@@ -312,7 +331,7 @@ class HaRouter(router.RouterInfo):
+@@ -332,7 +351,7 @@ class HaRouter(router.RouterInfo):
              for route in new_routes]
          if self.router.get('distributed', False):
              super().routes_updated(old_routes, new_routes)
@@ -139,7 +141,7 @@ index 3254243b01..4945b285c7 100644
  
      def _add_default_gw_virtual_route(self, ex_gw_port, interface_name):
          gateway_ips = self._get_external_gw_ips(ex_gw_port)
-@@ -350,7 +369,7 @@ class HaRouter(router.RouterInfo):
+@@ -370,7 +389,7 @@ class HaRouter(router.RouterInfo):
          it manage IPv4 addresses. If the router is not in the primary state,
          we must delete the address first as it is autoconfigured by the kernel.
          """
@@ -148,7 +150,7 @@ index 3254243b01..4945b285c7 100644
          if manager.get_process().active:
              if self.ha_state == 'primary':
                  return False
-@@ -446,7 +465,7 @@ class HaRouter(router.RouterInfo):
+@@ -466,7 +485,7 @@ class HaRouter(router.RouterInfo):
      def _get_state_change_monitor_callback(self):
          ha_device = self.get_ha_device_name()
          ha_cidr = self._get_primary_vip()
@@ -157,7 +159,7 @@ index 3254243b01..4945b285c7 100644
  
          if (
              self.agent_conf.router_log_files_in_ha_confs or
-@@ -556,6 +575,9 @@ class HaRouter(router.RouterInfo):
+@@ -576,6 +595,9 @@ class HaRouter(router.RouterInfo):
                                            interface_name, enable)
  
      def external_gateway_updated(self, ex_gw_port, interface_name):
@@ -167,7 +169,7 @@ index 3254243b01..4945b285c7 100644
          self._plug_external_gateway(
              ex_gw_port, interface_name, self.ha_namespace)
          ip_cidrs = common_utils.fixed_ip_cidrs(self.ex_gw_port['fixed_ips'])
-@@ -620,6 +642,6 @@ class HaRouter(router.RouterInfo):
+@@ -640,6 +662,6 @@ class HaRouter(router.RouterInfo):
  
      @runtime.synchronized('enable_radvd')
      def enable_radvd(self, internal_ports=None):
@@ -175,15 +177,3 @@ index 3254243b01..4945b285c7 100644
 +        if (self._get_keepalived_manager().get_process().active and
                  self.ha_state == 'primary'):
              super().enable_radvd(internal_ports)
-diff --git a/pyproject.toml b/pyproject.toml
-index dc183dab80..d30961a0ff 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -383,7 +383,6 @@ module = [
-     "neutron.agent.l3.dvr",
-     "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.ha",
--    "neutron.agent.l3.ha_router",
- ]
- check_untyped_defs = false
- 

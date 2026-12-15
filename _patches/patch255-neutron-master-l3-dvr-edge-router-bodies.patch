@@ -1,20 +1,22 @@
-commit 0c4a17eb8f7537374cfc9595a59105e8945f2745
+commit 22558f013dff966149f7c85d7f7dc4bf74a5973c
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:33:57 2026 +1100
+Date:   Tue Dec 15 12:58:11 2026 +1100
 
-    l3: Check the function bodies in the DVR edge router
+    l3: Fix the type errors in the DVR edge router
     
     The centralized floating IP NAT rules raise a RuntimeError naming
     snat_iptables_manager if they run before the SNAT gateway exists, and
     the DVR edge HA router's gateway removal raises one naming snat_ports if
     it runs before the first process(). Neither path can reach that today.
     
+    The last change of this series turns on the check.
+    
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: If50292aecb19d0e94dd4fd3ad72f93363e409204
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/dvr_edge_ha_router.py b/neutron/agent/l3/dvr_edge_ha_router.py
-index c206a1588d..c3de2e1d64 100644
+index 37462cca74..542c1b4603 100644
 --- a/neutron/agent/l3/dvr_edge_ha_router.py
 +++ b/neutron/agent/l3/dvr_edge_ha_router.py
 @@ -16,6 +16,7 @@
@@ -88,17 +90,3 @@ index 193de8bb84..aef79d589d 100644
  
      def process_floating_ip_nat_rules(self):
          if self._is_this_snat_host():
-diff --git a/pyproject.toml b/pyproject.toml
-index 6af6e3b5a0..dc183dab80 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -381,9 +381,7 @@ check_untyped_defs = true
- [[tool.mypy.overrides]]
- module = [
-     "neutron.agent.l3.dvr",
--    "neutron.agent.l3.dvr_edge_router",
-     "neutron.agent.l3.dvr_local_router",
--    "neutron.agent.l3.dvr_router_base",
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
- ]

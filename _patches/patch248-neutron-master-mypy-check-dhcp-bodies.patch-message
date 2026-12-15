@@ -1,7 +1,8 @@
-mypy: Check the DHCP agent and driver function bodies
+mypy: Fix the type errors in the DHCP agent and driver
 
-Check the bodies of unannotated functions in the dnsmasq driver module
-too, and take the DHCP agent off the list of modules that skip them.
+Fix the errors mypy reports in the bodies of unannotated functions in
+the DHCP agent and the dnsmasq driver module, so that the last change
+of this series can turn the check on for them.
 
 The errors this finds are narrowing rather than bugs: an Optional regex
 match, a dict.get of a key that is always present, an untyped attribute
@@ -10,4 +11,5 @@ signature that differs by design.
 
 Assisted-By: Claude Sonnet 5.5 (medium effort)
 Change-Id: I4e2ba47294713cbd3889155213597d5baf42bfbe
+Depends-On: https://review.opendev.org/c/openstack/neutron/+/1012618
 Signed-off-by: Michael Still <mikal@stillhq.com>

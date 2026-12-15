@@ -1,13 +1,15 @@
-commit 0193a9d7771e13d54304c90d657b74d90029bbcd
+commit cabf0f8aa6f5cbae62866be1f735419e580a5846
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 17:01:53 2026 +1100
+Date:   Tue Dec 15 12:58:10 2026 +1100
 
-    l3: Check the function bodies in the extensions manager
+    l3: Fix the type errors in the extensions manager
     
     stevedore types an extension's obj as optional, but the constructor
     already rejects any extension whose obj is not an L3AgentExtension.
     Iterate the extensions through one helper that narrows obj with the
     same isinstance check, so mypy can check the four notifiers.
+    
+    The last change of this series turns on the check.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: I35413e2136bbff8bb365ee6b3e822194309b2e22
@@ -71,15 +73,3 @@ index c3450da68f..eb27bad22c 100644
 +            extension.ha_state_change(context, data)
          LOG.debug('L3 agent extension(s) finished HA state change to "%s" '
                    'for router %s', data['state'], data['router_id'])
-diff --git a/pyproject.toml b/pyproject.toml
-index ee1359990e..e92a36c9c7 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -388,7 +388,6 @@ module = [
-     "neutron.agent.l3.dvr_router_base",
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
--    "neutron.agent.l3.l3_agent_extensions_manager",
- ]
- check_untyped_defs = false
- 

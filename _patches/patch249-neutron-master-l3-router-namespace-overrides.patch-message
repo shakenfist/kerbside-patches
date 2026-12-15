@@ -9,8 +9,9 @@ conntrack_tcp_timeout_established, but the router, SNAT, FIP and HA
 namespaces drop one or both. Accept them and pass them through,
 keeping each default: IPv6 forwarding on for SNAT and FIP, off for HA
 namespaces until the router is primary, and the conntrack timeout
-taken from the agent configuration unless the caller gives one. mypy
-can now check the bodies in dvr_snat_ns.
+taken from the agent configuration unless the caller gives one. The
+last change of this series turns on checking of the bodies in
+dvr_snat_ns.
 
 Assisted-By: Claude Opus 5.5 (high effort)
 Change-Id: Ia47b54b1ac43a2d58a8a63f20e36f16a423b49a4

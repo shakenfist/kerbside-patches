@@ -105,7 +105,7 @@ index 07cc826ff4..d1cb6dd0ba 100644
              LOG.info('Synchronizing state complete')
  
          except Exception as e:
-@@ -480,36 +510,53 @@ class DhcpAgent(manager.Manager):
+@@ -480,36 +510,55 @@ class DhcpAgent(manager.Manager):
  
      @utils.exception_logger()
      def safe_configure_dhcp_for_network(self, network):
@@ -160,7 +160,9 @@ index 07cc826ff4..d1cb6dd0ba 100644
 +            # configured. call_driver has scheduled a resync to retry it.
 +            return False
 +
-+        # Ensure we have an up-to-date network object
++        # Refresh the network object: a stale copy would not list the DHCP
++        # port we just created, and the port would then be treated as stale
++        # and deleted.
 +        new_network = self.safe_get_network_info(network.id)
 +        if new_network:
 +            network = new_network
@@ -176,7 +178,7 @@ index 07cc826ff4..d1cb6dd0ba 100644
  
      def disable_dhcp_helper(self, network_id):
          """Disable DHCP for a network known to the agent."""
-@@ -549,10 +596,16 @@ class DhcpAgent(manager.Manager):
+@@ -549,10 +598,16 @@ class DhcpAgent(manager.Manager):
          new_cidrs = [s.cidr for s in (network.subnets +
                                        new_non_local_subnets) if s.enable_dhcp]
          if old_cidrs == new_cidrs:
@@ -196,7 +198,7 @@ index 07cc826ff4..d1cb6dd0ba 100644
          # mark all ports as active in case the sync included
          # new ports that we hadn't seen yet.
          self.dhcp_ready_ports |= {p.id for p in network.ports}
-@@ -712,7 +765,10 @@ class DhcpAgent(manager.Manager):
+@@ -712,7 +767,10 @@ class DhcpAgent(manager.Manager):
                            network.id, old_ips, new_ips)
                  driver_action = 'restart'
          self.cache.put_port(port)
@@ -589,6 +591,6 @@ index 0000000000..e382c18d32
 +  - |
 +    The DHCP agent no longer reports a network's ports as DHCP-ready when
 +    the network's dnsmasq process failed to start or to restart, and no
-+    longer caches a network whose dnsmasq failed to start. It schedules a
-+    resync for the network instead, and reports the ports once the DHCP
-+    service is running.
++    longer caches a network whose dnsmasq failed to start. Instead it
++    schedules a resync for the network and will continue to retry the DHCP
++    configuration, reporting the ports once the DHCP service is running.

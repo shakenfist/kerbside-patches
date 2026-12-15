@@ -1,6 +1,6 @@
-commit d61ad046262118becb46d4ec6e9ffa74d954528a
+commit 77cf288f4030591c97c562f96b9ae29230c54ade
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 16:43:14 2026 +1100
+Date:   Tue Dec 15 12:58:10 2026 +1100
 
     l3: Make router and namespace overrides match their bases
     
@@ -13,15 +13,16 @@ Date:   Wed Oct 28 16:43:14 2026 +1100
     namespaces drop one or both. Accept them and pass them through,
     keeping each default: IPv6 forwarding on for SNAT and FIP, off for HA
     namespaces until the router is primary, and the conntrack timeout
-    taken from the agent configuration unless the caller gives one. mypy
-    can now check the bodies in dvr_snat_ns.
+    taken from the agent configuration unless the caller gives one. The
+    last change of this series turns on checking of the bodies in
+    dvr_snat_ns.
     
     Assisted-By: Claude Opus 5.5 (high effort)
     Change-Id: Ia47b54b1ac43a2d58a8a63f20e36f16a423b49a4
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/l3/dvr_fip_ns.py b/neutron/agent/l3/dvr_fip_ns.py
-index 3c9d1686f0..63f825b2da 100644
+index d82b61b789..3234192177 100644
 --- a/neutron/agent/l3/dvr_fip_ns.py
 +++ b/neutron/agent/l3/dvr_fip_ns.py
 @@ -203,10 +203,14 @@ class FipNamespace(namespaces.Namespace):
@@ -64,7 +65,7 @@ index e9540e14b1..e15f8b7eea 100644
          # for example ipsec from VPNaaS
          ip_lib.set_ip_nonlocal_bind_for_namespace(self.name, 1)
 diff --git a/neutron/agent/l3/ha_router.py b/neutron/agent/l3/ha_router.py
-index ec761ac5a9..05da6486e3 100644
+index 3579c386c0..0b6bd7844d 100644
 --- a/neutron/agent/l3/ha_router.py
 +++ b/neutron/agent/l3/ha_router.py
 @@ -66,8 +66,12 @@ class HaRouterNamespace(namespaces.RouterNamespace):
@@ -105,10 +106,10 @@ index 4be22d8f8c..fc72ee10c1 100644
      @check_ns_existence
      def delete(self):
 diff --git a/neutron/agent/l3/router_info.py b/neutron/agent/l3/router_info.py
-index e5f3218790..defb1a6dd8 100644
+index 72fceac13c..093b9e2bdd 100644
 --- a/neutron/agent/l3/router_info.py
 +++ b/neutron/agent/l3/router_info.py
-@@ -91,17 +91,15 @@ class BaseRouterInfo(metaclass=abc.ABCMeta):
+@@ -93,17 +93,15 @@ class BaseRouterInfo(metaclass=abc.ABCMeta):
          self._snat_enabled = self._router.get('enable_snat', True)
  
      @abc.abstractmethod
@@ -128,15 +129,3 @@ index e5f3218790..defb1a6dd8 100644
          """
  
      def get_ex_gw_port(self):
-diff --git a/pyproject.toml b/pyproject.toml
-index 3ebbf54e49..0003446dd6 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -386,7 +386,6 @@ module = [
-     "neutron.agent.l3.dvr_fip_ns",
-     "neutron.agent.l3.dvr_local_router",
-     "neutron.agent.l3.dvr_router_base",
--    "neutron.agent.l3.dvr_snat_ns",
-     "neutron.agent.l3.ha",
-     "neutron.agent.l3.ha_router",
-     "neutron.agent.l3.l3_agent_extensions_manager",

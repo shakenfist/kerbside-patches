@@ -78,10 +78,17 @@ neutron:
     description: Config should not be read at import time
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012623
     status: push
+    note: Has reviewer engagement, but went idle for two weeks
   neutron-dhcp-agent-fixes:
     description: Various bug fixes and mypy guards against regressions
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012618
     status: push
+    note: Has reviewer engagement
+  neutron-agent-typing-base:
+    description: Check untyped function bodies in the L3 and DHCP agents
+    upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
+    status: push
+    after: [neutron-dhcp-agent-fixes]
   neutron-dvr-fip-ns-locking:
     description: DVR lock correctness
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012621
@@ -100,12 +107,6 @@ neutron:
     description: OVS agent memory usage cleanups
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012170
     status: push
-
-  # Incomplete and not yet pushed
-  neutron-agent-typing-base:
-    description: Start adding mypy for neutron OVS agents
-    upstream: None
-    status: carry
 
 oslo.messaging:
   oslo.messaging-import-memory-011:
@@ -129,7 +130,8 @@ oslo.utils:
   oslo.utils-import-memory-010:
     description: Do not import eventlet in eventletutils until used
     upstream: https://review.opendev.org/c/openstack/oslo.utils/+/1012175
-    status: push
+    status: hold
+    note: Needs tweaks I don't have time for right now
 
 placement:
   placement-import-memory-009:

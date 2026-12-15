@@ -1,11 +1,12 @@
-commit bae3c5ae224e8b2f27086fdf28b79803e09e34fd
+commit 602b30b6de9302dafad85248c8323c086a76e57a
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 15:28:39 2026 +1100
+Date:   Tue Dec 15 12:58:10 2026 +1100
 
-    mypy: Check the DHCP agent and driver function bodies
+    mypy: Fix the type errors in the DHCP agent and driver
     
-    Check the bodies of unannotated functions in the dnsmasq driver module
-    too, and take the DHCP agent off the list of modules that skip them.
+    Fix the errors mypy reports in the bodies of unannotated functions in
+    the DHCP agent and the dnsmasq driver module, so that the last change
+    of this series can turn the check on for them.
     
     The errors this finds are narrowing rather than bugs: an Optional regex
     match, a dict.get of a key that is always present, an untyped attribute
@@ -14,13 +15,14 @@ Date:   Wed Oct 28 15:28:39 2026 +1100
     
     Assisted-By: Claude Sonnet 5.5 (medium effort)
     Change-Id: I4e2ba47294713cbd3889155213597d5baf42bfbe
+    Depends-On: https://review.opendev.org/c/openstack/neutron/+/1012618
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/dhcp/agent.py b/neutron/agent/dhcp/agent.py
-index 2f8c863b99..4c8f708395 100644
+index b5a994e63f..14e7374d02 100644
 --- a/neutron/agent/dhcp/agent.py
 +++ b/neutron/agent/dhcp/agent.py
-@@ -970,7 +970,8 @@ class DhcpPluginApi(base_agent_rpc.BasePluginApi):
+@@ -971,7 +971,8 @@ class DhcpPluginApi(base_agent_rpc.BasePluginApi):
          if port:
              return dhcp.DictModel(port)
  
@@ -30,7 +32,7 @@ index 2f8c863b99..4c8f708395 100644
          ports = super().get_ports(self.context, port_filters)
          if ports:
              return [dhcp.DictModel(port) for port in ports]
-@@ -1154,7 +1155,7 @@ class DhcpAgentWithStateReport(DhcpAgent):
+@@ -1155,7 +1156,7 @@ class DhcpAgentWithStateReport(DhcpAgent):
  
      def _report_state(self):
          try:
@@ -40,7 +42,7 @@ index 2f8c863b99..4c8f708395 100644
              configurations['pending_updates'] = self._queue.qsize
              ctx = context.get_admin_context_without_session()
 diff --git a/neutron/agent/linux/dhcp.py b/neutron/agent/linux/dhcp.py
-index fa0de1daac..6f47776b55 100644
+index 57a183a2a9..21f5b0b52d 100644
 --- a/neutron/agent/linux/dhcp.py
 +++ b/neutron/agent/linux/dhcp.py
 @@ -23,6 +23,7 @@ import re
@@ -69,7 +71,7 @@ index fa0de1daac..6f47776b55 100644
              return self.__getitem__(name)
          except KeyError as e:
              raise AttributeError(e)
-@@ -1402,6 +1403,8 @@ class Dnsmasq(DhcpLocalProcess):
+@@ -1403,6 +1404,8 @@ class Dnsmasq(DhcpLocalProcess):
          option = option.split("\n", 1)[0]
          pattern = "(tag:(.*),)?(.*)$"
          matches = re.match(pattern, option)
@@ -78,27 +80,3 @@ index fa0de1daac..6f47776b55 100644
          extra_tag = matches.groups()[0]
          option = matches.groups()[2]
  
-diff --git a/pyproject.toml b/pyproject.toml
-index 0ba6a0c747..3ebbf54e49 100644
---- a/pyproject.toml
-+++ b/pyproject.toml
-@@ -369,14 +369,17 @@ exclude = "(?x)(^neutron/tests/$)"
- # Modules are removed from the second list as they are made to pass;
- # new modules in these packages are checked from the start.
- [[tool.mypy.overrides]]
--module = ["neutron.agent.dhcp.*", "neutron.agent.l3.*"]
-+module = [
-+    "neutron.agent.dhcp.*",
-+    "neutron.agent.l3.*",
-+    "neutron.agent.linux.dhcp",
-+]
- check_untyped_defs = true
- 
- # Modules that do not pass yet. Naming a module here overrides the
- # wildcard above; remove each one as it is fixed.
- [[tool.mypy.overrides]]
- module = [
--    "neutron.agent.dhcp.agent",
-     "neutron.agent.l3.agent",
-     "neutron.agent.l3.dvr",
-     "neutron.agent.l3.dvr_edge_router",

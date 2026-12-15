@@ -1,6 +1,6 @@
-commit 23a3874869de0732dbb287312a7386ac38a328cb
+commit 2dde130d27db27830daba5ed1cc4c11270bfa221
 Author: Michael Still <mikal@stillhq.com>
-Date:   Wed Oct 28 12:38:22 2026 +1100
+Date:   Tue Dec 15 12:58:12 2026 +1100
 
     mypy: Check untyped function bodies in the L3 and DHCP agents
     
@@ -8,45 +8,42 @@ Date:   Wed Oct 28 12:38:22 2026 +1100
     almost nothing in the L3 and DHCP agents has any, so mypy checks very
     little of either agent today.
     
-    Turn on check_untyped_defs for both packages, so that new modules are
-    checked from the start, and list the twelve modules that do not pass
-    yet as exceptions, to be removed as their errors are fixed.
+    Turn on check_untyped_defs for both packages, so that new modules in
+    them are checked from the start, and for the dnsmasq driver module,
+    neutron.agent.linux.dhcp. This lands last in the series, once the
+    changes before it have fixed the errors it would otherwise report.
+    Two modules still do not pass, and stay listed as exceptions to be
+    removed when their errors are fixed.
     
     Assisted-By: Claude Sonnet 5.5 (medium effort)
     Change-Id: I2af9c68d9175aa4634f3d9a2d205ebc55be0ae4b
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/pyproject.toml b/pyproject.toml
-index e724f4be92..0ba6a0c747 100644
+index 1c9a3d8148..035ecbf50d 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -365,6 +365,32 @@ files = "neutron"
- # and rules applied to the whole repo.
+@@ -382,6 +382,26 @@ disallow_untyped_decorators = true
+ disable_error_code = ["import-untyped"]
  exclude = "(?x)(^neutron/tests/$)"
  
-+# Check the bodies of unannotated functions in the L3 and DHCP agents.
-+# Modules are removed from the second list as they are made to pass;
-+# new modules in these packages are checked from the start.
++# Check the bodies of unannotated functions in the L3 and DHCP agent packages,
++# so that new modules in them are checked from the start, and in the dnsmasq
++# driver neutron.agent.linux.dhcp (a single module, not a package).
 +[[tool.mypy.overrides]]
-+module = ["neutron.agent.dhcp.*", "neutron.agent.l3.*"]
++module = [
++    "neutron.agent.dhcp.*",
++    "neutron.agent.l3.*",
++    "neutron.agent.linux.dhcp",
++]
 +check_untyped_defs = true
 +
 +# Modules that do not pass yet. Naming a module here overrides the
 +# wildcard above; remove each one as it is fixed.
 +[[tool.mypy.overrides]]
 +module = [
-+    "neutron.agent.dhcp.agent",
-+    "neutron.agent.l3.agent",
 +    "neutron.agent.l3.dvr",
-+    "neutron.agent.l3.dvr_edge_router",
-+    "neutron.agent.l3.dvr_fip_ns",
-+    "neutron.agent.l3.dvr_local_router",
-+    "neutron.agent.l3.dvr_router_base",
-+    "neutron.agent.l3.dvr_snat_ns",
 +    "neutron.agent.l3.ha",
-+    "neutron.agent.l3.ha_router",
-+    "neutron.agent.l3.l3_agent_extensions_manager",
-+    "neutron.agent.l3.router_info",
 +]
 +check_untyped_defs = false
 +
