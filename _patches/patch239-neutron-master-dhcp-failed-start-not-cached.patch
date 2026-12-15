@@ -593,4 +593,4 @@ index 0000000000..e382c18d32
 +    the network's dnsmasq process failed to start or to restart, and no
 +    longer caches a network whose dnsmasq failed to start. Instead it
 +    schedules a resync for the network and will continue to retry the DHCP
-+    configuration.
++    configuration, reporting the ports once the DHCP service is running.

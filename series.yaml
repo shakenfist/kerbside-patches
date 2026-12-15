@@ -84,6 +84,11 @@ neutron:
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012618
     status: push
     note: Has reviewer engagement
+  neutron-agent-typing-base:
+    description: Check untyped function bodies in the L3 and DHCP agents
+    upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
+    status: push
+    after: [neutron-dhcp-agent-fixes]
   neutron-dvr-fip-ns-locking:
     description: DVR lock correctness
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012621
@@ -102,12 +107,6 @@ neutron:
     description: OVS agent memory usage cleanups
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012170
     status: push
-
-  neutron-agent-typing-base:
-    description: Check untyped function bodies in the L3 and DHCP agents
-    upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
-    status: push
-    after: [neutron-dhcp-agent-fixes]
 
 oslo.messaging:
   oslo.messaging-import-memory-011:
@@ -131,7 +130,7 @@ oslo.utils:
   oslo.utils-import-memory-010:
     description: Do not import eventlet in eventletutils until used
     upstream: https://review.opendev.org/c/openstack/oslo.utils/+/1012175
-    status: carry
+    status: hold
     note: Needs tweaks I don't have time for right now
 
 placement:
