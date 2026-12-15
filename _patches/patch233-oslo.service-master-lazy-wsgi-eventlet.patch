@@ -1,6 +1,6 @@
-commit 9a040616939a84bd790b61d12b2058ed7b9ce2d7
+commit 763721c24595cc4100a8eff292c0c1369f0bece9
 Author: Michael Still <mikal@stillhq.com>
-Date:   Mon Dec 7 10:57:51 2026 +1100
+Date:   Tue Dec 15 13:28:09 2026 +1100
 
     Import eventlet only for the WSGI server
     
@@ -63,6 +63,43 @@ index d72681e..a5f0e07 100644
      def test_wsgi_keep_alive(self):
          self.config(wsgi_keep_alive=False)
  
+diff --git a/oslo_service/tests/test_wsgi_no_eventlet.py b/oslo_service/tests/test_wsgi_no_eventlet.py
+new file mode 100644
+index 0000000..0eeab12
+--- /dev/null
++++ b/oslo_service/tests/test_wsgi_no_eventlet.py
+@@ -0,0 +1,31 @@
++"""Unit tests for `wsgi` when eventlet is absent."""
++
++import subprocess
++import sys
++import testtools
++
++
++class TestWSGIImportWithoutEventlet(testtools.TestCase):
++    """Tests that the module does not need eventlet until Server is used."""
++
++    def test_import_without_eventlet(self):
++        # Run in a fresh interpreter in which eventlet and greenlet cannot
++        # be imported: the test process has already imported both.
++        code = (
++            "import sys\n"
++            "sys.modules['eventlet'] = None\n"
++            "sys.modules['greenlet'] = None\n"
++            "from oslo_config import cfg\n"
++            "from oslo_service import backend\n"
++            "from oslo_service.backend import exceptions\n"
++            "backend.init_backend(backend.BackendType.THREADING)\n"
++            "from oslo_service import wsgi\n"
++            "conf = cfg.ConfigOpts()\n"
++            "wsgi.register_opts(conf)\n"
++            "try:\n"
++            "    wsgi.Server(conf, 'test', None)\n"
++            "except exceptions.UnsupportedBackendError:\n"
++            "    print('ok')\n"
++        )
++        out = subprocess.check_output([sys.executable, "-c", code], text=True)
++        self.assertEqual('ok', out.strip())
 diff --git a/oslo_service/wsgi.py b/oslo_service/wsgi.py
 index 90f802e..2814044 100644
 --- a/oslo_service/wsgi.py
