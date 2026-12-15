@@ -1,6 +1,6 @@
-commit 4b0541404baaa91d0887d0510bd8570dd3da3efa
+commit 081ab6cb0b9bd76a4982a72651c3e61728a9a0d9
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:40:41 2026 +1100
+Date:   Tue Dec 15 19:05:55 2026 +1100
 
     Pull images by digest from a build manifest.
     
@@ -125,10 +125,10 @@ index 000000000..7d21a41a4
 +            'kolla_image_manifest_check': image_manifest.manifest_check,
 +        }
 diff --git a/ansible/group_vars/all/common.yml b/ansible/group_vars/all/common.yml
-index 6be9b8aa4..40846a9cb 100644
+index fbd057173..7700e4e5e 100644
 --- a/ansible/group_vars/all/common.yml
 +++ b/ansible/group_vars/all/common.yml
-@@ -316,6 +316,10 @@ openstack_tag_suffix: ""
+@@ -326,6 +326,10 @@ openstack_tag_suffix: ""
  # what last changed each target. See deployer-checks.yml.
  kolla_deployer_info_path: "/etc/kolla-ansible/deployer.json"
  kolla_deployer_info: "{{ lookup('ansible.builtin.file', kolla_deployer_info_path) | from_json if kolla_deployer_info_path is file else {} }}"
@@ -647,10 +647,10 @@ index 1477e131c..13923ff46 100644
  iscsid_dimensions: "{{ default_container_dimensions }}"
  tgtd_dimensions: "{{ default_container_dimensions }}"
 diff --git a/ansible/roles/keystone/defaults/main.yml b/ansible/roles/keystone/defaults/main.yml
-index 6c092357a..9bb5bcee2 100644
+index 5ba1a4c74..fca97c4f0 100644
 --- a/ansible/roles/keystone/defaults/main.yml
 +++ b/ansible/roles/keystone/defaults/main.yml
-@@ -109,19 +109,19 @@ keystone_tag: "{{ openstack_tag }}"
+@@ -111,19 +111,19 @@ keystone_tag: "{{ openstack_tag }}"
  
  keystone_api_image: "{{ docker_image_url }}keystone-api"
  keystone_api_tag: "{{ keystone_tag }}"
@@ -688,10 +688,10 @@ index 6d806fd31..12b20c7f8 100644
  kolla_toolbox_default_volumes:
    - "{{ node_config_directory }}/kolla-toolbox/:{{ container_config_directory }}/:ro"
 diff --git a/ansible/roles/letsencrypt/defaults/main.yml b/ansible/roles/letsencrypt/defaults/main.yml
-index 52e9f0729..8dbbc94cb 100644
+index 18b7af68f..1fe25523e 100644
 --- a/ansible/roles/letsencrypt/defaults/main.yml
 +++ b/ansible/roles/letsencrypt/defaults/main.yml
-@@ -23,11 +23,11 @@ letsencrypt_logging_debug: "{{ openstack_logging_debug }}"
+@@ -24,11 +24,11 @@ letsencrypt_logging_debug: "{{ openstack_logging_debug }}"
  
  letsencrypt_lego_image: "{{ docker_image_url }}letsencrypt-lego"
  letsencrypt_lego_tag: "{{ letsencrypt_tag }}"
@@ -870,10 +870,10 @@ index d0903fd9e..d1cc4156b 100644
  multipathd_default_volumes:
    - "{{ node_config_directory }}/multipathd/:{{ container_config_directory }}/:ro"
 diff --git a/ansible/roles/neutron/defaults/main.yml b/ansible/roles/neutron/defaults/main.yml
-index dafccf63f..6c16efba2 100644
+index fa23894e3..7a746fd2c 100644
 --- a/ansible/roles/neutron/defaults/main.yml
 +++ b/ansible/roles/neutron/defaults/main.yml
-@@ -299,67 +299,67 @@ neutron_tag: "{{ openstack_tag }}"
+@@ -300,67 +300,67 @@ neutron_tag: "{{ openstack_tag }}"
  
  neutron_dhcp_agent_image: "{{ docker_image_url }}neutron-dhcp-agent"
  neutron_dhcp_agent_tag: "{{ neutron_tag }}"
@@ -958,7 +958,7 @@ index dafccf63f..6c16efba2 100644
  neutron_agent_dimensions: "{{ default_container_dimensions }}"
  
 diff --git a/ansible/roles/nova-cell/defaults/main.yml b/ansible/roles/nova-cell/defaults/main.yml
-index 9e194ee54..4a7bd5fd4 100644
+index 38e8dee3a..d30e885b5 100644
 --- a/ansible/roles/nova-cell/defaults/main.yml
 +++ b/ansible/roles/nova-cell/defaults/main.yml
 @@ -300,36 +300,36 @@ nova_tag: "{{ openstack_tag }}"
@@ -1030,7 +1030,7 @@ index 35ea0bb95..edb93541f 100644
  nova_api_dimensions: "{{ default_container_dimensions }}"
  nova_metadata_dimensions: "{{ default_container_dimensions }}"
 diff --git a/ansible/roles/octavia/defaults/main.yml b/ansible/roles/octavia/defaults/main.yml
-index 90457b1af..dc8ce08b7 100644
+index d1c42e272..a43acd315 100644
 --- a/ansible/roles/octavia/defaults/main.yml
 +++ b/ansible/roles/octavia/defaults/main.yml
 @@ -123,23 +123,23 @@ octavia_tag: "{{ openstack_tag }}"
@@ -1990,7 +1990,7 @@ index 30271d8a2..dbde79f81 100644
  
  deps =
 diff --git a/zuul.d/scenarios/aio.yaml b/zuul.d/scenarios/aio.yaml
-index b52f77ba9..624ebdb97 100644
+index 01a4bee15..81cd99be7 100644
 --- a/zuul.d/scenarios/aio.yaml
 +++ b/zuul.d/scenarios/aio.yaml
 @@ -6,7 +6,7 @@

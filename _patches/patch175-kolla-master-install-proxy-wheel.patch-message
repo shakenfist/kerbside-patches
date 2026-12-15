@@ -1,6 +1,6 @@
 Install the kerbside-proxy wheel into kerbside images.
 
-Kerbside recently split out the proxying element which shovels SPICE
+Kerbside has split out the proxying element which shovels SPICE
 packets around from the python business logic and re-implemented
 the high bandwidth proxy component in rust. The proxy is still pip
 installable because of a maturin wrapper, and the kerbside package

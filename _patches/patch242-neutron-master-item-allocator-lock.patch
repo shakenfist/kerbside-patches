@@ -1,6 +1,6 @@
-commit e7d589445aba842b07a84cd27ef9b86b64ed9b6b
+commit 5ea753b905bd8bc0198681b5346715d08627fce8
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:36:36 2026 +1100
+Date:   Tue Dec 15 18:25:15 2026 +1100
 
     l3: Lock ItemAllocator and write its state atomically
     

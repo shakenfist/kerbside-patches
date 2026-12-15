@@ -1,6 +1,6 @@
-commit 0cacd463d2424adc089f18c4e0ab45b53c1506e4
+commit 6b6c9d85354289d1c0e0d64697d44817eae4e83a
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:16 2026 +1100
+Date:   Tue Dec 15 19:06:41 2026 +1100
 
     Exercise JSON logging in the telemetry scenario.
     

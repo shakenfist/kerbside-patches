@@ -1,6 +1,6 @@
-commit 4055cf65109bd355a59c3cfefd669814853082d5
+commit 5b6db9eeee64443c9e34f66eda76e1e4cb021afe
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:40:41 2026 +1100
+Date:   Tue Dec 15 19:05:55 2026 +1100
 
     Guard deployments against the wrong deployer.
     
@@ -176,10 +176,10 @@ index ff36a153e..b6cea8cfe 100644
 +- name: Check the deployer
 +  import_playbook: deployer-checks.yml
 diff --git a/ansible/group_vars/all/common.yml b/ansible/group_vars/all/common.yml
-index 602997e9e..6be9b8aa4 100644
+index 05ff86c27..fbd057173 100644
 --- a/ansible/group_vars/all/common.yml
 +++ b/ansible/group_vars/all/common.yml
-@@ -310,6 +310,17 @@ openstack_release: "master"
+@@ -320,6 +320,17 @@ openstack_release: "master"
  # Docker image tag used by default.
  openstack_tag: "{{ openstack_release }}-{{ kolla_base_distro }}-{{ kolla_base_distro_version }}{{ openstack_tag_suffix }}"
  openstack_tag_suffix: ""

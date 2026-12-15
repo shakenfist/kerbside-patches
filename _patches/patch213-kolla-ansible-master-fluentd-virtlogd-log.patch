@@ -1,6 +1,6 @@
-commit 7e12492bf8841f7fada66bfa0003a5fd2d4b5067
+commit 1509b66fa458ba510e4c21a12e0acc1a5a18b583
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:23:31 2026 +1100
+Date:   Tue Dec 15 18:19:26 2026 +1100
 
     fluentd: Collect the nova_libvirt virtlogd log
     
@@ -37,10 +37,10 @@ index 4765c9608..1b173db74 100644
    tag infra.libvirt
    enable_watch_timer {{ fluentd_enable_watch_timer }}
 diff --git a/ansible/roles/nova-cell/templates/nova-libvirt.json.j2 b/ansible/roles/nova-cell/templates/nova-libvirt.json.j2
-index f8a42bf13..67317b1b1 100644
+index b4e4369b8..65b657669 100644
 --- a/ansible/roles/nova-cell/templates/nova-libvirt.json.j2
 +++ b/ansible/roles/nova-cell/templates/nova-libvirt.json.j2
-@@ -116,6 +116,11 @@
+@@ -109,6 +109,11 @@
              "path": "/var/log/kolla/libvirt/libvirtd.log",
              "owner": "root:kolla",
              "perm": "0664"

@@ -1,6 +1,6 @@
-commit 66435cc59fc024c5bb8be6aad5ddb2e5760dc300
+commit e47c757da7ce79c529e0fdaf2d4d8d0d7ae360b0
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:14 2026 +1100
+Date:   Tue Dec 15 19:06:39 2026 +1100
 
     Detect log levels in JSON formatted logs.
     
@@ -22,7 +22,7 @@ Date:   Tue Dec 1 17:41:14 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/tests/check-logs.sh b/tests/check-logs.sh
-index 454fbf893..68478718b 100755
+index 0341e7c56..3151a1e2b 100755
 --- a/tests/check-logs.sh
 +++ b/tests/check-logs.sh
 @@ -13,8 +13,11 @@ declare -a fluentchecks=("got incomplete line before first line" "pattern not ma

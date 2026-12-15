@@ -1,6 +1,6 @@
-commit 823377f15d7dffaac9eab30140b6fd3d904ac840
+commit aa561c56682e656e0b24b2a0827e1cea4522b09f
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:31:48 2026 +1100
+Date:   Tue Dec 15 18:20:50 2026 +1100
 
     Add kerbside CI scenario jobs.
     
@@ -18,7 +18,7 @@ Date:   Tue Dec 1 17:31:48 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/tests/playbooks/run.yml b/tests/playbooks/run.yml
-index c43fbdf1a..c618c2983 100644
+index da2c2a378..f1fc54e23 100644
 --- a/tests/playbooks/run.yml
 +++ b/tests/playbooks/run.yml
 @@ -30,7 +30,7 @@
@@ -83,7 +83,7 @@ index 52ba3edfa..3474a158f 100644
 +[kerbside_proxy:children]
 +vdiproxy
 diff --git a/zuul.d/project.yaml b/zuul.d/project.yaml
-index 6384af76b..ce6b58ed8 100644
+index 50796f8df..52f4acf2e 100644
 --- a/zuul.d/project.yaml
 +++ b/zuul.d/project.yaml
 @@ -22,6 +22,7 @@

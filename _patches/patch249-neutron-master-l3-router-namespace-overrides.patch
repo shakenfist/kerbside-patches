@@ -1,6 +1,6 @@
-commit 77cf288f4030591c97c562f96b9ae29230c54ade
+commit 4f7d47d61573b86512632af459657f07da4b441e
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:10 2026 +1100
+Date:   Tue Dec 15 19:07:47 2026 +1100
 
     l3: Make router and namespace overrides match their bases
     

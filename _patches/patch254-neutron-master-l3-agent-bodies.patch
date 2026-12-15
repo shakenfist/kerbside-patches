@@ -1,6 +1,6 @@
-commit 36aa8d0cb5923caa8746e7d7b74f6cb740ab5909
+commit 784189a1cb35bf5cf5ff1b10b83a8c86e630a73c
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:11 2026 +1100
+Date:   Tue Dec 15 19:07:48 2026 +1100
 
     l3: Fix the type errors in the L3 agent
     

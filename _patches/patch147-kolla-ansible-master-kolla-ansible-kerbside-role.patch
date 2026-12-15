@@ -1,6 +1,6 @@
-commit bfdc5f47c4f956905b89a363c6bc21272a0affa7
+commit 918c8087c42b84dbfafa6a0fbf035496a4fee0db
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:31:47 2026 +1100
+Date:   Tue Dec 15 18:20:50 2026 +1100
 
     Deploy Kerbside with Kolla-Ansible.
     
@@ -1502,7 +1502,7 @@ index 53c5da174..40a8ef88b 100644
    ansible.builtin.wait_for:
      host: "{{ kolla_internal_vip_address }}"
 diff --git a/ansible/roles/nova-cell/defaults/main.yml b/ansible/roles/nova-cell/defaults/main.yml
-index 9e194ee54..7cbd48811 100644
+index 38e8dee3a..18ae446ee 100644
 --- a/ansible/roles/nova-cell/defaults/main.yml
 +++ b/ansible/roles/nova-cell/defaults/main.yml
 @@ -298,7 +298,7 @@ nova_cell_notify_rabbitmq_users:
@@ -1515,7 +1515,7 @@ index 9e194ee54..7cbd48811 100644
  nova_libvirt_image_full: "{{ nova_libvirt_image }}:{{ nova_libvirt_tag }}"
  nova_libvirt_cpu_mode: "{{ 'host-passthrough' if ansible_facts.architecture == 'aarch64' else '' }}"
 diff --git a/ansible/roles/nova-cell/templates/nova.conf.j2 b/ansible/roles/nova-cell/templates/nova.conf.j2
-index a4e317de7..736451990 100644
+index 873e9c300..c03b1ca2d 100644
 --- a/ansible/roles/nova-cell/templates/nova.conf.j2
 +++ b/ansible/roles/nova-cell/templates/nova.conf.j2
 @@ -86,6 +86,9 @@ jpeg_compression = {{ nova_spice_jpeg_compression }}
@@ -1715,10 +1715,10 @@ index 1c7f6b89e..e14be732f 100644
  =====
  
 diff --git a/etc/kolla/globals.yml b/etc/kolla/globals.yml
-index 9e1573ab8..57ef2d331 100644
+index 435888d0e..5536addff 100644
 --- a/etc/kolla/globals.yml
 +++ b/etc/kolla/globals.yml
-@@ -389,6 +389,7 @@ workaround_ansible_issue_8743: true
+@@ -397,6 +397,7 @@ workaround_ansible_issue_8743: true
  #enable_ironic_prometheus_exporter: "{{ enable_ironic | bool and enable_prometheus | bool }}"
  #enable_ironic_pxe_filter: false
  #enable_iscsid: "{{ enable_cinder | bool and enable_cinder_backend_iscsi | bool }}"

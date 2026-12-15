@@ -1,6 +1,6 @@
-commit 0431805adca7d35447665e27e2f7c1b56f94c0a0
+commit e4b1048b9418b283f93015b2e6f585252a788155
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:35:10 2026 +1100
+Date:   Tue Dec 15 18:23:21 2026 +1100
 
     agent: Import the resource cache only for L2 agents
     
@@ -25,7 +25,7 @@ Date:   Tue Dec 1 17:35:10 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/neutron/agent/rpc.py b/neutron/agent/rpc.py
-index 78797b870e..11c7611d92 100644
+index 3fd5e5b1e4..ff6cb1c366 100644
 --- a/neutron/agent/rpc.py
 +++ b/neutron/agent/rpc.py
 @@ -33,8 +33,6 @@ from oslo_serialization import jsonutils
@@ -79,7 +79,7 @@ index 78797b870e..11c7611d92 100644
          port_obj = self.remote_resource_cache.get_resource_by_id(
              resources.PORT, device, agent_restarted)
          if not port_obj:
-@@ -415,6 +422,9 @@ class CacheBackedPluginApi(PluginApi):
+@@ -420,6 +427,9 @@ class CacheBackedPluginApi(PluginApi):
  
      def _create_cache_for_l2_agent(self):
          """Create a push-notifications cache for L2 agent related resources."""
@@ -110,7 +110,7 @@ index 8379da2fbf..710002ed4c 100644
          include_resources=True,
          include_sub_resources=False)
 diff --git a/neutron/tests/unit/agent/test_rpc.py b/neutron/tests/unit/agent/test_rpc.py
-index 7538c5cdab..3b7e7cdee9 100644
+index 57c102f458..56511cad94 100644
 --- a/neutron/tests/unit/agent/test_rpc.py
 +++ b/neutron/tests/unit/agent/test_rpc.py
 @@ -29,11 +29,13 @@ from oslo_utils import timeutils
@@ -127,7 +127,7 @@ index 7538c5cdab..3b7e7cdee9 100644
  
  
  class AgentRPCPluginApi(base.BaseTestCase):
-@@ -420,6 +422,24 @@ class TestCacheBackedPluginApi(base.BaseTestCase):
+@@ -438,6 +440,24 @@ class TestCacheBackedPluginApi(base.BaseTestCase):
              rpc.CacheBackedPluginApi.RESOURCE_TYPES)
          rcache_obj.start_watcher.assert_called_once_with()
  
@@ -152,7 +152,7 @@ index 7538c5cdab..3b7e7cdee9 100644
      @mock.patch('neutron.agent.resource_cache.RemoteResourceCache')
      def test_initialization_with_custom_resource(self, rcache_class):
          CUSTOM = 'test'
-@@ -434,3 +454,23 @@ class TestCacheBackedPluginApi(base.BaseTestCase):
+@@ -452,3 +472,23 @@ class TestCacheBackedPluginApi(base.BaseTestCase):
          rcache_class.assert_called_once_with(
              CustomCacheBackedPluginApi.RESOURCE_TYPES)
          rcache_obj.start_watcher.assert_called_once_with()

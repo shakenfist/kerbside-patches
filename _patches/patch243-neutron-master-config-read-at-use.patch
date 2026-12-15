@@ -1,6 +1,6 @@
-commit 7f9d9f9ecc18408e49406e7c0299d9bd4289bc44
+commit 86efd38a060efcc891b72f2ec3fce2e956891144
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:45:47 2026 +1100
+Date:   Tue Dec 15 18:27:22 2026 +1100
 
     Read config options where they are used, not at import
     
@@ -48,7 +48,7 @@ index 2cef49477b..2cf9940f84 100644
  QUOTA_DB_DRIVER = QUOTA_DB_DRIVER_NO_LOCK
  QUOTAS_CFG_GROUP = 'QUOTAS'
 diff --git a/neutron/db/db_base_plugin_v2.py b/neutron/db/db_base_plugin_v2.py
-index f3bc875999..2c058612b9 100644
+index cd79d7e04f..31ef5cd716 100644
 --- a/neutron/db/db_base_plugin_v2.py
 +++ b/neutron/db/db_base_plugin_v2.py
 @@ -14,6 +14,8 @@
@@ -68,7 +68,7 @@ index f3bc875999..2c058612b9 100644
  
  from neutron._i18n import _
  from neutron.api.rpc.agentnotifiers import l3_rpc_agent_api
-@@ -184,6 +187,26 @@ class NeutronDbPluginV2(db_base_plugin_common.DbBasePluginCommon,
+@@ -192,6 +195,26 @@ class NeutronDbPluginV2(db_base_plugin_common.DbBasePluginCommon,
      def has_native_datastore(self):
          return True
  
@@ -95,7 +95,7 @@ index f3bc875999..2c058612b9 100644
      def __new__(cls, *args, **kwargs):
          model_query.register_hook(
              models_v2.Port,
-@@ -209,6 +232,15 @@ class NeutronDbPluginV2(db_base_plugin_common.DbBasePluginCommon,
+@@ -217,6 +240,15 @@ class NeutronDbPluginV2(db_base_plugin_common.DbBasePluginCommon,
              pass
  
      def __init__(self):
@@ -112,7 +112,7 @@ index f3bc875999..2c058612b9 100644
          self.set_ipam_backend()
          if (cfg.CONF.notify_nova_on_port_status_changes or
 diff --git a/neutron/extensions/quotasv2.py b/neutron/extensions/quotasv2.py
-index 1e4dc235c5..0446726834 100644
+index d73f2426ea..503dafee64 100644
 --- a/neutron/extensions/quotasv2.py
 +++ b/neutron/extensions/quotasv2.py
 @@ -31,6 +31,7 @@ from neutron.api import extensions
@@ -141,7 +141,7 @@ index 1e4dc235c5..0446726834 100644
          return description
  
 diff --git a/neutron/extensions/quotasv2_detail.py b/neutron/extensions/quotasv2_detail.py
-index 5087022a52..d17dc7d0c8 100644
+index 2be2ca467d..92e23842a6 100644
 --- a/neutron/extensions/quotasv2_detail.py
 +++ b/neutron/extensions/quotasv2_detail.py
 @@ -23,8 +23,7 @@ from oslo_config import cfg
@@ -187,7 +187,7 @@ index 5087022a52..d17dc7d0c8 100644
      @classmethod
      def get_name(cls):
 diff --git a/neutron/objects/base.py b/neutron/objects/base.py
-index fabba4bee9..8033dfe424 100644
+index 69600e2827..5db909f624 100644
 --- a/neutron/objects/base.py
 +++ b/neutron/objects/base.py
 @@ -16,8 +16,6 @@ from collections import abc as collections_abc

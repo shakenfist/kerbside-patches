@@ -1,6 +1,6 @@
-commit ff64c66f2fe183dcddf920103fc8a4063b85cf1f
+commit 8615e06a2d566f7611cb40697b0b861ecddf559a
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:15 2026 +1100
+Date:   Tue Dec 15 19:06:40 2026 +1100
 
     Let Keystone log JSON.
     
@@ -11,7 +11,7 @@ Date:   Tue Dec 1 17:41:15 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/roles/keystone/templates/keystone.conf.j2 b/ansible/roles/keystone/templates/keystone.conf.j2
-index 27149e008..ab3452e7c 100644
+index 52d019a6b..6f093c742 100644
 --- a/ansible/roles/keystone/templates/keystone.conf.j2
 +++ b/ansible/roles/keystone/templates/keystone.conf.j2
 @@ -1,5 +1,6 @@

@@ -1,6 +1,6 @@
-commit 3dd7565f290af34ae8c2988ce27767388fcb3987
+commit 4095db8b47f41568ed0f327687d4bdb5fe832b30
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:41:14 2026 +1100
+Date:   Tue Dec 15 19:06:40 2026 +1100
 
     Add a fluentd path for JSON formatted OpenStack logs.
     
@@ -30,10 +30,10 @@ Date:   Tue Dec 1 17:41:14 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/ansible/group_vars/all/common.yml b/ansible/group_vars/all/common.yml
-index 602997e9e..76c89f0f8 100644
+index 05ff86c27..2bc7c4703 100644
 --- a/ansible/group_vars/all/common.yml
 +++ b/ansible/group_vars/all/common.yml
-@@ -311,6 +311,7 @@ openstack_release: "master"
+@@ -321,6 +321,7 @@ openstack_release: "master"
  openstack_tag: "{{ openstack_release }}-{{ kolla_base_distro }}-{{ kolla_base_distro_version }}{{ openstack_tag_suffix }}"
  openstack_tag_suffix: ""
  openstack_logging_debug: "False"
@@ -102,10 +102,10 @@ index e94f83b92..05ef4f600 100644
  </source>
  {% endif %}
 diff --git a/etc/kolla/globals.yml b/etc/kolla/globals.yml
-index 9e1573ab8..2d25d7f68 100644
+index 435888d0e..05a101d98 100644
 --- a/etc/kolla/globals.yml
 +++ b/etc/kolla/globals.yml
-@@ -316,6 +316,13 @@ workaround_ansible_issue_8743: true
+@@ -324,6 +324,13 @@ workaround_ansible_issue_8743: true
  # Valid options are [ True, False ]
  #openstack_logging_debug: "False"
  

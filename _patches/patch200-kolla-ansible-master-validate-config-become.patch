@@ -1,6 +1,6 @@
-commit 061f99eeb39e8c60030bff6cb7d7b77a75cadb2f
+commit 323ffa8d933887a25c3d6aae43c92fbaf68449b6
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:40:40 2026 +1100
+Date:   Tue Dec 15 19:05:54 2026 +1100
 
     Allow validate-config to skip become on localhost.
     

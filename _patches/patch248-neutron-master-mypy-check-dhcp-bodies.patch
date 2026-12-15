@@ -1,6 +1,6 @@
-commit 602b30b6de9302dafad85248c8323c086a76e57a
+commit aca28d880923d8eecbfbdedc4983a62b7d54cacf
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:10 2026 +1100
+Date:   Tue Dec 15 19:07:47 2026 +1100
 
     mypy: Fix the type errors in the DHCP agent and driver
     

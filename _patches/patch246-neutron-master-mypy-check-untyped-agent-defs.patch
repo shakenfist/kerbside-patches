@@ -1,6 +1,6 @@
-commit 2dde130d27db27830daba5ed1cc4c11270bfa221
+commit 735140e616b131116467df748ef45cd70ebfb94c
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 15 12:58:12 2026 +1100
+Date:   Tue Dec 15 19:07:49 2026 +1100
 
     mypy: Check untyped function bodies in the L3 and DHCP agents
     
@@ -20,7 +20,7 @@ Date:   Tue Dec 15 12:58:12 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/pyproject.toml b/pyproject.toml
-index 1c9a3d8148..035ecbf50d 100644
+index 1c9a3d8148..0871697a62 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -382,6 +382,26 @@ disallow_untyped_decorators = true

@@ -1,6 +1,6 @@
-commit 26c2cabf063e51d36f029810c8bcaf2f6cc90820
+commit b173d6dcd9831fb8b41df63cd2e1de1ece512ec4
 Author: Michael Still <mikal@stillhq.com>
-Date:   Tue Dec 1 17:32:13 2026 +1100
+Date:   Tue Dec 15 18:21:32 2026 +1100
 
     Add a kolla-ansible deployer image.
     
@@ -21,7 +21,7 @@ Date:   Tue Dec 1 17:32:13 2026 +1100
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
 diff --git a/kolla/common/sources.yaml b/kolla/common/sources.yaml
-index db892daa8..4b0466ab8 100644
+index 4a3cb7d67..d992e2b8e 100644
 --- a/kolla/common/sources.yaml
 +++ b/kolla/common/sources.yaml
 @@ -108,6 +108,13 @@ ironic-conductor-plugin-prometheus-exporter:
@@ -293,7 +293,7 @@ index ced1ac659..fd6b32d0d 100644
    openstack/magnum-ui: horizon-plugin-magnum-ui
    openstack/manila: manila-base
 diff --git a/zuul.d/base.yaml b/zuul.d/base.yaml
-index f1cce8627..7ba7d75ac 100644
+index 81661aeed..2e03928a6 100644
 --- a/zuul.d/base.yaml
 +++ b/zuul.d/base.yaml
 @@ -13,6 +13,8 @@
