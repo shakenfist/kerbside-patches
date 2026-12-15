@@ -4,9 +4,9 @@ mypy does not look inside a function that has no annotations, and
 almost nothing in the L3 and DHCP agents has any, so mypy checks very
 little of either agent today.
 
-Turn on check_untyped_defs for both packages and for the dnsmasq
-driver, neutron.agent.linux.dhcp, so that new modules in them are
-checked from the start. This lands last in the series, once the
+Turn on check_untyped_defs for both packages, so that new modules in
+them are checked from the start, and for the dnsmasq driver module,
+neutron.agent.linux.dhcp. This lands last in the series, once the
 changes before it have fixed the errors it would otherwise report.
 Two modules still do not pass, and stay listed as exceptions to be
 removed when their errors are fixed.

@@ -70,7 +70,7 @@ new file mode 100644
 index 0000000..0eeab12
 --- /dev/null
 +++ b/oslo_service/tests/test_wsgi_no_eventlet.py
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,53 @@
 +# Licensed under the Apache License, Version 2.0 (the "License"); you may
 +# not use this file except in compliance with the License. You may obtain
 +# a copy of the License at
@@ -108,10 +108,11 @@ index 0000000..0eeab12
 +            "from oslo_service import wsgi\n"
 +            "conf = cfg.ConfigOpts()\n"
 +            "wsgi.register_opts(conf)\n"
++            "print('imported')\n"
 +            "try:\n"
 +            "    wsgi.Server(conf, 'test', None)\n"
 +            "except exceptions.UnsupportedBackendError:\n"
-+            "    print('ok')\n"
++            "    print('refused')\n"
 +        )
 +        result = subprocess.run(
 +            [sys.executable, "-c", code], capture_output=True, text=True,
@@ -119,7 +120,10 @@ index 0000000..0eeab12
 +        self.assertEqual(
 +            0, result.returncode,
 +            'child failed:\n%s' % result.stderr)
-+        self.assertIn('ok', result.stdout.split())
++        # The import is the property under test; Server refusing the
++        # threading backend is a separate, narrower check.
++        self.assertIn('imported', result.stdout.split())
++        self.assertIn('refused', result.stdout.split())
 diff --git a/oslo_service/wsgi.py b/oslo_service/wsgi.py
 index 90f802e..2814044 100644
 --- a/oslo_service/wsgi.py

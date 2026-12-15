@@ -11,4 +11,5 @@ signature that differs by design.
 
 Assisted-By: Claude Sonnet 5.5 (medium effort)
 Change-Id: I4e2ba47294713cbd3889155213597d5baf42bfbe
+Depends-On: https://review.opendev.org/c/openstack/neutron/+/1012618
 Signed-off-by: Michael Still <mikal@stillhq.com>
