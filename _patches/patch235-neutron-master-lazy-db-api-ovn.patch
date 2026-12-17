@@ -85,7 +85,7 @@ diff --git a/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/impl_idl_ovn.py b
 index b98b471bca..5cd6e34218 100644
 --- a/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/impl_idl_ovn.py
 +++ b/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/impl_idl_ovn.py
-@@ -35,36 +35,46 @@ from ovsdbapp.schema.ovn_southbound import impl_idl as sb_impl_idl
+@@ -35,40 +35,50 @@ from ovsdbapp.schema.ovn_southbound import impl_idl as sb_impl_idl
  import tenacity
  
  from neutron._i18n import _
@@ -118,6 +118,10 @@ index b98b471bca..5cd6e34218 100644
 -        'nb_ovs_idl': maintenance.MaintenanceOvnNbIdl,
 -        'sb_ovs_idl': ovsdb_monitor.BaseOvnSbIdl,
 -    },
+-    n_service.AllServicesNeutronWorker: {
+-        'nb_ovs_idl': ovsdb_monitor.BaseOvnIdl,
+-        'sb_ovs_idl': ovsdb_monitor.BaseOvnSbIdl,
+-    },
 -}
 +
 +def _worker_ovs_idls():
@@ -146,11 +150,15 @@ index b98b471bca..5cd6e34218 100644
 +            'nb_ovs_idl': maintenance.MaintenanceOvnNbIdl,
 +            'sb_ovs_idl': ovsdb_monitor.BaseOvnSbIdl,
 +        },
++        n_service.AllServicesNeutronWorker: {
++            'nb_ovs_idl': ovsdb_monitor.BaseOvnIdl,
++            'sb_ovs_idl': ovsdb_monitor.BaseOvnSbIdl,
++        },
 +    }
  
  
  # Override wait_for_change to not use a timeout so we always try to reconnect
-@@ -313,7 +323,7 @@ class OvsdbConnectionUnavailable(n_exc.ServiceUnavailable):
+@@ -316,7 +326,7 @@ class OvsdbConnectionUnavailable(n_exc.ServiceUnavailable):
  # each retry, up to 'max_interval' seconds, then interval will be fixed
  # to 'max_interval' seconds afterwards. The default 'max_interval' is 180.
  def get_ovn_apis(driver, worker_class):

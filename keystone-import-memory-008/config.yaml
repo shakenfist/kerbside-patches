@@ -5,5 +5,5 @@ shallow_clone: true
 directory: keystone
 release: master-keystone-import-memory-008
 depends_on: ''
-source_sha: d8fca96495635c66d849248a3c38b9f889f843ef
-previous_source_sha: f6ee80e153b7309b04bca598846431fe9c4a7249
+source_sha: 077fafc4144c0bee61c057cb5f0a1a335eedf5cc
+previous_source_sha: d8fca96495635c66d849248a3c38b9f889f843ef
