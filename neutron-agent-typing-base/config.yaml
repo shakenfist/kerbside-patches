@@ -5,5 +5,5 @@ shallow_clone: true
 directory: neutron
 release: master-neutron-agent-typing-base
 depends_on: ''
-source_sha: 2c4bc0566ee93a0dad9b8602a1e0cf6641b5b4e7
-previous_source_sha: 93b49a8faad520d763b6c88767164f98b92ecfb3
+source_sha: f5d4795c7fd8ce3a005c598e5b2cf8d485128f33
+previous_source_sha: 2c4bc0566ee93a0dad9b8602a1e0cf6641b5b4e7
