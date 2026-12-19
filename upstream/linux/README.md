@@ -31,6 +31,10 @@ This section is the mechanics, kept because a v2 would use them again;
 re-check, and [../README.md](../README.md)'s "Per-project status" is the
 policy. Sending is Michael's, by hand.
 
+There was no reply by 2026-12-20. [`followups/`](followups/) holds the
+next two mails, also Michael's to send: a request that stable take
+mainline's virtio-gpu fix pair, and a ping on this thread that links it.
+
 ### Where it goes
 
 A DRM core patch goes to the DRM misc maintainers, Cc the lists -- there is no
