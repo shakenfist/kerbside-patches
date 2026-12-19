@@ -27,13 +27,15 @@ a9cc9905ddb7 fixes that by recomputing the flag on every check.
 are already coherent on the host and need no full upload.
 
 The flag arrived with 35ed38d58257 in v6.8 and was backported to 6.6.y
-in v6.6.15, so I'm asking for 6.6.y, 6.12.y, 6.18.y and 7.3.y. Both
+in v6.6.15, so I'm asking for 6.6.y, 6.12.y, 6.18.y and 7.3.y (7.2.y is end of
+life, and 6.1.y and older predate the flag). Both
 commits apply cleanly, in order and without fuzz, to v6.6.166,
 v6.12.123, v6.18.69 and v7.3.10. I have checked that they apply, not
 built or booted them on each branch.
 
 vmwgfx has the same pattern and is not fixed anywhere. I posted a
-one-line DRM core change that covers both drivers:
+one-line DRM core change (plus a kernel-doc
+note) that covers both drivers:
 
   https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/
 

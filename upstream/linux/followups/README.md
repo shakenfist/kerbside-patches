@@ -2,8 +2,9 @@
 
 `series/v1` went to dri-devel on 2026-11-30 and had no replies by
 2026-12-20 (local date, AEDT). The drafts here are the next step, and
-both are Michael's to send by hand. Each one is a `Subject:` header and a body, with no
-recipients: the recipients are in the commands under "Sending" below.
+both are Michael's to send by hand. Each one is a `Subject:` header
+and a body, with no recipients: the recipients are in the commands
+under "Sending" below.
 With no `--to` on the command line and no `sendemail.to` configured,
 `git send-email` prompts for recipients and aborts if none are given, so
 neither file goes out unattended. Bracketed markers in a body, like the
@@ -12,7 +13,7 @@ safeguard: they are visible text that has to be removed by hand.
 
 | Draft | Goes to | What it does |
 |-------|---------|--------------|
-| `stable-backport-request.eml` | `stable@vger.kernel.org`, with the authors and maintainers of the two commits on Cc | Asks stable to take mainline's virtio-gpu fix pair, `730f8554f35c` then `a9cc9905ddb7`, as option 2 of `Documentation/process/stable-kernel-rules.rst` describes |
+| `stable-backport-request.eml` | `stable@vger.kernel.org`, with the authors and maintainers of the two commits on Cc | Asks stable to take mainline's virtio-gpu fix pair, `730f8554f35c` then `a9cc9905ddb7`, by the "request a backport by mail" route of `Documentation/process/stable-kernel-rules.rst` |
 | `ping.eml` | a reply on the v1 thread | Pings the core patch, links the stable request, and offers a vmwgfx-only change instead |
 
 Send the stable request first. The ping links to it, so its lore URL
@@ -21,11 +22,13 @@ has to exist before the ping goes out, and the `[REPLACE: ...]` line in
 
 ## After sending
 
-Record each mail's lore URL and send date in the opening paragraph of
-`../README.md`, and edit the `[REPLACE: ...]` line in `ping.eml` in
+Record each mail's lore URL and send date in the "Sending it" section
+of `../README.md`, and edit the `[REPLACE: ...]` line in `ping.eml` in
 place to the request's real URL, so the committed copy matches what
-went out. `git send-email` rewrites the `Message-ID:`, so the lore URL
-is the only reliable record.
+went out. Resolve the `[Sender: ...]` marker in the request the same
+way; doing so spends that file's safeguard, as it did for `series/v1`.
+`git send-email` rewrites the `Message-ID:`, so the lore URL is the
+only reliable record.
 
 ## Why the stable request comes first
 
@@ -61,6 +64,18 @@ Each of these was checked on 2026-12-20 and can drift:
 - **No placeholders left.** Run
   `grep -n '\[REPLACE\|\[Sender' upstream/linux/followups/*.eml`
   and resolve every hit.
+- **The recipients.** Re-take the virtio-gpu maintainers from
+  `MAINTAINERS` in a current clone, and the author and committer of
+  each commit from
+  `git log -1 --format='%an <%ae> / %cn <%ce>' <id>` for `730f8554f35c`
+  and `a9cc9905ddb7`. Reconcile them with the `--cc=` lines below; the
+  list goes stale, as `../README.md` warns.
+- **The thread is still quiet.** Re-open the lore URL in
+  `../config.yaml`'s `submitted` block. A reply makes the ping wrong
+  and the request's "no review yet" sentence wrong.
+- **The quoted tags.** The four tag names in the request must be the
+  tags the apply check was actually run against; update them if you
+  re-run it.
 - **Nobody beat us to it.** Make sure each tag still has the sticky
   condition above, and search lore's stable list for the two commit
   ids. A backport already queued makes the request redundant.
@@ -87,8 +102,9 @@ That has not been run.
 Send the request as a new thread. The virtio-gpu maintainers are on it
 this time. The README one level up explains why they were left off v1:
 that patch asked nothing of them, and this request does. The Cc list is
-the two commits' author, reviewer and committer, then the other
-virtio-gpu maintainers from `MAINTAINERS`.
+the two commits' people (Christian Hergert wrote the pair, Lyude Paul
+applied it), then the other virtio-gpu maintainers from `MAINTAINERS`.
+Run these from the repository root.
 
 ```
 git send-email \
@@ -114,10 +130,13 @@ posting on lore, and lore's "reply" link at the foot of the message
 prints a `git send-email` command that already carries them:
 
 ```
-git send-email --in-reply-to='<message_id from config.yaml>' \
+git send-email --in-reply-to='<20261130083406.3214314-1-mikal@stillhq.com>' \
     --to=... --cc=... \
     upstream/linux/followups/ping.eml
 ```
+
+The angle brackets are part of the `--in-reply-to` value;
+`config.yaml` stores the id without them.
 
 Dry-run both commands with `--dry-run` before sending. The request's
 `RCPT TO` list should be the eight recipients above, and the ping
