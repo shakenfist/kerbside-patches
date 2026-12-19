@@ -31,7 +31,7 @@ This section is the mechanics, kept because a v2 would use them again;
 re-check, and [../README.md](../README.md)'s "Per-project status" is the
 policy. Sending is Michael's, by hand.
 
-There was no reply by 2026-12-20. [`followups/`](followups/) holds the
+There was no reply by 2026-12-20 (local date, AEDT). [`followups/`](followups/) holds the
 next two mails, also Michael's to send: a request that stable take
 mainline's virtio-gpu fix pair, and a ping on this thread that links it.
 

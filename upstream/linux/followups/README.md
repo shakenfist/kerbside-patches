@@ -1,15 +1,13 @@
 # linux: follow-ups to the v1 posting
 
 `series/v1` went to dri-devel on 2026-11-30 and had no replies by
-2026-12-20 (local date, AEDT). The drafts here are the next step, and both are Michael's to
-send by hand. Each one is a `Subject:` header and a body, with no
+2026-12-20 (local date, AEDT). The drafts here are the next step, and
+both are Michael's to send by hand. Each one is a `Subject:` header and a body, with no
 recipients: the recipients are in the commands under "Sending" below.
 With no `--to` on the command line and no `sendemail.to` configured,
 `git send-email` prompts for recipients and aborts if none are given, so
-neither file goes out unattended. A bracketed placeholder in a `To:` or
-`Cc:` header would not do that job, because `git send-email` reads it as
-a recipient list rather than refusing it. Bracketed markers in a body,
-like the `[Sender: ...]` and `[REPLACE: ...]` lines here, are the other
+neither file goes out unattended. Bracketed markers in a body, like the
+`[Sender: ...]` and `[REPLACE: ...]` lines here, are the second
 safeguard: they are visible text that has to be removed by hand.
 
 | Draft | Goes to | What it does |
@@ -20,6 +18,14 @@ safeguard: they are visible text that has to be removed by hand.
 Send the stable request first. The ping links to it, so its lore URL
 has to exist before the ping goes out, and the `[REPLACE: ...]` line in
 `ping.eml` must then be replaced with it.
+
+## After sending
+
+Record each mail's lore URL and send date in the opening paragraph of
+`../README.md`, and edit the `[REPLACE: ...]` line in `ping.eml` in
+place to the request's real URL, so the committed copy matches what
+went out. `git send-email` rewrites the `Message-ID:`, so the lore URL
+is the only reliable record.
 
 ## Why the stable request comes first
 
@@ -40,8 +46,10 @@ Each of these was checked on 2026-12-20 and can drift:
 
 - **The branches asked for.** kernel.org's `releases.json` listed 7.3.y,
   6.18.y, 6.12.y and 6.6.y as maintained. 7.2.y had reached end of
-  life, and 6.1.y and older predate the flag. Drop a branch from the
-  request if it has gone end of life since.
+  life, and 6.1.y and older predate the flag. Drop a branch that has
+  gone end of life since, and add any maintained branch that still
+  carries the sticky condition: 7.2.y is omitted only because
+  `releases.json` showed it end of life on 2026-12-20.
 - **The pair applies.** Run `git format-patch 730f8554f35c~1..a9cc9905ddb7`
   in a mainline clone, then `git apply` the two patches in order on
   each branch's latest tag. A check that applies both at once fails
@@ -50,7 +58,8 @@ Each of these was checked on 2026-12-20 and can drift:
 - **The quoted ids and subjects.** Run
   `git log -1 --format='%h ("%s")'` for `730f8554f35c` and `a9cc9905ddb7`
   in a mainline clone and compare with the two subjects in the request.
-- **No placeholders left.** `grep -n '\[REPLACE\|\[Sender' ` both drafts
+- **No placeholders left.** Run
+  `grep -n '\[REPLACE\|\[Sender' upstream/linux/followups/*.eml`
   and resolve every hit.
 - **Nobody beat us to it.** Make sure each tag still has the sticky
   condition above, and search lore's stable list for the two commit
@@ -110,9 +119,9 @@ git send-email --in-reply-to='<message_id from config.yaml>' \
     upstream/linux/followups/ping.eml
 ```
 
-Both commands were dry-run with `--dry-run` on 2026-12-20. The request's
-`RCPT TO` list was exactly the seven recipients above, before `virtualization@lists.linux.dev` was added; re-run it, expecting eight, and the ping
-carried `In-Reply-To:` and `References:` set to the message id.
+Dry-run both commands with `--dry-run` before sending. The request's
+`RCPT TO` list should be the eight recipients above, and the ping
+should carry `In-Reply-To:` and `References:` set to the v1 message id.
 
 Offering a vmwgfx-only change in the ping commits us to writing one if
 a maintainer accepts. That change would be build-tested only, the same
