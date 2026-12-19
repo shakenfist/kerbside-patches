@@ -7,7 +7,7 @@ Gentle ping on this one.
 One update since I posted it: I've asked stable to take the two
 virtio-gpu commits from v7.4 (730f8554f35c and a9cc9905ddb7):
 
-  <stable request link>
+  [REPLACE: lore URL of the stable request]
 
 So on stable kernels this patch is no longer the only fix for
 virtio-gpu. What it still covers is vmwgfx, which sets the flag the

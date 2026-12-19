@@ -1,13 +1,16 @@
 # linux: follow-ups to the v1 posting
 
 `series/v1` went to dri-devel on 2026-11-30 and had no replies by
-2026-12-20. The drafts here are the next step, and both are Michael's to
+2026-12-20 (local date, AEDT). The drafts here are the next step, and both are Michael's to
 send by hand. Each one is a `Subject:` header and a body, with no
 recipients: the recipients are in the commands under "Sending" below.
-`git send-email` with no `--to` mails nobody, so neither file can be
-sent by accident. A bracketed line in a draft does not do that job,
-because `git send-email` reads it as a recipient list rather than
-refusing it.
+With no `--to` on the command line and no `sendemail.to` configured,
+`git send-email` prompts for recipients and aborts if none are given, so
+neither file goes out unattended. A bracketed placeholder in a `To:` or
+`Cc:` header would not do that job, because `git send-email` reads it as
+a recipient list rather than refusing it. Bracketed markers in a body,
+like the `[Sender: ...]` and `[REPLACE: ...]` lines here, are the other
+safeguard: they are visible text that has to be removed by hand.
 
 | Draft | Goes to | What it does |
 |-------|---------|--------------|
@@ -15,7 +18,8 @@ refusing it.
 | `ping.eml` | a reply on the v1 thread | Pings the core patch, links the stable request, and offers a vmwgfx-only change instead |
 
 Send the stable request first. The ping links to it, so its lore URL
-has to exist before the ping goes out.
+has to exist before the ping goes out, and the `[REPLACE: ...]` line in
+`ping.eml` must then be replaced with it.
 
 ## Why the stable request comes first
 
@@ -43,6 +47,11 @@ Each of these was checked on 2026-12-20 and can drift:
   each branch's latest tag. A check that applies both at once fails
   spuriously, because the second patch's context is the first patch's
   result.
+- **The quoted ids and subjects.** Run
+  `git log -1 --format='%h ("%s")'` for `730f8554f35c` and `a9cc9905ddb7`
+  in a mainline clone and compare with the two subjects in the request.
+- **No placeholders left.** `grep -n '\[REPLACE\|\[Sender' ` both drafts
+  and resolve every hit.
 - **Nobody beat us to it.** Make sure each tag still has the sticky
   condition above, and search lore's stable list for the two commit
   ids. A backport already queued makes the request redundant.
@@ -81,6 +90,7 @@ git send-email \
     --cc='Gerd Hoffmann <kraxel@redhat.com>' \
     --cc='David Airlie <airlied@redhat.com>' \
     --cc=dri-devel@lists.freedesktop.org \
+    --cc=virtualization@lists.linux.dev \
     upstream/linux/followups/stable-backport-request.eml
 ```
 
@@ -101,7 +111,7 @@ git send-email --in-reply-to='<message_id from config.yaml>' \
 ```
 
 Both commands were dry-run with `--dry-run` on 2026-12-20. The request's
-`RCPT TO` list was exactly the seven recipients above, and the ping
+`RCPT TO` list was exactly the seven recipients above, before `virtualization@lists.linux.dev` was added; re-run it, expecting eight, and the ping
 carried `In-Reply-To:` and `References:` set to the message id.
 
 Offering a vmwgfx-only change in the ping commits us to writing one if
