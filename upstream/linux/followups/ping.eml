@@ -1,0 +1,21 @@
+Subject: Re: [PATCH] drm/atomic-state-helper: Clear ignore_damage_clips on state duplication
+
+Hi,
+
+Gentle ping on this one.
+
+One update since I posted it: I've asked stable to take the two
+virtio-gpu commits from v7.4 (730f8554f35c and a9cc9905ddb7):
+
+  [REPLACE: lore URL of the stable request]
+
+If stable takes those, this patch stops being the only fix for
+virtio-gpu there. What it covers either way is vmwgfx, which sets the
+flag the same way and has no fix anywhere, plus documenting the flag's
+lifetime so the next driver to use it does not hit the same trap.
+
+If you would rather have a vmwgfx-only change, like the one
+a9cc9905ddb7 made to virtio-gpu, I can send that instead.
+
+Thanks,
+Michael

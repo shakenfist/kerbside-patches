@@ -43,6 +43,8 @@ upstream/
                         may also hold submission notes as markdown
     rig/                guest sources, run scripts, analysis tools
     results/            summary tables (curated, small; not raw captures)
+    followups/          (optional) drafted mails that follow a posting,
+                        such as a ping or a stable backport request
 ```
 
 `series/` keeps every mailed version (v1, v2, ...), not just the
@@ -144,7 +146,9 @@ now. Mainline has carried a narrower, virtio-gpu-only fix for the same
 underlying bug since v7.4 (`a9cc9905ddb7`, with no stable tag, so no
 stable branch has it and `vmwgfx` is unfixed everywhere); a single
 patch needs no cover letter, so that argument is made in the commit
-message and the `Notes:` block instead.
+message and the `Notes:` block instead. With no reply by 2026-12-20 (local date, AEDT),
+[`linux/followups/`](linux/followups/) stages a stable request for that
+virtio-gpu pair and a ping on the v1 thread.
 
 ### openvswitch -- to be submitted by Michael
 

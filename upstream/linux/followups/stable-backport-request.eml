@@ -1,0 +1,49 @@
+Subject: drm/virtio: please backport the v7.4 ignore_damage_clips fixes
+
+Hi,
+
+Please consider these two commits from v7.4-rc1 for the stable trees:
+
+  730f8554f35c ("drm/virtio: preserve damage clips for rendered resources")
+  a9cc9905ddb7 ("drm/virtio: Recalculate ignore_damage_clips on every update")
+
+in that order. The second rewrites the condition the first adds, so it
+needs the first to apply.
+
+The bug: virtio_gpu_plane_atomic_check() sets ignore_damage_clips when
+the plane's framebuffer changes, and nothing ever clears it again,
+because __drm_atomic_helper_plane_duplicate_state() copies the flag
+into every later state. So once a plane has changed framebuffer once,
+every later update on it is flushed as the whole plane, even
+DRM_IOCTL_MODE_DIRTYFB on an unchanged dumb buffer with exact damage.
+With a 1280x800 plane and a client dirtying a 480x360 region per frame,
+the host gets a 1280x800 RESOURCE_FLUSH every frame instead of a
+480x360 one. When the guest's display is relayed over a network, as
+with SPICE or VNC, every frame becomes a full-screen update to encode
+and send.
+
+a9cc9905ddb7 fixes that by recomputing the flag on every check.
+730f8554f35c limits it to dumb buffers, because host-rendered resources
+are already coherent on the host and need no full upload.
+
+The flag arrived with 35ed38d58257 in v6.8 and was backported to 6.6.y
+in v6.6.15, so I'm asking for 6.6.y, 6.12.y, 6.18.y and 7.3.y (7.2.y is end of
+life, and 6.1.y and older predate the flag). Both
+commits apply cleanly, in order and without fuzz, to v6.6.166,
+v6.12.123, v6.18.69 and v7.3.10. I have checked that they apply, not
+built or booted them on each branch.
+
+vmwgfx has the same pattern and is not fixed anywhere. I posted a
+one-line DRM core change (plus a kernel-doc
+note) that covers both drivers:
+
+  https://lore.kernel.org/dri-devel/20261130083406.3214314-1-mikal@stillhq.com/
+
+It has had no review yet. This request does not depend on it.
+
+[Sender: keep, reword or delete -- this is your statement to make]
+I drafted this request with help from an AI assistant (Claude), and
+checked its facts myself.
+
+Thanks,
+Michael

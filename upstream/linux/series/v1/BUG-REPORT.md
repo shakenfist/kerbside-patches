@@ -337,7 +337,10 @@ Sent to dri-devel on 2026-11-30, as a single patch with no cover letter:
   `--suppress-cc=bodycc` keeps the `Cc: stable` trailer from being read as a
   recipient, which is right, because that tag asks for a backport once the
   patch is in mainline.
-- **No replies** as of 2026-12-01.
+- **No replies** as of 2026-12-20 (local date, AEDT). Follow-ups are staged in
+  `../../followups/`: a stable backport request (the option 2 half of "The
+  three ways to send this", drafted while the option 1 patch stands) and a
+  ping on the thread.
 
 `config.yaml` records `disposition: submit` and a `submitted` block with the
 same date and archive link; it is the machine-readable copy of the above. The
