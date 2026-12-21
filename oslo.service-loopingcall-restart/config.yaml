@@ -5,5 +5,5 @@ shallow_clone: true
 directory: oslo.service
 release: master-oslo.service-loopingcall-restart
 depends_on: ''
-source_sha: 85f95acce2fe15572700aba76517bc377a2b153e
-previous_source_sha: fc5412d8c87220d251590448f5ff6481d93a432b
+source_sha: 3c152ed34bef732a695539f192b59a30a56af9f3
+previous_source_sha: 85f95acce2fe15572700aba76517bc377a2b153e
