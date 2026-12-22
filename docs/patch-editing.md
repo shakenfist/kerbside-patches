@@ -331,7 +331,21 @@ These files are Markdown outside `docs/plans/`, so the
 function name, or by a link pinned to a commit, not by file and line number.
 `tools/open-patch-series.sh` opens the comment next to its patch, and the
 patch tools ignore it, because they only read `.patch` and `.patch-message`
-files.
+files. `tools/review-changed-patches.sh` opens it too, for the narrower job
+of re-reading what moved since the last repush.
+
+## Re-reading before a repush
+
+A repush uploads each patch as it stands now. Between repushes the daily
+rebase refreshes patches that stopped applying, and a session may have
+edited one while addressing review, so the patch going to Gerrit is not
+always the patch that was last read.
+`tools/review-changed-patches.sh --machine-only` lists the patches of the
+active series that a machine-assisted commit touched and opens each one, so
+they can be re-read before `repush-openstack.sh` runs. Without
+`--machine-only` the window catches every patch
+`repush-openstack.sh --update-patches` rewrote last time as well, which on a
+busy fortnight is most of them.
 
 ## Linter issues
 
