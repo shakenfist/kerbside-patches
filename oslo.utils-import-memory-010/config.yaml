@@ -5,5 +5,5 @@ shallow_clone: true
 directory: oslo.utils
 release: master-oslo.utils-import-memory-010
 depends_on: ''
-source_sha: 00e6ae172f35127a38fbc4bec427e51b369fda68
-previous_source_sha: 9e483ea2996cc1fa11dd0a60cc563f0293fc0133
+source_sha: 2c0aee65e966303b6f9f350687bf70a0d2f8f77b
+previous_source_sha: 00e6ae172f35127a38fbc4bec427e51b369fda68
