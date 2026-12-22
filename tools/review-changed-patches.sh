@@ -158,10 +158,9 @@ for s in "${series[@]}"; do
         continue
     fi
 
-    # The patches the series will actually push: ORDER without its comments,
-    # its commented-out held patches and its blank lines.
-    mapfile -t patches < <(grep -v -E '^#' "${s}/ORDER" |
-        grep -v '^[[:space:]]*$' | sed 's|.*_patches|_patches|')
+    # The patches the series will actually push, so held ones are left out:
+    # a repush does not upload them, so a repush does not need them re-read.
+    mapfile -t patches < <(tools/series.py patches "${s}")
 
     printed_series=false
     for patch in "${patches[@]}"; do

@@ -29,6 +29,7 @@ shell scripts, which prints one series per line:
 
 Usage:
     tools/series.py list [--project P] [--status S] [--ordered]
+    tools/series.py patches SERIES [--held]
     tools/series.py after SERIES
     tools/series.py project SERIES
 
@@ -38,10 +39,17 @@ printed. --ordered prints in push order instead: every series comes after the
 series its `after` names, and ties are broken by project, then name. Filters
 apply after ordering, so a series still follows one that was filtered out.
 
-`after` prints the series named in SERIES' `after`, in the order written, and
-`project` prints SERIES' project.
+`patches` prints the patches SERIES' ORDER lists, one repository-relative
+path per line, in the order they apply. `after` prints the series named in
+SERIES' `after`, in the order written, and `project` prints SERIES' project.
 
-`order_patches` is here too, for the tools that ask what a series carries.
+Reading an ORDER file lives here, as `patches` and `carrying`, because the
+answer turns on a question every caller got to decide for itself before:
+whether a patch held back -- its ORDER line commented out -- counts. It is
+not applied and not pushed, but it is not finished with either, so a caller
+asking whether a series still carries work must pass held=True. Nothing
+should parse an ORDER file itself; `_build` applies them from shell and is
+the exception, because the build path cannot import this.
 
 --root names the repository to read series.yaml from; it defaults to the one
 holding this script. tools/check-series-index.py checks that the index agrees
@@ -57,6 +65,7 @@ import argparse
 import dataclasses
 import heapq
 import os
+import re
 import sys
 
 import yaml
@@ -66,6 +75,15 @@ INDEX = 'series.yaml'
 
 STATUSES = ('push', 'hold', 'carry')
 KEYS = ('status', 'after', 'note', 'description', 'upstream', 'pin')
+
+# An ORDER line names a patch relative to the series directory, so
+# `../_patches/patchNNN-name.patch`. Matching from `_patches/` drops the
+# `../` and yields the path from the repository root, which is what callers
+# want and what _patches/ globs and review scope patterns are written in.
+# Anchored at the end so prose that mentions a patch mid-sentence is not read
+# as an entry. A comment ending in a patch path still is: that is exactly
+# what a held line looks like, and no amount of matching tells the two apart.
+ORDER_PATCH = re.compile(r'(_patches/[^\s]+\.patch)\s*$')
 
 
 class SeriesError(Exception):
@@ -94,6 +112,20 @@ class Series:
     pin: bool = False
 
 
+@dataclasses.dataclass(frozen=True)
+class Patch:
+    """A patch an ORDER file lists.
+
+    `path` is relative to the repository, whatever the ORDER line wrote.
+    `held` means the line is commented out, so the build does not apply the
+    patch and a repush does not upload it.
+    """
+
+    path: str
+    held: bool
+    series: str
+
+
 ##############################################################################
 # Reading                                                                    #
 ##############################################################################
@@ -119,15 +151,53 @@ def path(root=None):
     return os.path.join(root or TOPDIR, INDEX)
 
 
-def order_patches(root, name):
-    """Return the patches the series *name* lists in its ORDER, as written there.
+def patches(root, name, held=False):
+    """Return the Patches the series directory *name* lists in its ORDER, in apply order.
 
-    Comments and blank lines are skipped, exactly as
-    _build/apply-patches-and-test.sh skips them. An empty result means every
-    patch of the series merged upstream, unless the series is a `pin`.
+    A held patch is left out unless *held* is true. Ask with held=True when
+    the question is what work a series still carries: holding a patch back
+    stops it applying and stops it being pushed, but the patch has not
+    merged, so a series holding its last patch is not a finished series.
+    Ask with held=False when the question is what the build applies or what
+    a repush uploads, which is how _build/apply-patches-and-test.sh reads
+    the same file.
+
+    *name* is read from disk and need not be in series.yaml, so
+    check-series-index.py can ask about a directory the index has forgotten.
+    An empty result with held=True means every patch merged upstream, unless
+    the series is a `pin`.
     """
+    found = []
     with open(os.path.join(root or TOPDIR, name, 'ORDER')) as f:
-        return [line.strip() for line in f if line.strip() and not line.lstrip().startswith('#')]
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            commented = line.startswith('#')
+            if commented and not held:
+                continue
+            match = ORDER_PATCH.search(line.lstrip('#').strip())
+            if match:
+                found.append(Patch(path=match.group(1), held=commented, series=name))
+    return found
+
+
+def carrying(root, patch, held=False):
+    """Return the names of the series whose ORDER lists *patch*, sorted.
+
+    Only the filename of *patch* is compared, so a path from anywhere does.
+    Only series in series.yaml are searched: a directory the index does not
+    list is not a series, and counting it would answer a question about this
+    repository with something that is not part of it.
+    """
+    wanted = os.path.basename(patch)
+    found = []
+    for name in load(root):
+        if not os.path.isfile(os.path.join(root or TOPDIR, name, 'ORDER')):
+            continue
+        if any(os.path.basename(p.path) == wanted for p in patches(root, name, held=held)):
+            found.append(name)
+    return sorted(found)
 
 
 def read(root=None):
@@ -345,6 +415,11 @@ def main(argv=None):
                                   'repeat it or separate statuses with commas')
     list_parser.add_argument('--ordered', action='store_true', help='print in push order')
 
+    patches_parser = commands.add_parser('patches', help="print the patches this series' ORDER lists")
+    patches_parser.add_argument('series')
+    patches_parser.add_argument('--held', action='store_true',
+                                help='include patches whose ORDER line is commented out')
+
     after_parser = commands.add_parser('after', help='print the series this one is pushed after')
     after_parser.add_argument('series')
 
@@ -353,6 +428,20 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     statuses = _statuses(list_parser, args.status) if args.command == 'list' else None
+
+    # `patches` reads one ORDER file and never the index, so it still answers
+    # for a series directory that series.yaml has lost track of, which is the
+    # state check-series-index.py exists to report.
+    if args.command == 'patches':
+        name = args.series.rstrip('/')
+        try:
+            found = patches(args.root, name, held=args.held)
+        except OSError as e:
+            print(f'{name} has no ORDER: is it a series? ({e.strerror})', file=sys.stderr)
+            return 1
+        for patch in found:
+            print(patch.path)
+        return 0
 
     try:
         index = load(args.root)

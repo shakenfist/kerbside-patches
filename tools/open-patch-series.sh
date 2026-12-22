@@ -39,12 +39,9 @@ fi
 echo "${series}"
 
 if [ "${all}" == "true" ]; then
-    # Commented-out lines too, but only those naming a patch, so that prose
-    # comments in ORDER are skipped.
-    patches=$(sed -n -E 's/^#?[[:space:]]*.*_patches/_patches/p' \
-        "${series}/ORDER" | grep -E '\.patch$')
+    patches=$(tools/series.py patches "${series}" --held)
 else
-    patches=$(grep -v -E "^#" "${series}/ORDER" | sed 's/.*_patches/_patches/')
+    patches=$(tools/series.py patches "${series}")
 fi
 
 for patch in ${patches}

@@ -25,7 +25,6 @@ Exits 2 on a usage or series.yaml error.
 
 import argparse
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,11 +33,6 @@ import series  # noqa: E402
 
 
 SCOPE_PATH = os.path.join('.vscode', 'review-scope.toml')
-
-# A patch named by an ORDER line, commented out or not. ORDER lines are
-# written relative to the series directory ('../_patches/foo.patch'), so the
-# repo-relative path is whatever follows the last '_patches'.
-ORDER_PATCH_RE = re.compile(r'(_patches/[^\s]+\.patch)\s*$')
 
 # Everything excluded for a reason of its own, ahead of the _patches rules.
 # Keep the comments: a bare path says what is excluded but not why, and why
@@ -77,22 +71,16 @@ def live_patches(root):
     """
     paths = set()
     for entry in series.select(series.load(root)):
-        order = os.path.join(root, entry.name, 'ORDER')
-        if not os.path.exists(order):
+        if not os.path.exists(os.path.join(root, entry.name, 'ORDER')):
             continue
-        with open(order) as f:
-            for line in f:
-                match = ORDER_PATCH_RE.search(line.strip().lstrip('#').strip())
-                if not match:
-                    continue
-                patch = match.group(1)
-                paths.add(patch)
-                # The commit message that goes to Gerrit, and the review
-                # commentary written for its reviewers: both are prose about
-                # this patch, so they are reviewed with it.
-                for beside in (patch + '-message', patch[:-len('.patch')] + '.md'):
-                    if os.path.exists(os.path.join(root, beside)):
-                        paths.add(beside)
+        for patch in series.patches(root, entry.name, held=True):
+            paths.add(patch.path)
+            # The commit message that goes to Gerrit, and the review
+            # commentary written for its reviewers: both are prose about
+            # this patch, so they are reviewed with it.
+            for beside in (patch.path + '-message', patch.path[:-len('.patch')] + '.md'):
+                if os.path.exists(os.path.join(root, beside)):
+                    paths.add(beside)
     return sorted(paths)
 
 

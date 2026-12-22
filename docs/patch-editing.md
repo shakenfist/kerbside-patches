@@ -177,8 +177,11 @@ CI free of an apt dependency.
 
 The same patch is often listed in several `ORDER` files, for example
 `kolla-ansible`, `kolla-ansible-2024.1` and `kolla-ansible-2025.1`.
-`_build/find-patch-usage.py <patch>` lists them. When a patch fails in
-one release, there are two ways to fix it:
+`_build/find-patch-usage.py <patch>` lists them: `used_by` are the series
+that apply it and `held_by` those whose `ORDER` line is commented out, which
+still intend to push it. Only series `series.yaml` names are counted, and a
+patch named in an `ORDER` comment that is prose rather than a held line is
+not a use. When a patch fails in one release, there are two ways to fix it:
 
 * **Modify in place** when the patch is used by only one project, or
   every project using it tracks the same upstream branch (the same

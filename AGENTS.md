@@ -87,10 +87,19 @@ workflow heals it on the next push to `develop`.
 A new series directory also needs an entry in `series.yaml`, the list
 of series (status, and `after` for any series it must be pushed
 after); the `check-series-index` hook fails without one. Scripts find
-series with `tools/series.py list`, never `find`. A series whose
-`ORDER` empties, because every patch of it merged upstream, is retired
-with `tools/reap-empty-series.py --apply` -- never by deleting the
-directory and hand-editing the index. See
+series with `tools/series.py list`, never `find`, and read `ORDER`
+files with `series.patches` or `series.carrying` (`tools/series.py
+patches` from shell), never by grepping the file. Those take a `held`
+argument because a patch whose `ORDER` line is commented out is not
+applied and not pushed, but has not merged either: ask with
+`held=True` whenever the question is whether a series still carries
+work, and getting that backwards once meant the daily rebase would
+have deleted a series holding its last patch. Only `_build` parses
+`ORDER` itself, because the build path cannot import `series.py`.
+
+A series whose `ORDER` empties, because every patch of it merged
+upstream, is retired with `tools/reap-empty-series.py --apply` --
+never by deleting the directory and hand-editing the index. See
 [docs/patch-editing.md](docs/patch-editing.md#independent-patch-series).
 
 A patch in `_patches/` can be listed by several `ORDER` files (one
