@@ -26,6 +26,9 @@ and tracks the health of the pipelines involved.
   gates, and the concurrency key every VM job takes.
 - [CI data collection and reporting](ci-data.md) — the container layer
   data time series and the upstream OpenDev CI reliability reports.
+- [Code review tracking](code-review.md) — which files are under
+  review, why the scope is generated from `series.yaml` rather than
+  written by hand, and how a review session runs.
 - [Security scanning](security-scanning.md) — the gitleaks credential
   scan, CodeQL, the GitHub-side secret scanning settings, and how to
   accept a finding.

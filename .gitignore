@@ -21,3 +21,9 @@ upstream/*/rig/guest/initrd*.gz
 upstream/*/rig/bench/bench
 upstream/*/rig/sysroot/sysroot/
 upstream/*/rig/*.ko
+
+# weAudit's log of which files each review session opened. Nothing reads it,
+# it is not attestation, and it churns every session. The review marks and
+# their sidecars beside it are tracked, since they are the record of what has
+# been reviewed; .vscode/ is not ignored, so only the day log needs naming.
+.vscode/.weauditdaylog
