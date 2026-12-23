@@ -5,8 +5,8 @@ shallow_clone: true
 directory: kolla
 release: containerised-deployer
 depends_on: ''
-source_sha: 592684d44e1bbbbb6a08c9a24e8a98dfa57a09d4
-previous_source_sha: 5d9d6fb492165ce9510dc9d08ca19bbe5d7d7dc7
+source_sha: 976bcbcca702f25b061ebfbc14f08fb688100334
+previous_source_sha: 592684d44e1bbbbb6a08c9a24e8a98dfa57a09d4
 skip_rebase: false
 skip_claude: true
 wip: false

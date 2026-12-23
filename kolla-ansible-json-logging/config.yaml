@@ -5,7 +5,7 @@ shallow_clone: false
 directory: kolla-ansible
 release: master-json-logging
 depends_on: ''
-source_sha: 7cab2b13814c67e785ac38033a657556bbf43074
-previous_source_sha: 197ac8e06745bbc83145b204dc2f244ee97fda2b
+source_sha: b50e04e9b012f56bf80a7e6c2397ab6c5b3d5e8d
+previous_source_sha: 7cab2b13814c67e785ac38033a657556bbf43074
 skip_rebase: false
 skip_claude: true
