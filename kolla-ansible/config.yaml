@@ -5,5 +5,5 @@ shallow_clone: false
 directory: kolla-ansible
 release: master
 depends_on: ''
-source_sha: b50e04e9b012f56bf80a7e6c2397ab6c5b3d5e8d
-previous_source_sha: 7cab2b13814c67e785ac38033a657556bbf43074
+source_sha: cbaea7c34982c49cb0e6aba35e0e6e4472e79652
+previous_source_sha: b50e04e9b012f56bf80a7e6c2397ab6c5b3d5e8d
