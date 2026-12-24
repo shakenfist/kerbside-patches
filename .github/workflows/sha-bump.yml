@@ -27,7 +27,7 @@ on:
 jobs:
   sha-bump:
     runs-on: [self-hosted, claude-code]
-    timeout-minutes: 120
+    timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
       # A bump superseded mid-run is cheap to repeat; one cancelled between the
@@ -140,12 +140,11 @@ jobs:
           broken fails here rather than passing unnoticed.${changelog}"
 
           echo "Create a PR..."
-          gh pr create \
+          pr_url=$(gh pr create \
               --assignee mikalstill \
               --reviewer mikalstill \
               --title "Bump upstream SHAs for ${DATESTAMP}." \
               --body "${pr_body}" \
-              --head $(git branch --show-current)
-          echo
-          echo "Pull request created."
-          echo "sha-bump: opened $(gh pr view --json url --jq .url)" >> $GITHUB_STEP_SUMMARY
+              --head $(git branch --show-current))
+          echo "Pull request created: ${pr_url}"
+          echo "sha-bump: opened ${pr_url}" >> $GITHUB_STEP_SUMMARY

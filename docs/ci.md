@@ -46,8 +46,9 @@ file described below, not in the workflow.
 A pull request that moves the `source_sha` of kolla, kolla-ansible or
 ansible-collection-kolla (which a daily rebase or a `sha-bump.yml` run
 usually does) gets one more lane, the **bump** tier: `Check paths`
-runs `tools/ci-detect-sha-bump.py` against the pull request's base, and when it reports a bump, `ci-select-lanes.py` swaps
-the smoke tier's Kerbside-only build for the full Debian trixie build
+runs `tools/ci-detect-sha-bump.py` against the pull request's base,
+and when it reports a bump, `ci-select-lanes.py` swaps the smoke
+tier's Kerbside-only build for the full Debian trixie build
 and adds the Debian 13 all-in-one install, both of which the merge
 queue also runs. The patch tests are unchanged. This is the one
 exception to "smoke runs no test cloud", and it exists because an
@@ -520,6 +521,12 @@ periodic tier sets the cadence. A dispatch that finds no `config.yaml`
 moved exits green with no branch or PR (the verdict is in the run
 summary). Otherwise it pushes `sha-bump-<date>-<run id>` and opens a PR
 that runs the bump tier. The workflow tests no patch itself.
+
+The cadence is a periodic-tier entry for this workflow in the
+conductor's configuration (shakenfist/private-ci), which this repository
+cannot show. If SHAs stop moving, check that the entry exists and that
+recent runs appear under `gh run list --workflow sha-bump.yml`. To
+dispatch by hand: `gh workflow run 'Bump the pinned upstream SHAs'`.
 
 Transition: `daily-rebase-checks.yml` still bumps the same SHAs. Until a
 later change narrows it to testing only, a bump PR and a daily rebase PR
