@@ -8,7 +8,11 @@ name: Bump the pinned upstream SHAs
 # nothing to say, and an empty pull request would spend a full functional CI
 # run saying it.
 #
-# Unused. Every operation here -- the checkout, the branch push and the pull
+# Transition: daily-rebase-checks.yml still bumps the same SHAs until a later
+# change narrows it to testing only. Until then the two can each propose a bump
+# for one upstream movement; see docs/ci.md.
+#
+# The workflow's own GITHUB_TOKEN is unused. Every operation here -- the checkout, the branch push and the pull
 # request -- authenticates as DAILY_REBASE_TOKEN, which carries its own scope.
 # The checkout has to take the token explicitly because actions/checkout
 # persists whatever token it used into .git/config, and that is what the later
@@ -25,7 +29,9 @@ jobs:
     timeout-minutes: 120
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
-      cancel-in-progress: true
+      # A bump superseded mid-run is cheap to repeat; one cancelled between the
+      # push and the pull request leaves an orphan branch.
+      cancel-in-progress: false
 
     # NOTE(mikal): git repos are checked out to /srv/github/_work/{org}/{repo}
     # which is available as GITHUB_WORKSPACE. You can find other environment
@@ -50,14 +56,12 @@ jobs:
       # commit below without being part of it, and is read again when the pull
       # request body is built.
       #
-      # Only config.yaml is tested for movement. README.md carries a baked in
-      # date that differs from today's on every run, so including it here
-      # would make the test non-empty whatever upstream did, and the
-      # no-pull-request outcome could never happen.
+      # The movement test is scoped to */config.yaml because that is all
+      # bump-source-shas.sh writes. README.md is rewritten only after the test,
+      # by the commit step, so a run that moved nothing leaves the tree
+      # untouched.
       - name: Bump SHAs
         id: bump
-        env:
-          GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
@@ -75,21 +79,25 @@ jobs:
           # which happened has to read the log.
           if [ -z "$(git status --porcelain ./*/config.yaml)" ]; then
             echo "moved=false" >> $GITHUB_OUTPUT
-            echo "sha-bump: no upstream SHA moved, ending without a pull request."
+            msg="sha-bump: no upstream SHA moved, ending without a pull request."
           else
             echo "moved=true" >> $GITHUB_OUTPUT
-            echo "sha-bump: upstream SHAs moved, opening a pull request."
+            msg="sha-bump: upstream SHAs moved, opening a pull request."
           fi
+          echo "${msg}"
+          echo "${msg}" >> $GITHUB_STEP_SUMMARY
 
       # README.md states the date on which the patches last applied against
       # the SHAs recorded in config.yaml, so it is rewritten by the commit
-      # that writes those SHAs and by no other.
+      # that writes those SHAs and by no other. Nothing in this run applies a
+      # patch: the date is made true by the pull request's own functional CI,
+      # which runs the bump tier and gates the merge.
       - name: Commit the bump
         if: steps.bump.outputs.moved == 'true'
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
-          git checkout -b sha-bump-${DATESTAMP}
+          git checkout -b sha-bump-${DATESTAMP}-${GITHUB_RUN_ID}
 
           sed "s/%%date%%/${DATEPRETTY}/" README.md.tmpl > README.md
 
@@ -105,7 +113,10 @@ jobs:
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
-          git push -f origin sha-bump-${DATESTAMP}
+          git push origin sha-bump-${DATESTAMP}-${GITHUB_RUN_ID}
+
+          # GitHub occasionally does not see the new ref at once, and
+          # gh pr create then fails.
           sleep 10
 
           # Build upstream changes summary
@@ -136,3 +147,4 @@ jobs:
               --head $(git branch --show-current)
           echo
           echo "Pull request created."
+          echo "sha-bump: opened $(gh pr view --json url --jq .url)" >> $GITHUB_STEP_SUMMARY
