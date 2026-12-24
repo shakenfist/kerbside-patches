@@ -416,9 +416,9 @@ schedule and is dispatched by the Shaken Fist conductor's
 periodic tier. It runs `_build/bump-source-shas.sh`, and only
 when a `config.yaml` moved does it regenerate `README.md`, push
 a `sha-bump-<date>-<run id>` branch and open a PR carrying the
-upstream changelog. That PR runs the bump tier. Until the daily
-rebase is narrowed to testing only, both can bump the same
-SHAs; see `docs/ci.md`.
+upstream changelog. That PR runs the bump tier when one of the
+three watched repositories moved. Until the daily rebase is
+narrowed to testing only, both can bump the same SHAs; see `docs/ci.md`.
 
 ### CI Reliability Reporting
 

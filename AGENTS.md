@@ -258,9 +258,9 @@ everything else. Add new Python CLI tools via that helper, not pip.
 ### Documentation
 
 - **Do not edit README.md directly.** Edit `README.md.tmpl`
-  instead. The daily rebase workflow regenerates `README.md`
-  from the template, replacing `%%date%%` with the current
-  date. Direct edits to `README.md` will be lost during
+  instead. The daily rebase and SHA bump workflows regenerate
+  `README.md` from the template, replacing `%%date%%` with the
+  current date. Direct edits to `README.md` will be lost during
   regeneration.
 - Keep both files in sync when making manual changes.
 

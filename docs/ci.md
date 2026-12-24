@@ -44,7 +44,8 @@ file described below, not in the workflow.
 | Local build | Not run | `Local build` builds every image the way a user would on their own machine, without the CI registry | The same |
 
 A pull request that moves the `source_sha` of kolla, kolla-ansible or
-ansible-collection-kolla (which every daily rebase and every `sha-bump.yml` run does) gets one more
+ansible-collection-kolla (which a daily rebase or a `sha-bump.yml` run
+usually does) gets one more
 lane, the **bump** tier: `Check paths` runs
 `tools/ci-detect-sha-bump.py` against the pull
 request's base, and when it reports a bump, `ci-select-lanes.py` swaps

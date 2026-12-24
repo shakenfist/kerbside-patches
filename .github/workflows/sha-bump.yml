@@ -12,8 +12,9 @@ name: Bump the pinned upstream SHAs
 # change narrows it to testing only. Until then the two can each propose a bump
 # for one upstream movement; see docs/ci.md.
 #
-# The workflow's own GITHUB_TOKEN is unused. Every operation here -- the checkout, the branch push and the pull
-# request -- authenticates as DAILY_REBASE_TOKEN, which carries its own scope.
+# The workflow's own GITHUB_TOKEN is unused. Every operation here -- the
+# checkout, the branch push and the pull request -- authenticates as
+# DAILY_REBASE_TOKEN, which carries its own scope.
 # The checkout has to take the token explicitly because actions/checkout
 # persists whatever token it used into .git/config, and that is what the later
 # "git push" authenticates with.
@@ -73,10 +74,10 @@ jobs:
           git diff
           echo
 
-          # A run that found nothing and a run that failed to push both end
-          # with no pull request, and a green conclusion does not tell them
-          # apart. These lines are the only thing that does, so whoever asks
-          # which happened has to read the log.
+          # A run that moved nothing is green and silent, and a green run
+          # with no pull request otherwise looks like one whose later steps
+          # were skipped for another reason. These lines, and the step
+          # summary, record the verdict explicitly.
           if [ -z "$(git status --porcelain ./*/config.yaml)" ]; then
             echo "moved=false" >> $GITHUB_OUTPUT
             msg="sha-bump: no upstream SHA moved, ending without a pull request."
