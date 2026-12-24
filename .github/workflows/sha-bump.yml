@@ -1,0 +1,138 @@
+name: Bump the pinned upstream SHAs
+
+# The Shaken Fist conductor's periodic tier dispatches this workflow, which is
+# why it carries no cron of its own: the cadence lives with the conductor so
+# that one scheduler decides when this repository's periodic lanes run. A
+# dispatch that finds every config.yaml already at upstream HEAD ends
+# successfully without a branch, a commit or a pull request -- there is
+# nothing to say, and an empty pull request would spend a full functional CI
+# run saying it.
+#
+# Unused. Every operation here -- the checkout, the branch push and the pull
+# request -- authenticates as DAILY_REBASE_TOKEN, which carries its own scope.
+# The checkout has to take the token explicitly because actions/checkout
+# persists whatever token it used into .git/config, and that is what the later
+# "git push" authenticates with.
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sha-bump:
+    runs-on: [self-hosted, claude-code]
+    timeout-minutes: 120
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+
+    # NOTE(mikal): git repos are checked out to /srv/github/_work/{org}/{repo}
+    # which is available as GITHUB_WORKSPACE. You can find other environment
+    # variables at https://docs.github.com/en/actions/learn-github-actions/environment-variables
+
+    steps:
+      - name: Set environment variables
+        run: |
+          {
+            echo "DATESTAMP=$(date '+%Y%m%d')"
+            echo "DATEPRETTY=$(date '+%-d %B %Y')"
+          } >> $GITHUB_ENV
+
+      - name: Checkout kerbside-patches
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: kerbside-patches
+          fetch-depth: 0
+          token: ${{ secrets.DAILY_REBASE_TOKEN }}
+
+      # The changelog is written outside the checkout so that it survives the
+      # commit below without being part of it, and is read again when the pull
+      # request body is built.
+      #
+      # Only config.yaml is tested for movement. README.md carries a baked in
+      # date that differs from today's on every run, so including it here
+      # would make the test non-empty whatever upstream did, and the
+      # no-pull-request outcome could never happen.
+      - name: Bump SHAs
+        id: bump
+        env:
+          GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
+        run: |
+          cd ${GITHUB_WORKSPACE}/kerbside-patches
+
+          _build/bump-source-shas.sh 1 \
+              --changelog ${GITHUB_WORKSPACE}/sha-changelog.txt
+
+          echo
+          echo "Changes..."
+          git diff
+          echo
+
+          # A run that found nothing and a run that failed to push both end
+          # with no pull request, and a green conclusion does not tell them
+          # apart. These lines are the only thing that does, so whoever asks
+          # which happened has to read the log.
+          if [ -z "$(git status --porcelain ./*/config.yaml)" ]; then
+            echo "moved=false" >> $GITHUB_OUTPUT
+            echo "sha-bump: no upstream SHA moved, ending without a pull request."
+          else
+            echo "moved=true" >> $GITHUB_OUTPUT
+            echo "sha-bump: upstream SHAs moved, opening a pull request."
+          fi
+
+      # README.md states the date on which the patches last applied against
+      # the SHAs recorded in config.yaml, so it is rewritten by the commit
+      # that writes those SHAs and by no other.
+      - name: Commit the bump
+        if: steps.bump.outputs.moved == 'true'
+        run: |
+          cd ${GITHUB_WORKSPACE}/kerbside-patches
+
+          git checkout -b sha-bump-${DATESTAMP}
+
+          sed "s/%%date%%/${DATEPRETTY}/" README.md.tmpl > README.md
+
+          git config --global user.name "shakenfist-bot"
+          git config --global user.email "bot@shakenfist.com"
+          git commit -m "Bump upstream SHAs for ${DATESTAMP}." \
+              -- ./*/config.yaml README.md
+
+      - name: Push branch and create PR
+        if: steps.bump.outputs.moved == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
+        run: |
+          cd ${GITHUB_WORKSPACE}/kerbside-patches
+
+          git push -f origin sha-bump-${DATESTAMP}
+          sleep 10
+
+          # Build upstream changes summary
+          changelog=""
+          if [ -s ${GITHUB_WORKSPACE}/sha-changelog.txt ]; then
+            changelog="
+
+          **Upstream changes:**
+          \`\`\`
+          $(cat ${GITHUB_WORKSPACE}/sha-changelog.txt)
+          \`\`\`"
+          fi
+
+          pr_body="A SHA bump, opened by the Shaken Fist conductor's periodic
+          tier. It moves the pinned upstream SHAs and the date in README.md,
+          and changes nothing else -- no patch is edited here.
+
+          The patches are tested on this pull request by its own functional CI,
+          with the patches applied to the new SHAs, so a patch that upstream has
+          broken fails here rather than passing unnoticed.${changelog}"
+
+          echo "Create a PR..."
+          gh pr create \
+              --assignee mikalstill \
+              --reviewer mikalstill \
+              --title "Bump upstream SHAs for ${DATESTAMP}." \
+              --body "${pr_body}" \
+              --head $(git branch --show-current)
+          echo
+          echo "Pull request created."
