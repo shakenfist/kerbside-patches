@@ -45,10 +45,8 @@ file described below, not in the workflow.
 
 A pull request that moves the `source_sha` of kolla, kolla-ansible or
 ansible-collection-kolla (which a daily rebase or a `sha-bump.yml` run
-usually does) gets one more
-lane, the **bump** tier: `Check paths` runs
-`tools/ci-detect-sha-bump.py` against the pull
-request's base, and when it reports a bump, `ci-select-lanes.py` swaps
+usually does) gets one more lane, the **bump** tier: `Check paths`
+runs `tools/ci-detect-sha-bump.py` against the pull request's base, and when it reports a bump, `ci-select-lanes.py` swaps
 the smoke tier's Kerbside-only build for the full Debian trixie build
 and adds the Debian 13 all-in-one install, both of which the merge
 queue also runs. The patch tests are unchanged. This is the one

@@ -91,8 +91,8 @@ jobs:
       # README.md states the date on which the patches last applied against
       # the SHAs recorded in config.yaml, so it is rewritten by the commit
       # that writes those SHAs and by no other. Nothing in this run applies a
-      # patch: the date is made true by the pull request's own functional CI,
-      # which runs the bump tier and gates the merge.
+      # patch: the date is made true by the pull request's Patch tests lane,
+      # which runs in every tier and gates the merge.
       - name: Commit the bump
         if: steps.bump.outputs.moved == 'true'
         run: |
