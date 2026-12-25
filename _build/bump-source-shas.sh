@@ -78,8 +78,8 @@ for project in ${projects}; do
     echo "Processing ${project}..."
     echo "  Current SHA: ${current_source_sha}"
 
-    git clone --quiet --branch ${source_branch} ${repo} src/${directory}
-    cd src/${directory}
+    git clone --quiet --branch ${source_branch} ${repo} src/${directory} || exit 1
+    cd src/${directory} || exit 1
 
     if [ "${mode}" = "rewind" ]; then
         # Original behavior: count back from HEAD
