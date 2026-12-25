@@ -19,6 +19,7 @@ kerbside-patches/
         workflows/
             functional-tests.yml  # CI: the one gated workflow
             daily-rebase-checks.yml  # Daily upstream rebase
+            sha-bump.yml  # Dispatch-only upstream SHA bump
             local-container-builds.yml  # Local build (reusable)
             rebase-tests.yml  # Patch tests (reusable)
             heal-data-prs.yml  # Auto-resolve conflicted data PRs
@@ -409,6 +410,16 @@ with upstream. It updates source SHAs, tests patches, and
 uses Claude Code to auto-fix failures when possible. The
 resulting PR includes a summary of upstream commits pulled
 in for each project (short hashes and oneline messages).
+
+`sha-bump.yml` is the SHA-bump half on its own: it has no
+schedule and is dispatched by the Shaken Fist conductor's
+periodic tier. It runs `_build/bump-source-shas.sh`, and only
+when a `config.yaml` moved does it regenerate `README.md`, push
+a `sha-bump-<date>-<run id>` branch and open a PR carrying the
+upstream changelog. That PR runs the bump tier when one of the
+three watched repositories moved. Until the daily rebase is
+narrowed to testing only, both can bump the same SHAs; see
+`docs/ci.md`.
 
 ### CI Reliability Reporting
 

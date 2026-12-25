@@ -202,6 +202,10 @@ Other workflows:
   from `functional-tests.yml` as `Local build`, and dispatchable
 - `daily-rebase-checks.yml` -- daily upstream rebase with
   Claude-assisted patch fixing
+- `sha-bump.yml` -- dispatch-only (the conductor's periodic tier);
+  bumps the pinned upstream SHAs and opens a PR, or ends green with
+  none if nothing moved. No patch is tested by it; the PR's own CI
+  does that
 - `ci-reporting.yml` -- on-demand refresh of the OpenDev CI
   reliability data in `data/ci-reporting/`. A workflow_dispatch
   dropdown picks the report; the report catalogue is in
@@ -254,9 +258,9 @@ everything else. Add new Python CLI tools via that helper, not pip.
 ### Documentation
 
 - **Do not edit README.md directly.** Edit `README.md.tmpl`
-  instead. The daily rebase workflow regenerates `README.md`
-  from the template, replacing `%%date%%` with the current
-  date. Direct edits to `README.md` will be lost during
+  instead. The daily rebase and SHA bump workflows regenerate
+  `README.md` from the template, replacing `%%date%%` with the
+  current date. Direct edits to `README.md` will be lost during
   regeneration.
 - Keep both files in sync when making manual changes.
 
