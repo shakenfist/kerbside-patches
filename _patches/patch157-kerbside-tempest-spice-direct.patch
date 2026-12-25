@@ -58,9 +58,9 @@ diff --git a/zuul.d/scenarios/kerbside.yaml b/zuul.d/scenarios/kerbside.yaml
 index b8b7877c2..b496bf889 100644
 --- a/zuul.d/scenarios/kerbside.yaml
 +++ b/zuul.d/scenarios/kerbside.yaml
-@@ -13,6 +13,11 @@
-     vars:
+@@ -14,6 +14,11 @@
        scenario: kerbside
+       openstack_core_tested: true
        kolla_build_images: true
 +      kolla_ansible_tempest_regex:
 +        - .*smoke.*
