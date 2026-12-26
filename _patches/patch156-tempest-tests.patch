@@ -17,19 +17,6 @@ Date:   Tue Dec 15 18:20:50 2026 +1100
     Change-Id: I1784562d42c44f8d89e983846cb81d4d35daf6a2
     Signed-off-by: Michael Still <mikal@stillhq.com>
 
-diff --git a/tests/playbooks/run.yml b/tests/playbooks/run.yml
-index da2c2a378..f1fc54e23 100644
---- a/tests/playbooks/run.yml
-+++ b/tests/playbooks/run.yml
-@@ -30,7 +30,7 @@
-         need_build_image: "{{ kolla_build_images | default(false) }}"
-         build_image_tag: "change_{{ zuul.change | default('none') }}"
-         openstack_core_enabled: "{{ openstack_core_enabled }}"
--        openstack_core_tested: "{{ scenario in ['core', 'cephadm', 'cells', 'ovn', 'lets-encrypt', 'container-engine-migration'] }}"
-+        openstack_core_tested: "{{ scenario in ['core', 'cephadm', 'cells', 'kerbside', 'ovn', 'lets-encrypt', 'container-engine-migration'] }}"
-         dashboard_enabled: "{{ openstack_core_enabled }}"
-         upper_constraints_file: "{{ ansible_env.HOME }}/src/opendev.org/openstack/requirements/upper-constraints.txt"
-         previous_release_requirements_src_dir: "{{ ansible_env.HOME }}/src/previous-release-requirements"
 diff --git a/tests/templates/globals-scenario/kerbside.j2 b/tests/templates/globals-scenario/kerbside.j2
 new file mode 100644
 index 000000000..0dcca745b
@@ -44,12 +31,12 @@ index 52ba3edfa..3474a158f 100644
 --- a/tests/templates/inventory.j2
 +++ b/tests/templates/inventory.j2
 @@ -51,6 +51,11 @@ control
- {{ host }} ansible_host={{ hostvars[host]['ansible_host'] }}
+ {{ host }} ansible_host={{ hostvars[host]['kolla_ansible_host'] }}
  {% endfor %}
  
 +[vdiproxy]
 +{% for host in hostvars | reject('equalto', 'localhost') %}
-+{{ host }} ansible_host={{ hostvars[host]['ansible_host'] }}
++{{ host }} ansible_host={{ hostvars[host]['kolla_ansible_host'] }}
 +{% endfor %}
 +
  {% if scenario == 'cells' %}
@@ -99,7 +86,7 @@ new file mode 100644
 index 000000000..b8b7877c2
 --- /dev/null
 +++ b/zuul.d/scenarios/kerbside.yaml
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,44 @@
 +---
 +- job:
 +    name: kolla-ansible-kerbside-base
@@ -114,6 +101,7 @@ index 000000000..b8b7877c2
 +      - ^tests/templates/globals-scenario/kerbside\.j2
 +    vars:
 +      scenario: kerbside
++      openstack_core_tested: true
 +      kolla_build_images: true
 +      scenario_images_extra:
 +        - ^kerbside

@@ -72,13 +72,13 @@ index 3474a158f..2fb556ed4 100644
 -{% if scenario in ['masakari', 'multi-compute-ironic'] %}
 +{% if scenario in ['kerbside', 'masakari', 'multi-compute-ironic'] %}
  {%     for host in hostvars if host in ['primary'] %}
- {{ host }} ansible_host={{ hostvars[host]['ansible_host'] }}
+ {{ host }} ansible_host={{ hostvars[host]['kolla_ansible_host'] }}
  {%     endfor %}
 diff --git a/zuul.d/scenarios/kerbside.yaml b/zuul.d/scenarios/kerbside.yaml
 index b496bf889..6ed9315bf 100644
 --- a/zuul.d/scenarios/kerbside.yaml
 +++ b/zuul.d/scenarios/kerbside.yaml
-@@ -16,8 +16,11 @@
+@@ -17,8 +17,11 @@
        kolla_ansible_tempest_regex:
          - .*smoke.*
          - tempest\.api\.compute\.admin\.test_spice
@@ -90,7 +90,7 @@ index b496bf889..6ed9315bf 100644
        scenario_images_extra:
          - ^kerbside
          - ^nova-libvirt-spice
-@@ -37,6 +40,20 @@
+@@ -38,6 +41,20 @@
      parent: kolla-ansible-kerbside-base
      nodeset: kolla-ansible-ubuntu-noble-16GB
  
@@ -111,7 +111,7 @@ index b496bf889..6ed9315bf 100644
  - project-template:
      name: kolla-ansible-scenario-kerbside
      description: |
-@@ -46,3 +63,4 @@
+@@ -47,3 +64,4 @@
          - kolla-ansible-debian-trixie-kerbside
          - kolla-ansible-rocky-10-kerbside
          - kolla-ansible-ubuntu-noble-kerbside
