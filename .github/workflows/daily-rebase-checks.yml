@@ -274,15 +274,19 @@ jobs:
           merged upstream.${changelog}"
           fi
 
-          echo "Create a PR..."
-          gh pr create \
+          # Through create-data-pr.sh rather than gh directly: the force push
+          # above means a re-run of this job finds the pull request already
+          # there, and a create that times out in GitHub's GraphQL layer has
+          # made one anyway. --no-queue because a rebase changes carried
+          # patches, which a person reviews before they land.
+          printf '%s\n' "${pr_body}" > "${RUNNER_TEMP}/pr-body.md"
+          tools/create-data-pr.sh \
+              --head "$(git branch --show-current)" \
+              --title "Daily rebase for ${DATESTAMP}." \
+              --body-file "${RUNNER_TEMP}/pr-body.md" \
               --assignee mikalstill \
               --reviewer mikalstill \
-              --title "Daily rebase for ${DATESTAMP}." \
-              --body "${pr_body}" \
-              --head $(git branch --show-current)
-          echo
-          echo "Pull request created."
+              --no-queue
 
       - name: Create issue for unfixable patches
         if: |

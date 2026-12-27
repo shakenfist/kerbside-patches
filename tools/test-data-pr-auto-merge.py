@@ -13,7 +13,10 @@ fixture is appended, so a helper that stops paging sees only the first page.
 
 create-data-pr.sh is run for real from a copy beside a stub helper, on each
 path on which a pull request exists and on the one on which none does, which
-also pins that it finds the helper beside itself rather than in tools/.
+also pins that it finds the helper beside itself rather than in tools/. Each
+existing path is run again with --no-queue: suppressing the hand-off is what
+keeps a branch somebody must review out of the queue, so a regression there
+would enqueue patch changes rather than merely fail.
 
 heal-data-prs.sh is run for real in a temporary clone of a temporary bare
 origin, against a conflicted data branch. While it works, the working tree is
@@ -356,10 +359,10 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.body = os.path.join(self.tempdir, 'body.md')
         write(self.body, 'A body.\n')
 
-    def run_create(self, **overrides):
+    def run_create(self, extra=(), **overrides):
         return subprocess.run(
             [os.path.join(self.scripts, 'create-data-pr.sh'), '--head', BRANCH, '--title', 'A title',
-             '--body-file', self.body, '--assignee', 'mikalstill'],
+             '--body-file', self.body, '--assignee', 'mikalstill', *extra],
             cwd=self.tempdir, capture_output=True, text=True, env=self.environment(**overrides), timeout=60)
 
     def helper_calls(self):
@@ -402,6 +405,43 @@ class CreateDataPrTestCase(GhStubTestCase):
                 self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 self.assertEqual(1, len(self.helper_calls()))
                 self.assertIn('Warning: ', proc.stderr)
+
+    def test_no_queue_leaves_an_existing_pull_request_alone(self):
+        self.fixture('pr-list', '77\n')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #77', proc.stdout)
+
+    def test_no_queue_leaves_a_created_pull_request_alone(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #78', proc.stdout)
+
+    def test_no_queue_leaves_a_pull_request_created_despite_an_error_alone(self):
+        self.fixture('pr-create-number', '79\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+
+    def test_a_reviewer_is_asked_for_on_the_create(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--reviewer', 'mikalstill'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertEqual(1, len(creates), self.calls())
+        self.assertIn('--reviewer', creates[0])
+        self.assertEqual('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
+
+    def test_no_reviewer_asks_for_none(self):
+        self.fixture('pr-create-number', '78\n')
+        self.run_create()
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertEqual(1, len(creates), self.calls())
+        self.assertNotIn('--reviewer', creates[0])
 
     def test_the_create_itself_never_merges(self):
         for name in ('pr-list', 'pr-create-number'):

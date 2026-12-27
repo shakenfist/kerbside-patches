@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Create the pull request for an automated data branch, tolerating a
-# GitHub GraphQL timeout.
+# Create the pull request for an automated branch, tolerating a GitHub
+# GraphQL timeout.
 #
 # "gh pr create" issues the createPullRequest GraphQL mutation. GitHub
 # terminates any GraphQL request that takes longer than ten seconds and
@@ -28,8 +28,16 @@
 # data job runs a copy of this script from $RUNNER_TEMP, after switching the
 # working tree to develop, and copies the helper alongside it.
 #
+# --no-queue suppresses that hand-off, for a branch whose pull request must
+# reach a person rather than the queue. The daily rebase passes it: a rebase
+# changes carried patches, which are reviewed before they land. Refusing to
+# queue is the caller's to state, not something to infer from the diff --
+# the helper would refuse these files today, but a caller that relies on
+# that is one widening of the helper away from queueing patch changes.
+#
 # Usage: tools/create-data-pr.sh --head BRANCH --title TITLE \
-#            --body-file FILE [--assignee USER]
+#            --body-file FILE [--assignee USER] [--reviewer USER]
+#            [--no-queue]
 #
 # Requires an authenticated gh with push access. Run from the repository
 # root.
@@ -40,6 +48,8 @@ head_branch=
 title=
 body_file=
 assignee=
+reviewer=
+queue_pr=1
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,12 +57,14 @@ while [ $# -gt 0 ]; do
         --title) title="$2"; shift 2 ;;
         --body-file) body_file="$2"; shift 2 ;;
         --assignee) assignee="$2"; shift 2 ;;
+        --reviewer) reviewer="$2"; shift 2 ;;
+        --no-queue) queue_pr=0; shift ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
     esac
 done
 
 if [ -z "$head_branch" ] || [ -z "$title" ] || [ -z "$body_file" ]; then
-    echo "Usage: $0 --head BRANCH --title TITLE --body-file FILE [--assignee USER]" >&2
+    echo "Usage: $0 --head BRANCH --title TITLE --body-file FILE [--assignee USER] [--reviewer USER] [--no-queue]" >&2
     exit 1
 fi
 
@@ -68,6 +80,9 @@ create_args=(--repo "$repo" --head "$head_branch" --title "$title" --body-file "
 if [ -n "$assignee" ]; then
     create_args+=(--assignee "$assignee")
 fi
+if [ -n "$reviewer" ]; then
+    create_args+=(--reviewer "$reviewer")
+fi
 
 # Report the pull request number for the head branch, if there is one.
 # Both a timed-out create and a create this script already made on an
@@ -81,6 +96,10 @@ existing_pr() {
 # as a warning, and so does this: the pull request exists, which is what
 # this script is for, so nothing here may fail it.
 queue() {
+    if [ "$queue_pr" -eq 0 ]; then
+        echo "Not queueing PR #$1: --no-queue."
+        return
+    fi
     "$auto_merge" "$1" || echo "Warning: ${auto_merge} failed for #$1." >&2
 }
 
