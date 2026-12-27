@@ -244,10 +244,10 @@ once with `git review --ready`, or press "Start Review" on each change.
 
 `skip_rebase: true` stops `test-patches-for-ci.sh` -- and so the daily
 rebase and its Claude fixer -- from applying the series. It does not
-stop `bump-source-shas.sh` moving the series' `source_sha` every day. Set
-it only on a "wave" directory whose every patch is also listed by a
-series that is tested; on an independent series it means the pin moves
-daily while nothing checks that the patches still apply.
+stop `bump-source-shas.sh` moving the series' `source_sha` when the SHAs
+are bumped. Set it only on a "wave" directory whose every patch is also
+listed by a series that is tested; on an independent series it means the
+pin moves while nothing checks that the patches still apply.
 
 Several series can patch the same repository. The daily changelog
 lists each repository and commit range once, whichever series reaches
@@ -259,7 +259,7 @@ A series ends by merging. Each patch merges upstream on its own, stops
 applying, and the daily rebase's fixer drops it from the `ORDER` files
 that list it. When the last patch goes, the series is finished, and
 what is left behind applies nothing while its `config.yaml` pins a
-`source_sha` that moves every day.
+`source_sha` that every SHA bump moves again.
 
 `tools/reap-empty-series.py` reaps it: the directory, the `series.yaml`
 entry, the project it was filed under if no other series is left there,
