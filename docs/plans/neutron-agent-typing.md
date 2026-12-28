@@ -1104,9 +1104,10 @@ the lines of `dvr.py` that carry its errors.
 
 ## Phase 5 --- push audit
 
-Audit the accumulated diff of phases 1 to 4 against `develop` using
-the `Merged` column, as [neutron-agent-bugs](neutron-agent-bugs.md)
-does. The upstream fate of each series is tracked in the Status table
+Audit what phases 1 to 4 landed, from the landings recorded in the
+`Merged` column, one at a time with the findings pooled or as the union
+of their diffs, as [neutron-agent-bugs](neutron-agent-bugs.md) does.
+The upstream fate of each series is tracked in the Status table
 as the changes are uploaded and reviewed.
 
 ## Execution notes
