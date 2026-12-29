@@ -19,6 +19,7 @@ the only tested container OS: RHEL and Rocky dropped SPICE support.
 | Question | Document |
 |----------|----------|
 | How is it put together? | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| In what order should I read the code? | [docs/reading-guide.md](docs/reading-guide.md) |
 | How do I hand-edit a patch file? | [docs/patch-editing.md](docs/patch-editing.md) |
 | How do I build patched container images? | [docs/building.md](docs/building.md) |
 | What does each helper script do? | [docs/script-reference.md](docs/script-reference.md) |
