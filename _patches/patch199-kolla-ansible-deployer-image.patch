@@ -24,7 +24,7 @@ diff --git a/kolla/common/sources.yaml b/kolla/common/sources.yaml
 index 4a3cb7d67..d992e2b8e 100644
 --- a/kolla/common/sources.yaml
 +++ b/kolla/common/sources.yaml
-@@ -108,6 +108,13 @@ ironic-conductor-plugin-prometheus-exporter:
+@@ -117,6 +117,13 @@ ironic-conductor-plugin-prometheus-exporter:
  keystone-base:
    type: "url"
    location: "$tarballs_base/openstack/keystone/keystone-${openstack_branch}.tar.gz"
@@ -276,15 +276,15 @@ diff --git a/roles/kolla-build-config/defaults/main.yml b/roles/kolla-build-conf
 index ced1ac659..fd6b32d0d 100644
 --- a/roles/kolla-build-config/defaults/main.yml
 +++ b/roles/kolla-build-config/defaults/main.yml
-@@ -12,6 +12,7 @@ kolla_build_config: {}
- # Dict mapping project names to sections in kolla-build.conf.
- kolla_build_sources:
+@@ -19,6 +19,7 @@ kolla_build_sources:
+     - bifrost-base-plugin-openvswitch-openvswitch
+     - kolla-toolbox-plugin-openvswitch-openvswitch
    gnocchixyz/gnocchi: gnocchi-base
 +  openstack/ansible-collection-kolla: kolla-ansible-plugin-ansible-collection-kolla
-   openstack/aodh: aodh-base
-   openstack/barbican: barbican-base
-   openstack/bifrost: bifrost-base
-@@ -33,6 +34,7 @@ kolla_build_sources:
+   openstack/ansible-collections-openstack:
+     - bifrost-base-plugin-openstack-cloud
+     - kolla-toolbox-plugin-openstack-cloud
+@@ -43,6 +44,7 @@ kolla_build_sources:
    openstack/ironic-prometheus-exporter: ironic-conductor-plugin-prometheus-exporter
    openstack/ironic-ui: horizon-plugin-ironic-ui
    openstack/keystone: keystone-base
@@ -296,16 +296,16 @@ diff --git a/zuul.d/base.yaml b/zuul.d/base.yaml
 index 81661aeed..2e03928a6 100644
 --- a/zuul.d/base.yaml
 +++ b/zuul.d/base.yaml
-@@ -13,6 +13,8 @@
-     required-projects:
+@@ -23,6 +23,8 @@
+         override-checkout: 2.2.2
        - name: gnocchixyz/gnocchi
          override-checkout: 4.7.1
 +      - name: openstack/ansible-collection-kolla
 +        override-checkout: master
+       - name: openstack/ansible-collections-openstack
+         override-checkout: 2.7.0
        - openstack/aodh
-       - openstack/barbican
-       - openstack/bifrost
-@@ -34,6 +36,7 @@
+@@ -46,6 +48,7 @@
        - openstack/ironic-prometheus-exporter
        - openstack/ironic-ui
        - openstack/keystone
