@@ -5,5 +5,5 @@ shallow_clone: false
 directory: ansible-collection-kolla
 release: master
 depends_on: ''
-source_sha: 8a695728b2390046ec0b5c17f96c06886a4e3c54
-previous_source_sha: 161e32275de645040862667d4510439c105c0e3a
+source_sha: 216140f8387f480428ae77bf7959a9ebf8e48014
+previous_source_sha: 8a695728b2390046ec0b5c17f96c06886a4e3c54
