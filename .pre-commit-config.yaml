@@ -16,7 +16,7 @@ repos:
         name: shellcheck (extensionless scripts)
         files: ^(_build/|tools/|upstream/)[^/.]+$
         types: [text]
-        exclude: '(spice-connect\.py|extract-commit-message|summarize_layers\.py|analyze-shared-patches\.py|analyze-gerrit-new-roles|analyze-gerrit-patch-size|analyze-gerrit-review-times|gerrit-pre-push-lint|write-build-manifest|measure-deployer-bootstrap)$'
+        exclude: '(spice-connect\.py|extract-commit-message|summarize_layers\.py|analyze-shared-patches\.py|analyze-gerrit-new-roles|analyze-gerrit-patch-size|analyze-gerrit-review-times|gerrit-pre-push-lint|write-build-manifest|measure-deployer-bootstrap|source-size-baseline|comment-block-baseline|comment-block-exclude)$'
         args: ['-x']
 
   # skillsaw lints the agent context in this repository -- AGENTS.md
@@ -317,3 +317,34 @@ repos:
         language: python
         pass_filenames: false
         files: ^tools/(data-pr-auto-merge\.sh|create-data-pr\.sh|heal-data-prs\.sh|test-data-pr-auto-merge\.py)$
+
+  # The source size ratchet, from shakenfist/development's
+  # templates/source-size-ratchet/. CI runs `pre-commit run --all-files`
+  # in functional-tests.yml, so the hook alone gates merges here and the
+  # template's separate CI job is not needed.
+  - repo: local
+    hooks:
+      - id: source-size-ratchet
+        name: source size ratchet
+        # python3 rather than relying on the copy's executable bit,
+        # which a copy made by hand or through a web editor can lose.
+        # -I (isolated mode) keeps tools/ off sys.path, so a module a
+        # pull request plants there, such as tools/fnmatch.py, cannot
+        # shadow the standard library and run inside the hook.
+        entry: python3 -I tools/source-size-ratchet.py
+        # The script is stdlib only, so it needs no managed environment.
+        language: system
+        # It measures the whole tree against the baselines, not the
+        # files in the commit: a file's verdict depends on its entry in
+        # tools/source-size-baseline or tools/comment-block-baseline,
+        # and neither is source.
+        pass_filenames: false
+        # Any tracked file the tool measures, either baseline or either
+        # exclude file can change the verdict, including on a commit
+        # that touches only one of the latter, so there is no `files:`
+        # pattern that is not narrower than what the check reads.
+        always_run: true
+        # The notes are the point of the headroom: pre-commit prints a
+        # passing hook's output only with this, and without it growth
+        # inside the band is invisible.
+        verbose: true

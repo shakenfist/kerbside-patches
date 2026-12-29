@@ -1,0 +1,41 @@
+# Source files with a comment block over 15 lines, one
+# "<total> <longest> <path>" per line, sorted by path: the total length of
+# the file's oversize blocks and the length of its longest. Written by
+# tools/source-size-ratchet.py, which fails when such a file is missing from
+# this list or either of its numbers is above its entry here.
+#
+# Shrinking needs no edit by hand: `tools/source-size-ratchet.py --update`
+# lowers numbers and drops files with no oversize block left, and never
+# raises one. Raising a number or adding a file is a deliberate hand edit:
+# make it in the pull request that grows the block, and say in the pull
+# request description why it should stay that long.
+# Comments here are not preserved when the tool rewrites this file.
+
+91 31 .github/workflows/functional-tests.yml
+111 55 .github/workflows/pr-re-review.yml
+18 18 .github/workflows/pr-retest.yml
+18 18 .github/workflows/sha-bump.yml
+24 24 .gitleaks.toml
+18 18 _build/build-containers.sh
+17 17 _build/calculate-container-hash.sh
+45 45 _build/rebase-with-claude.sh
+18 18 _build/setup-tools-venv.sh
+19 19 _build/test-patches-for-ci.sh
+23 23 tools/ci-auto-retry.sh
+41 41 tools/ci-merge-group-current.sh
+150 150 tools/ci-report.sh
+37 37 tools/collect-layer-data-pr.sh
+33 33 tools/create-data-pr.sh
+27 27 tools/data-pr-auto-merge.sh
+28 28 tools/fix-lint-with-claude.sh
+40 40 tools/gitleaks-scan.sh
+23 23 tools/heal-data-prs.sh
+18 18 tools/import-memory/scan.sh
+25 25 tools/spice-connect.py
+77 53 upstream/linux/rig/build-module.sh
+20 20 upstream/linux/rig/run-trace.sh
+19 19 upstream/qemu/rig/bench/build.sh
+72 39 upstream/qemu/rig/guest/build.sh
+32 32 upstream/qemu/rig/sysroot/build.sh
+17 17 upstream/qemu/rig/tools/run.sh
+87 87 upstream/spice/rig/build-spice.sh
