@@ -1,0 +1,4 @@
+{
+  "posture": "approval",
+  "documented": "docs/ci.md#fork-pull-requests"
+}

@@ -1,0 +1,58 @@
+{
+  "codeql-analysis.yml:analyze": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the merge ref and runs the pinned CodeQL action over it with build-mode: none, so every language is scanned without compiling or executing anything from the head. The extractors and their configuration come from the action, not from the checkout."
+  },
+  "functional-tests.yml:check_paths": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref and runs tools/ci-select-lanes.py and tools/ci-merge-group-current.sh from it to decide which lanes the rest of the run will hold. Both are the pull request's copies, so approving the run executes them on the static pool before any other job starts."
+  },
+  "functional-tests.yml:lint": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref and runs pre-commit run --all-files against it. .pre-commit-config.yaml is the pull request's, and most of its hooks are repo: local entries whose entry: runs a script from the same checkout, so this is the pull request choosing what to execute as well as what to lint."
+  },
+  "functional-tests.yml:assemble_source": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref and runs _build/assemble-source.sh from it, which clones the upstream OpenStack repositories and applies the pull request's patches to them. Both the build scripts and the patches are the pull request's content."
+  },
+  "functional-tests.yml:build_images": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref and runs _build/build-containers.sh from it to build Kolla images from the assembled source, then pushes them to the CI registry. The build runs the pull request's scripts, and the patched source it builds came from assemble_source."
+  },
+  "functional-tests.yml:aggregate_results": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Downloads the build jobs' result artifacts and combines them into one JSON output with jq. It never checks the repository out and never runs anything from it; what it summarises was produced by jobs that did."
+  },
+  "functional-tests.yml:can_enqueue": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Reads the results of the jobs it needs from the needs context and fails unless all of them succeeded. No checkout, and nothing from the pull request runs in it."
+  },
+  "functional-tests.yml:test_installs": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Does not check kerbside-patches out itself, but stands up a test cloud from the images build_images built out of the pull request's patches, copies its source tree onto the cloud's nodes and runs tools/check-deployer-launcher, tools/check-deployer-guards, tools/check-deployer-manifest and tools/check-kolla-config.py there over ssh. The runner holds the CI key at /srv/github/id_ci, and the cloud is built on the fleet's mesh, so this is the widest-reaching of the lanes."
+  },
+  "local-container-builds.yml:local_build_matrix": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Called by functional-tests.yml's local_build job. Checks out the merge ref and runs its assemble and build scripts to prove the images build with no local OCI registry, so it executes the pull request's build tooling the same way build_images does."
+  },
+  "rebase-tests.yml:check_bot_commit": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the head at depth 1 and reads the last commit's author address with git log, to decide whether the automated lint fixer should run. It runs no file from the checkout: the only thing it reads is git metadata."
+  },
+  "rebase-tests.yml:lint_check": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref, installs the test dependencies the pull request's own requirements name, and runs the Kolla-Ansible linters through tools/check-kolla-ansible-lint.sh from the checkout."
+  },
+  "rebase-tests.yml:automated_lint_fixer": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the head with DAILY_REBASE_TOKEN, a token that can push, and runs tools/fix-lint-with-claude.sh --ci from the checkout on the claude-code runner, which then commits back to the branch. Its condition names github.event_name == 'pull_request', which is not an event pin and does not keep a fork out: this is the lane where approving a run hands the pull request's own script a write token, and the one to read hardest before approving."
+  },
+  "rebase-tests.yml:patch_tests": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the merge ref and runs _build/test-apply.sh from it for each project, which applies the pull request's patches to upstream source and runs the resulting tree's tox suites. Its runs-on carries a matrix expression, so the audit cannot resolve the label, but every value of it is one of the vm pools."
+  },
+  "secret-scanning.yml:credential_scan": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks the merge ref out with full history and runs tools/gitleaks-scan.sh from the checkout, with .gitleaks.toml from the same tree. gitleaks itself is downloaded at a pinned version and checksum, but the script that drives it and the allowlist that decides what it ignores are both the pull request's."
+  }
+}

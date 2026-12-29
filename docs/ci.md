@@ -8,6 +8,54 @@ test clouds, and two jobs, `Can enqueue` and `Can merge`, summarise the
 lot. The rationale is in [the CI tiers plan](plans/ci-tiers.md); this
 document describes what the workflows do.
 
+## Fork pull requests
+
+**Every run from a fork waits for a maintainer before any of it
+starts.** This repository's posture is approval rather than per-job
+guards: GitHub's Actions contributor-approval policy here is
+`all_external_contributors`, not just first-time ones, so a pull
+request from any fork sits at `action_required` until somebody with
+write access releases it.
+
+That gate stands in front of all of the lanes rather than inside each
+of them, which is why no job in this repository carries a fork guard
+and why a new job does not need one. It has to be that way round
+here. Every lane that decides a landing runs on the fleet's
+self-hosted runners -- the static pool, and the `vm` pool that builds
+test clouds -- and those runners hold credentials reaching every node
+in the CI mesh. A fork's `pull_request` run executes the workflow
+files from the fork's own branch, so a guard written on `develop`
+would not constrain a job a contributor added in their copy. Only the
+approval gate holds that.
+
+For a contributor, that means opening a pull request runs nothing
+until it is approved, and a push afterwards waits again. For whoever
+approves one, releasing a run means running the fork's content, and
+its workflow files, on our infrastructure: read the diff first, the
+workflow changes above all.
+
+The one shape that would escape the gate is a `pull_request_target`
+job which checks out `github.event.pull_request.head.*`. That trigger
+runs with this repository's secrets and no approval prompt, so it
+would hand a fork our credentials. There is no such job here, and
+adding one needs a fork guard of its own.
+
+What approving a run actually starts is listed job by job in
+`.github/fork-exposure.json`: for each self-hosted lane a fork reaches,
+whether it runs the pull request's code, only reads it, or never checks
+it out, and why. Read it before approving, because the approval screen
+does not say. Three entries are worth knowing without looking: `Check
+paths` runs the pull request's lane-selection scripts before anything
+else starts, the test clouds deploy images built from its patches and
+then run its `tools/check-*` scripts on the cloud's nodes, and the
+automated lint fixer runs its script with a token that can push. A new
+self-hosted lane needs an entry there; the `fork-inventory` audit fails
+without one, and nothing but a person reading it against the job keeps
+an entry true.
+
+The posture is declared for the fleet's consistency audit in
+`.github/fork-posture.json`, which points back at this section.
+
 ## The tiers
 
 Every lane belongs to one or more tiers:
