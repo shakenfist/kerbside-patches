@@ -5,7 +5,7 @@
   },
   "functional-tests.yml:check_paths": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the merge ref and runs tools/ci-select-lanes.py and tools/ci-merge-group-current.sh from it to decide which lanes the rest of the run will hold. Both are the pull request's copies, so approving the run executes them on the static pool before any other job starts."
+    "reason": "Checks out the merge ref and runs tools/ci-detect-sha-bump.py and tools/ci-select-lanes.py from it to decide which lanes the rest of the run will hold. (tools/ci-merge-group-current.sh is also in this job but runs on merge groups only, never for a fork pull request.) Both scripts a pull request runs are its own copies, so approving the run executes them on the static pool before any other job starts."
   },
   "functional-tests.yml:lint": {
     "exposure": "RUNS_PR_CODE",

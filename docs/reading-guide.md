@@ -126,7 +126,8 @@ through:
 ## 4. The deployer launcher
 
 `deployer/launcher/` is the one program here, and the only part with a
-conventional reading order. It runs Kolla-Ansible from a container
+conventional reading order. Its modules, named below by bare filename,
+are in `deployer/launcher/kolla_ansible_launcher/`. It runs Kolla-Ansible from a container
 image; [deployer-launcher.md](deployer-launcher.md) says why it is in
 this repository rather than upstream or in one of its own.
 

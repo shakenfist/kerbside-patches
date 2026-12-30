@@ -37,7 +37,9 @@ summary and an index into it.
 
 The Python that pre-commit lints (flake8, 120 columns) is whatever the
 flake8 hook's `files` regex in `.pre-commit-config.yaml` names; add a
-new tool there, with its unit tests as a hook of their own.
+new tool there, with its unit tests as a hook of their own. The exception is a
+verbatim fleet-template copy (`tools/source-size-ratchet.py`), which is
+linted and tested in shakenfist/development, not here.
 
 A source file crossing 1,500 lines, or growing more than 5% past its
 entry, needs a hand edit to `tools/source-size-baseline`; a comment
