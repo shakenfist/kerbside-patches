@@ -143,15 +143,15 @@ jobs:
           # A green run that opened no pull request otherwise looks like one
           # whose later steps were skipped for some other reason, so the
           # verdict is recorded in the log and the step summary.
-          if [ -n "${staged}" ] && [ "${complete}" == "true" ]; then
-            echo "push=true" >> $GITHUB_OUTPUT
-            msg="daily rebase: the rebase changed what is carried here, opening a pull request."
-          elif [ -z "${staged}" ]; then
-            echo "push=false" >> $GITHUB_OUTPUT
-            msg="daily rebase: every patch applied unchanged, ending without a pull request."
-          else
+          if [ "${complete}" != "true" ]; then
             echo "push=false" >> $GITHUB_OUTPUT
             msg="daily rebase: patches failed and were not fixed, so the issue is the report rather than a pull request."
+          elif [ -n "${staged}" ]; then
+            echo "push=true" >> $GITHUB_OUTPUT
+            msg="daily rebase: the rebase changed what is carried here, opening a pull request."
+          else
+            echo "push=false" >> $GITHUB_OUTPUT
+            msg="daily rebase: every patch applied unchanged, ending without a pull request."
           fi
           echo "${msg}"
           echo "${msg}" >> $GITHUB_STEP_SUMMARY
@@ -215,7 +215,7 @@ jobs:
           Every patch of these series has merged upstream, so the daily
           rebase dropped the last of them from the series' ORDER. What is
           left applies nothing, while its config.yaml pins a source SHA that
-          moves every day for no reason.
+          every bump moves again.
 
           Reaped: $(echo ${reaped} | tr '\n' ' ')
 
@@ -305,7 +305,7 @@ jobs:
             ${failures}
             \`\`\`
 
-            Please review and fix manually. A pull request carrying today's rebase will fail CI until these patches are fixed, if one was opened; on a day when the rebase had nothing complete to carry there is no pull request, and this issue is the whole of the report.
+            Please review and fix manually. No pull request was opened for this run: the fixer stages what it managed before giving up, and a pull request carrying half a fix invites somebody to merge it. This issue is the whole of the report.
 
             See [workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}) for details.`,
               labels: ['rebase-failure', 'needs-attention']

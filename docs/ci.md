@@ -543,6 +543,12 @@ still done its job: it proved the patches apply.
 A day whose patches failed and could not be fixed opens no PR either. The
 fixer stages what it managed before giving up, and a PR carrying half a
 fix invites somebody to merge it; that day reports through a
-`rebase-failure` / `needs-attention` issue, which the workflow also files
-on a failing day that did open a PR. The issue is therefore the thing to
-watch for, not the PR.
+`rebase-failure` / `needs-attention` issue. The issue is therefore the
+thing to watch for, not the PR.
+
+The cadence is a periodic-tier entry for this workflow in the
+conductor's configuration (shakenfist/private-ci), which this repository
+cannot show. A quiet check looks like an ordinary green day, so if it
+seems to have stopped, confirm the entry exists and that recent runs
+appear under `gh run list --workflow daily-rebase-checks.yml`. To
+dispatch by hand: `gh workflow run 'Ensure patches still apply once a day'`.
