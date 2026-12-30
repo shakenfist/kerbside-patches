@@ -489,14 +489,13 @@ and one of them failed the job. Durations depend on the cluster's load
 and are noisy.
 
 Neither deploy lane depends on Galaxy. The venv lane clones the
-collections from git on every deploy, and `bootstrap-kolla-ansible` runs
-`tools/pin-collections-to-git.py` to check that nothing in Kolla-Ansible's
-`requirements-core.yml` still names galaxy.ansible.com, pinning any entry
-that does. The launcher's collections are baked into the deployer image.
-The two lanes install the same versions for entries the tool rewrites; an
-entry upstream already pinned to git keeps upstream's tag, which can differ
-from the image's, and the tool reports when it does. This followed the
-Galaxy outage that began on 2026-12-26.
+collections from git on every deploy: `bootstrap-kolla-ansible` runs
+`tools/pin-collections-to-git.py`, which rewrites every entry in Kolla-Ansible's
+`requirements-core.yml` that is not already a git source to one, and treats an
+entry with no pin as an error. The launcher's collections are baked into the
+deployer image. The two lanes install the same versions for entries the tool
+rewrites; an entry upstream already pinned to git keeps upstream's tag, which
+can differ from the image's, and the tool reports when it does.
 
 The numbers come from:
 

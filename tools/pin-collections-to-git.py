@@ -2,31 +2,22 @@
 """Rewrite a Kolla-Ansible requirements file to install collections from git.
 
 "kolla-ansible install-deps" installs the collections requirements-core.yml
-names, and while that file names galaxy.ansible.com, which has answered HTTP
-503 since 2026-12-26, nothing in the virtualenv deploy lane has another
-source for them: the lane cannot bootstrap at all. Upstream Kolla-Ansible
-answered the same outage by pinning that file to git sources, first in
-tests/playbooks/run.yml (I34d1ab0663048462d76b0c7b512bb07d0746c3d8) and then
-in the file itself, so the tree this repository pins usually arrives pinned
-already and this rewrites nothing.
+names. This tool rewrites every entry that is not already a git source to one,
+using the tags patch199 vendors into the deployer image, so the two deploy lanes
+install the same versions and neither depends on Ansible Galaxy (down with HTTP
+503 from 2026-12-26). An entry with no pin here is an error, as is any entry
+type this tool cannot map to a pin, and it stops the bootstrap here rather than
+in an ansible-galaxy call half an hour into the deploy. Entries that already use
+git are left alone whatever tag they carry, and the report says when that
+differs from the image's.
 
-It runs anyway, because that is the assertion the lane otherwise lacks: a
-single entry still naming Galaxy, whether upstream reverts their change or
-adds a collection without one, stops the bootstrap here rather than in an
-ansible-galaxy call half an hour into the deploy. tools/bootstrap-kolla-ansible
-runs it against the assembled tree before "pip install -e": install-deps reads
-the copy of the file installed under the virtualenv's share directory, and
-that copy is made at install time.
-
-The pins it writes are the ones patch199 vendors into the deployer image, so
-for those entries the two deploy lanes install the same collection versions.
-An entry upstream already pinned keeps upstream's tag, and the report says
-when that differs from the image's.
+tools/bootstrap-kolla-ansible runs it against the assembled tree before
+"pip install -e": install-deps reads the copy of the file installed under the
+virtualenv's share directory, and that copy is made at install time. The rewrite
+is in place and idempotent.
 
 Every pin written is checked against the bound the requirements file itself
-declares, and a collection with no pin here is an error rather than an entry
-left pointing at Galaxy. Entries that already use git are left alone,
-whatever tag they carry: upstream's pins are upstream's to choose.
+declares.
 
 PyYAML is imported rather than avoided, as tools/check-kolla-config.py
 avoids it, because install-deps reads this same file with PyYAML moments

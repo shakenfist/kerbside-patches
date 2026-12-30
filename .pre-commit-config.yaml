@@ -226,7 +226,7 @@ repos:
         language: python
         additional_dependencies: ['pyyaml']
         pass_filenames: false
-        files: ^tools/(pin-collections-to-git|test-pin-collections-to-git)\.py$
+        files: ^(tools/(pin-collections-to-git|test-pin-collections-to-git)\.py|_patches/patch199-kolla-ansible-deployer-image\.patch)$
 
   # The lane selector reads the lanes data file with the standard library
   # only, so this hook needs no venv dependencies. It reruns when the real
