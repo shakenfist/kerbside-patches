@@ -149,7 +149,7 @@ trap cleanup EXIT
 
 # Reap the series left with no patches at all, so the daily rebase's pull
 # request carries the removal rather than leaving behind a directory that
-# applies nothing and a config.yaml whose SHA moves every day.
+# applies nothing and a config.yaml whose SHA every bump moves again.
 #
 # The names it reaped are left in ${output_dir}/reaped-series.txt, which the
 # daily rebase workflow commits; a reap it could not make safely empties that

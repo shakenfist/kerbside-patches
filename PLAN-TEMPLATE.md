@@ -41,10 +41,10 @@ plan written from this template:
   own commit header once it has one. A plan should say which
   upstream project each change is aimed at, and which changes
   are deliberately carried downstream instead.
-* **The patches are rewritten underneath you.** The daily rebase
-  (`daily-rebase-checks.yml`) bumps `source_sha` and rewrites
-  patch files wholesale, with Claude fixing what no longer
-  applies. A plan that spans more than a few days will see its
+* **The patches are rewritten underneath you.** `sha-bump.yml` moves
+  `source_sha`, and the daily rebase (`daily-rebase-checks.yml`)
+  rewrites patch files wholesale, with Claude fixing what no
+  longer applies. A plan that spans more than a few days will see its
   own patches rebased, and should expect to rebase in turn.
 * **CI is shared and slow.** The functional tests build every
   image and deploy a real cloud, and pushes to `develop` trigger

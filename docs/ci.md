@@ -528,7 +528,29 @@ cannot show. If SHAs stop moving, check that the entry exists and that
 recent runs appear under `gh run list --workflow sha-bump.yml`. To
 dispatch by hand: `gh workflow run 'Bump the pinned upstream SHAs'`.
 
-Transition: `daily-rebase-checks.yml` still bumps the same SHAs. Until a
-later change narrows it to testing only, a bump PR and a daily rebase PR
-can both be open for one upstream movement, and the second to land needs
-a manual rebase.
+## The rebase check
+
+`daily-rebase-checks.yml` is `workflow_dispatch` only as well, on its own
+periodic-tier cadence. It bumps the same SHAs and applies the patches to
+them in a working tree it does not commit; only when that changed a
+patch, an `ORDER` or `series.yaml` does it cut a branch, commit the bump
+and the change together, and open a `daily-rebase-<date>` PR carrying the
+changelog. A day on which every patch still applies unchanged ends green
+with no branch and no PR, which is the ordinary day. On such a day the
+pinned SHAs move on the bump above, so a run that opens nothing has still
+done its job: it proved the patches apply. On a day it does open a PR it
+carries its own `*/config.yaml` bump, so a sha-bump PR open at the same
+time will conflict and the second to land needs a manual rebase.
+
+A day whose patches failed and could not be fixed opens no PR either. The
+fixer stages what it managed before giving up, and a PR carrying half a
+fix invites somebody to merge it; that day reports through a
+`rebase-failure` / `needs-attention` issue. The issue is therefore the
+thing to watch for, not the PR.
+
+The cadence is a periodic-tier entry for this workflow in the
+conductor's configuration (shakenfist/private-ci), which this repository
+cannot show. A quiet check looks like an ordinary green day, so if it
+seems to have stopped, confirm the entry exists and that recent runs
+appear under `gh run list --workflow daily-rebase-checks.yml`. To
+dispatch by hand: `gh workflow run 'Ensure patches still apply once a day'`.

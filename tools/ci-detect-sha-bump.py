@@ -2,7 +2,7 @@
 """Say whether a change bumps the source SHA of the deployment tooling.
 
 Every project directory has a config.yaml naming the upstream repo it patches
-and the SHA it is rebased onto. A daily rebase moves those SHAs, and that is
+and the SHA it is rebased onto. The SHA bump moves those SHAs, and that is
 the change which can break a deploy without touching a single patch: an
 upstream commit can remove something a carried patch depends on. The smoke
 tier builds nothing a deploy needs, so such a change would otherwise first be
