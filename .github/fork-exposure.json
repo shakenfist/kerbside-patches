@@ -23,6 +23,10 @@
     "exposure": "NO_CHECKOUT",
     "reason": "Downloads the build jobs' result artifacts and combines them into one JSON output with jq. It never checks the repository out and never runs anything from it; what it summarises was produced by jobs that did."
   },
+  "functional-tests.yml:automated_reviewer": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "A uses: of shakenfist/actions' pr-auto-review.yml with no checkout of this repository. Its callee lives in another repository and is not resolved here; that workflow's own same-repository condition makes it a no-op on a fork pull request."
+  },
   "functional-tests.yml:can_enqueue": {
     "exposure": "NO_CHECKOUT",
     "reason": "Reads the results of the jobs it needs from the needs context and fails unless all of them succeeded. No checkout, and nothing from the pull request runs in it."
@@ -45,7 +49,7 @@
   },
   "rebase-tests.yml:automated_lint_fixer": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the head with DAILY_REBASE_TOKEN, a token that can push, and runs tools/fix-lint-with-claude.sh --ci from the checkout on the claude-code runner, which then commits back to the branch. Its condition names github.event_name == 'pull_request', which is not an event pin and does not keep a fork out: this is the lane where approving a run hands the pull request's own script a write token, and the one to read hardest before approving."
+    "reason": "Checks out the merge ref with DAILY_REBASE_TOKEN, a token that can push, and runs tools/fix-lint-with-claude.sh --ci from the checkout on the claude-code runner, which then pushes the resulting commit to the head branch name (git push origin HEAD:$GITHUB_HEAD_REF). Its condition names github.event_name == 'pull_request', which is not an event pin and does not keep a fork out: this is the lane where approving a run hands the pull request's own script a write token, and the one to read hardest before approving."
   },
   "rebase-tests.yml:patch_tests": {
     "exposure": "RUNS_PR_CODE",

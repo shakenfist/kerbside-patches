@@ -23,9 +23,11 @@ Each of the five sections below starts at its own.
 
 Conventions that hold everywhere:
 
-* **Python is standard library only**, wrapped at 120 columns, single
-  quotes except for docstrings. Nothing here has a `pyproject.toml`;
-  scripts are run from the checkout by path.
+* **Python is standard library only** except where a hook declares
+  `additional_dependencies` (pyyaml, jinja2, click, requests), wrapped at
+  120 columns, single quotes except for docstrings. `tools/` scripts are
+  run from the checkout by path; only `deployer/launcher/` is a packaged
+  project with a `pyproject.toml`.
 * **Nothing finds a patch series with `find`.** `series.yaml` is the
   index and `tools/series.py` is the only reader of it.
 * **A tool that writes a generated file rewrites it whole.** The
@@ -183,8 +185,8 @@ asked, and each is read with that plan beside it.
   and `memory-tracker-peaks.py`, the import-footprint measurements
   behind [import-memory-scans.md](import-memory-scans.md).
 * `tools/count_ci_log_errors.py` -- counts a string across OpenDev
-  Zuul logs. The longest single file here, and the one least connected
-  to anything else.
+  Zuul logs. The longest of the measurement tools, and the one least
+  connected to anything else.
 * `tools/check-ansible-template-vars.py` and
   `tools/source-size-ratchet.py` -- repository hygiene. The ratchet is
   a byte-identical copy of a fleet template and is read in

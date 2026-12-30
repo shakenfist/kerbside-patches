@@ -323,30 +323,17 @@ repos:
   # The source size ratchet, from shakenfist/development's
   # templates/source-size-ratchet/. CI runs `pre-commit run --all-files`
   # in functional-tests.yml, so the hook alone gates merges here and the
-  # template's separate CI job is not needed.
+  # template's separate CI job is not needed. It is stdlib only and runs
+  # as `python3 -I`, so a module planted in tools/ cannot shadow the
+  # standard library. It measures the whole tree against the baselines
+  # (hence always_run and no filenames), and verbose is what shows
+  # headroom growth in a passing run.
   - repo: local
     hooks:
       - id: source-size-ratchet
         name: source size ratchet
-        # python3 rather than relying on the copy's executable bit,
-        # which a copy made by hand or through a web editor can lose.
-        # -I (isolated mode) keeps tools/ off sys.path, so a module a
-        # pull request plants there, such as tools/fnmatch.py, cannot
-        # shadow the standard library and run inside the hook.
         entry: python3 -I tools/source-size-ratchet.py
-        # The script is stdlib only, so it needs no managed environment.
         language: system
-        # It measures the whole tree against the baselines, not the
-        # files in the commit: a file's verdict depends on its entry in
-        # tools/source-size-baseline or tools/comment-block-baseline,
-        # and neither is source.
         pass_filenames: false
-        # Any tracked file the tool measures, either baseline or either
-        # exclude file can change the verdict, including on a commit
-        # that touches only one of the latter, so there is no `files:`
-        # pattern that is not narrower than what the check reads.
         always_run: true
-        # The notes are the point of the headroom: pre-commit prints a
-        # passing hook's output only with this, and without it growth
-        # inside the band is invisible.
         verbose: true

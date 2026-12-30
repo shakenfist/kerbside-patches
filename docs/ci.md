@@ -65,7 +65,8 @@ then run its `tools/check-*` scripts on the cloud's nodes, and the
 automated lint fixer runs its script with a token that can push. A new
 job a fork `pull_request` run can reach needs an entry there; the
 `fork-inventory` audit fails without one, and nothing but a person
-reading it against the job keeps an entry true. Merge-group-only,
+reading it against the job keeps an entry true. Callee jobs of a
+`uses:` are inventoried only when they live in this repository. Merge-group-only,
 schedule-only, `issue_comment` and `workflow_run` lanes are deliberately
 absent, because no approval screen precedes them.
 
