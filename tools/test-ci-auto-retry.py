@@ -254,11 +254,11 @@ class CiAutoRetryScriptTestCase(GhStubTestCase):
         fetches = [a for _, a in self.calls() if a[-1].endswith('/logs')]
         self.assertEqual([['api', 'repos/%s/actions/jobs/%s/logs' % (REPO, JOB_ID)]], fetches)
 
-    def test_a_pattern_on_the_first_line_of_the_log_window_matches(self):
-        # The window is the last 2000 lines of 100 characters, far more than
-        # a pipe holds. A grep -q on the far end of a pipe would exit at this
-        # match and make the writer fail, and under pipefail a match would
-        # read as a miss.
+    def test_a_pattern_in_the_middle_of_a_long_log_matches(self):
+        # The log goes to a file and grep streams all of it, so a match is
+        # not a race with a pipe: a grep -q on the far end of one would exit
+        # at the match and make the writer fail, and under pipefail a match
+        # would read as a miss.
         self.job_log(log_lines(2500, 501, 'runner process exited'))
         self.assert_retried(self.run_script())
 
@@ -266,12 +266,26 @@ class CiAutoRetryScriptTestCase(GhStubTestCase):
         self.job_log(log_lines(2500, 2500, 'runner process exited'))
         self.assert_retried(self.run_script())
 
-    def test_a_pattern_above_the_log_window_does_not_match(self):
-        self.job_log(log_lines(2500, 500, 'runner process exited'))
+    def test_a_pattern_at_the_top_of_a_long_log_matches(self):
+        # There is no window. An infrastructure failure in the first of a
+        # deep patch test's tox envs is tens of thousands of lines above the
+        # end, under the later branches' test output, and a tail of the log
+        # missed exactly that: run 52453672853's galaxy 503 sat 27,000 lines
+        # from the end of a 28,000-line log.
+        self.job_log(log_lines(30000, 1, 'runner process exited'))
+        self.assert_retried(self.run_script())
+
+    def test_an_unreachable_galaxy_retries_the_failed_jobs(self):
+        # The upstream kolla pep8 env's ansible-galaxy, before it installs
+        # anything. Run 52453672853 failed this way on two attempts.
+        self.annotations('Process completed with exit code 1.\n')
+        self.job_log(log_lines(
+            30000, 1166,
+            '2026-12-29T06:14:02.1Z [ERROR]: Error when finding available api versions from '
+            'default (https://galaxy.ansible.com) (HTTP Code: 503, Message: Service Unavailable)'))
         proc = self.run_script()
-        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
-        self.assertEqual([], self.writes())
-        self.assertIn('No infrastructure failures detected', proc.stdout)
+        self.assert_retried(proc)
+        self.assertIn('matching: Error when finding available api versions from default', proc.stdout)
 
     def test_a_failure_with_no_pattern_writes_nothing(self):
         self.annotations('Process completed with exit code 1.\n')
