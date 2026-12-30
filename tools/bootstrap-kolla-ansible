@@ -96,15 +96,17 @@ else
     ls -lrth
     echo
 
+    echo -e "${H2}Pin Ansible collections to git sources${Color_Off}"
+    # This runs before the install because pip copies the file into the venv
+    # prefix, which is where install-deps reads it, and the copy must be the
+    # pinned one. install-deps below installs what requirements-core.yml names, which is
+    # Ansible Galaxy unless this rewrites it first.
+    "${topdir}/tools/pin-collections-to-git.py" "${topsrcdir}/kolla-ansible/requirements-core.yml"
+    echo
+
     echo -e "${H2}Install patched Kolla-Ansible${Color_Off}"
     cd "${topsrcdir}/kolla-ansible"
     pip3 install -e .
-    echo
-
-    echo -e "${H2}Pin Ansible collections to git sources${Color_Off}"
-    # install-deps below installs what requirements-core.yml names, which is
-    # Ansible Galaxy unless this rewrites it first.
-    "${topdir}/tools/pin-collections-to-git.py" "${topsrcdir}/kolla-ansible/requirements-core.yml"
     echo
 
     echo -e "${H2}Install Kolla-Ansible dependencies${Color_Off}"

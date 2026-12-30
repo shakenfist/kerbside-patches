@@ -14,9 +14,9 @@ It runs anyway, because that is the assertion the lane otherwise lacks: a
 single entry still naming Galaxy, whether upstream reverts their change or
 adds a collection without one, stops the bootstrap here rather than in an
 ansible-galaxy call half an hour into the deploy. tools/bootstrap-kolla-ansible
-runs it against the assembled tree, which is the copy install-deps reads:
-kolla-ansible is installed from that tree with "pip install -e", and an
-editable install resolves its data files to the source directory.
+runs it against the assembled tree before "pip install -e": install-deps reads
+the copy of the file installed under the virtualenv's share directory, and
+that copy is made at install time.
 
 The pins it writes are the ones patch199 vendors into the deployer image, so
 for those entries the two deploy lanes install the same collection versions.
@@ -198,9 +198,12 @@ def main():
         print('%s: %s' % (args.requirements, e), file=sys.stderr)
         return 1
 
-    with open(args.requirements, 'w', encoding='utf-8') as f:
-        f.write('---\n')
-        yaml.safe_dump({'collections': collections}, f, default_flow_style=False, sort_keys=False)
+    if collections != requirements['collections']:
+        with open(args.requirements, 'w', encoding='utf-8') as f:
+            f.write('---\n')
+            yaml.safe_dump({'collections': collections}, f, default_flow_style=False, sort_keys=False)
+    else:
+        report.append('nothing to change, file left as it was')
 
     for line in report:
         print(line)

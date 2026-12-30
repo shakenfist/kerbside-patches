@@ -216,7 +216,8 @@ repos:
 
   # The collection pinner imports PyYAML, as the install-deps it prepares for
   # does, and its tests clone nothing: they check the pins against the bounds
-  # Kolla-Ansible's own requirements file declares.
+  # in a copy of Kolla-Ansible's requirements-core.yml embedded in the test,
+  # which needs refreshing when upstream's file changes.
   - repo: local
     hooks:
       - id: pin-collections-to-git-tests
