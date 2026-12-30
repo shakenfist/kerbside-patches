@@ -14,11 +14,14 @@ It runs anyway, because that is the assertion the lane otherwise lacks: a
 single entry still naming Galaxy, whether upstream reverts their change or
 adds a collection without one, stops the bootstrap here rather than in an
 ansible-galaxy call half an hour into the deploy. tools/bootstrap-kolla-ansible
-runs it against the assembled tree, which is the copy install-deps reads,
-because kolla-ansible is installed from that tree with "pip install -e".
+runs it against the assembled tree, which is the copy install-deps reads:
+kolla-ansible is installed from that tree with "pip install -e", and an
+editable install resolves its data files to the source directory.
 
 The pins it writes are the ones patch199 vendors into the deployer image, so
-either way the two deploy lanes install the same collection versions.
+for those entries the two deploy lanes install the same collection versions.
+An entry upstream already pinned keeps upstream's tag, and the report says
+when that differs from the image's.
 
 Every pin written is checked against the bound the requirements file itself
 declares, and a collection with no pin here is an error rather than an entry
@@ -58,6 +61,7 @@ PINS = {
 # A git install resolves no dependencies of its own, so a dependency of a
 # pinned collection has to be asked for in its own right.
 DEPENDENCIES = {
+    'ansible.netcommon': ('ansible.utils',),
     'community.docker': ('community.library_inventory_filtering_v1',),
     'community.general': ('community.library_inventory_filtering_v1',),
 }
@@ -120,6 +124,16 @@ def repository_key(name):
     return key[:-len('.git')] if key.endswith('.git') else key
 
 
+def _image_difference(entry):
+    """Return a report suffix when an existing git pin is not the tag the deployer image vendors."""
+    for repository, tag in PINS.values():
+        if repository_key(repository) == repository_key(entry['name']):
+            if str(entry.get('version')) != tag:
+                return ' (the deployer image has %s, this has %s)' % (tag, entry.get('version'))
+            break
+    return ''
+
+
 def pin_collections(requirements):
     """Return (collections, report) with every Galaxy entry pinned to git.
 
@@ -128,6 +142,9 @@ def pin_collections(requirements):
     """
     if not isinstance(requirements, dict) or not isinstance(requirements.get('collections'), list):
         raise PinError('no collections list to pin')
+    extra = sorted(str(key) for key in requirements if key != 'collections')
+    if extra:
+        raise PinError('top-level keys other than "collections" would be lost by the rewrite: %s' % ', '.join(extra))
     if not requirements['collections']:
         raise PinError('the collections list is empty')
 
@@ -140,7 +157,7 @@ def pin_collections(requirements):
         name = entry['name']
         if entry.get('type') == 'git':
             pinned.append(entry)
-            report.append('%s is already a git source, left alone' % name)
+            report.append('%s is already a git source, left alone%s' % (name, _image_difference(entry)))
             continue
         if name not in PINS:
             raise PinError('no git pin for collection "%s": add one to PINS, with a tag inside the bound '
@@ -173,12 +190,11 @@ def main():
     parser.add_argument('requirements', help='path to the requirements-core.yml of the tree being deployed')
     args = parser.parse_args()
 
-    with open(args.requirements, 'r', encoding='utf-8') as f:
-        requirements = yaml.safe_load(f)
-
     try:
+        with open(args.requirements, 'r', encoding='utf-8') as f:
+            requirements = yaml.safe_load(f)
         collections, report = pin_collections(requirements)
-    except PinError as e:
+    except (OSError, yaml.YAMLError, PinError) as e:
         print('%s: %s' % (args.requirements, e), file=sys.stderr)
         return 1
 

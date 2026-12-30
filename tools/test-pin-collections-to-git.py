@@ -53,9 +53,10 @@ collections:
     version: <2
 """
 
-# The same file as kolla-ansible has it from d77379d12, where upstream
-# answered the outage in the tree rather than only in its CI. The lane this
-# runs in meets this shape, not MASTER, until upstream reverts it.
+# An excerpt of the file kolla-ansible has from d77379d12, where upstream
+# answered the outage in the tree rather than only in its CI: enough entries
+# to exercise the left-alone and dependency-already-present paths. The lane
+# meets the full file, not MASTER, until upstream reverts it.
 UPSTREAM_GIT = """---
 collections:
   - name: https://github.com/ansible-collections/ansible.netcommon
@@ -105,6 +106,26 @@ class PinCollectionsTestCase(unittest.TestCase):
             repository, tag = pin.PINS[entry['name']]
             self.assertTrue(pin.satisfies(tag, entry['version']),
                             '%s %s is outside %s' % (entry['name'], tag, entry['version']))
+
+    def test_pins_match_the_collections_patch199_vendors(self):
+        with open(os.path.join(HERE, '..', '_patches', 'patch199-kolla-ansible-deployer-image.patch'),
+                  encoding='utf-8') as f:
+            lines = [line[1:] for line in f if line.startswith('+')]
+        vendored = {}
+        current = None
+        for line in lines:
+            if line.startswith('kolla-ansible-plugin-ansible-collection-kolla'):
+                current = None
+            elif line.startswith('kolla-ansible-plugin-'):
+                current = {}
+                vendored[line.rstrip(':\n')] = current
+            elif current is not None and line.strip().startswith(('reference:', 'location:')):
+                key, value = line.strip().split(':', 1)
+                current.setdefault(key, value.strip().strip('"'))
+        self.assertEqual(len(pin.PINS), len(vendored))
+        ours = {(pin.repository_key(repo), tag) for repo, tag in pin.PINS.values()}
+        theirs = {(pin.repository_key(v['location']), v['reference']) for v in vendored.values()}
+        self.assertEqual(ours, theirs)
 
     def test_master_is_rewritten_entirely_to_git(self):
         collections = pinned(MASTER)
@@ -199,6 +220,24 @@ class MainTestCase(unittest.TestCase):
         once = self.read()
         self.assertEqual(0, self.run_main())
         self.assertEqual(once, self.read())
+
+    def test_other_top_level_keys_are_refused_not_dropped(self):
+        text = MASTER + 'roles:\n  - name: example.role\n'
+        self.write(text)
+        self.assertEqual(1, self.run_main())
+        self.assertEqual(text, self.read())
+
+    def test_a_missing_file_is_reported_not_a_traceback(self):
+        self.assertFalse(os.path.exists(self.path))
+        self.assertEqual(1, self.run_main())
+
+    def test_an_upstream_pin_that_differs_from_the_image_is_reported(self):
+        self.write(UPSTREAM_GIT)
+        out = io.StringIO()
+        with mock.patch('sys.argv', ['pin-collections-to-git.py', self.path]):
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(0, pin.main())
+        self.assertIn('the deployer image has 12.6.8, this has 13.5.2', out.getvalue())
 
     def test_a_refusal_leaves_the_file_as_it_was(self):
         text = MASTER + '  - name: example.unknown\n    source: https://galaxy.ansible.com\n    version: <2\n'

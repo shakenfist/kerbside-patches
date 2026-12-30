@@ -488,14 +488,15 @@ small: about two seconds more per call before Ansible starts, and 18s
 and one of them failed the job. Durations depend on the cluster's load
 and are noisy.
 
-Galaxy stopped being a dependency of the venv lane during the outage
-that began on 2026-12-26. Upstream pinned Kolla-Ansible's collection
-requirements to git sources, and `bootstrap-kolla-ansible` no longer
-upgrades `ansible.posix` from Galaxy before `install-deps`; what it
-does instead is check, with `tools/pin-collections-to-git.py`, that
-nothing in those requirements still names galaxy.ansible.com, pinning
-any entry that does. The venv lane clones the collections on every
-deploy; the launcher's are baked into the deployer image.
+Neither deploy lane depends on Galaxy. The venv lane clones the
+collections from git on every deploy, and `bootstrap-kolla-ansible` runs
+`tools/pin-collections-to-git.py` to check that nothing in Kolla-Ansible's
+`requirements-core.yml` still names galaxy.ansible.com, pinning any entry
+that does. The launcher's collections are baked into the deployer image.
+The two lanes install the same versions for entries the tool rewrites; an
+entry upstream already pinned to git keeps upstream's tag, which can differ
+from the image's, and the tool reports when it does. This followed the
+Galaxy outage that began on 2026-12-26.
 
 The numbers come from:
 
