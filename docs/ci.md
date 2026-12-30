@@ -536,9 +536,11 @@ them in a working tree it does not commit; only when that changed a
 patch, an `ORDER` or `series.yaml` does it cut a branch, commit the bump
 and the change together, and open a `daily-rebase-<date>` PR carrying the
 changelog. A day on which every patch still applies unchanged ends green
-with no branch and no PR, which is the ordinary day. The pinned SHAs then
-move on the bump above rather than here, so a run that opens nothing has
-still done its job: it proved the patches apply.
+with no branch and no PR, which is the ordinary day. On such a day the
+pinned SHAs move on the bump above, so a run that opens nothing has still
+done its job: it proved the patches apply. On a day it does open a PR it
+carries its own `*/config.yaml` bump, so a sha-bump PR open at the same
+time will conflict and the second to land needs a manual rebase.
 
 A day whose patches failed and could not be fixed opens no PR either. The
 fixer stages what it managed before giving up, and a PR carrying half a
