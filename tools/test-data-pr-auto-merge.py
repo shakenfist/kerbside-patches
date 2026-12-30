@@ -56,7 +56,9 @@ FORBIDDEN = ('--admin', '--merge', '--squash', '--rebase', '-m', '-s', '-r', 'me
 # path turned into _, plus fx/api-<path>.page2 when --paginate is given; a
 # path with no fixture fails, as an API error would. `gh pr view <N> --json
 # <fields>` is answered from fx/pr-view-<N>-<fields>, failing with none.
-# `gh pr list` prints fx/pr-list. `gh pr create` records fx/pr-create-number
+# `gh pr list` prints fx/pr-list, except that with `--state open` it prints
+# nothing when fx/pr-list-closed exists, standing in for a head whose pull
+# request is merged or closed. `gh pr create` records fx/pr-create-number
 # as the pull request the list now shows and prints its URL, unless
 # fx/pr-create-fails exists, in which case it fails either way (the create
 # took effect only if there is a number). `gh pr merge` exits with
@@ -385,6 +387,15 @@ class CreateDataPrTestCase(GhStubTestCase):
         proc = self.run_create()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertTrue([c for c in self.calls() if c[:2] == ['pr', 'create']])
+
+    def test_a_failed_create_is_rescued_by_a_closed_pull_request(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create()
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual(['77'], self.helper_calls())
+        self.assertIn('exists despite the error', proc.stdout)
 
     def test_a_created_pull_request_is_queued(self):
         self.fixture('pr-create-number', '78\n')

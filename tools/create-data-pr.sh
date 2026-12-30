@@ -89,6 +89,8 @@ fi
 # pre-create probe only counts an open one, because a head branch reused
 # after its pull request was merged or closed (the daily rebase's is named
 # for the date) still needs a new pull request for what was just pushed.
+# The first result is the newest pull request, because gh lists by creation
+# date descending; that is what makes an all-state answer the one just made.
 existing_pr() {
     gh pr list --repo "$repo" --head "$head_branch" --state "${1:-all}" \
         --json number --jq '.[0].number // empty' 2>/dev/null
