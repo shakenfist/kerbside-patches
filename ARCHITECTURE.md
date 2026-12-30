@@ -18,7 +18,7 @@ kerbside-patches/
     .github/
         workflows/
             functional-tests.yml  # CI: the one gated workflow
-            daily-rebase-checks.yml  # Daily upstream rebase
+            daily-rebase-checks.yml  # Dispatch-only upstream rebase check
             sha-bump.yml  # Dispatch-only upstream SHA bump
             local-container-builds.yml  # Local build (reusable)
             rebase-tests.yml  # Patch tests (reusable)
@@ -405,11 +405,18 @@ See `docs/security-scanning.md` for the scanning half.
 
 ### Daily Rebase
 
-`daily-rebase-checks.yml` runs daily to keep patches current
-with upstream. It updates source SHAs, tests patches, and
-uses Claude Code to auto-fix failures when possible. The
-resulting PR includes a summary of upstream commits pulled
-in for each project (short hashes and oneline messages).
+`daily-rebase-checks.yml` keeps the patches current with
+upstream. It has no schedule and is dispatched by the Shaken
+Fist conductor's periodic tier. It updates source SHAs, tests
+the patches against them and uses Claude Code to auto-fix
+failures when possible, all in a working tree it does not
+commit. Only a run that changed a patch, an `ORDER` or
+`series.yaml` cuts a branch and opens a PR, which then carries
+the SHA bump, the regenerated `README.md` and a summary of the
+upstream commits pulled in for each project (short hashes and
+oneline messages). Every other run ends green having opened
+nothing, and an unfixable patch reports through an issue
+instead.
 
 `sha-bump.yml` is the SHA-bump half on its own: it has no
 schedule and is dispatched by the Shaken Fist conductor's
@@ -417,9 +424,8 @@ periodic tier. It runs `_build/bump-source-shas.sh`, and only
 when a `config.yaml` moved does it regenerate `README.md`, push
 a `sha-bump-<date>-<run id>` branch and open a PR carrying the
 upstream changelog. That PR runs the bump tier when one of the
-three watched repositories moved. Until the daily rebase is
-narrowed to testing only, both can bump the same SHAs; see
-`docs/ci.md`.
+three watched repositories moved. It is what moves the pins
+between rebase checks that changed nothing; see `docs/ci.md`.
 
 ### CI Reliability Reporting
 

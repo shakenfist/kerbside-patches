@@ -110,7 +110,8 @@ def problems(root):
 
     # A series ends by merging, patch by patch, until its ORDER is empty.
     # Nothing else notices that, so the series would sit there applying
-    # nothing while its config.yaml pinned a source_sha that moves daily.
+    # nothing while its config.yaml pinned a source_sha that every SHA bump
+    # moves again.
     for name in sorted(directories):
         empty = not series.order_patches(root, name)
         if empty and name not in pinned:

@@ -208,8 +208,10 @@ Other workflows:
   debian-13 and rocky-9 VM runners
 - `local-container-builds.yml` -- tests local builds work; called
   from `functional-tests.yml` as `Local build`, and dispatchable
-- `daily-rebase-checks.yml` -- daily upstream rebase with
-  Claude-assisted patch fixing
+- `daily-rebase-checks.yml` -- dispatch-only (the conductor's
+  periodic tier); applies the patches to the latest upstream with
+  Claude-assisted fixing, and opens a PR only when that changed a
+  patch, an `ORDER` or `series.yaml`
 - `sha-bump.yml` -- dispatch-only (the conductor's periodic tier);
   bumps the pinned upstream SHAs and opens a PR, or ends green with
   none if nothing moved. No patch is tested by it; the PR's own CI

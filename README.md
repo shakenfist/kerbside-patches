@@ -29,10 +29,13 @@ The contributions tracked here fall into three groups:
 The rest are ancillary changes -- things which helped me debug along the way,
 and that sort of thing.
 
-These patches last successfully applied via CI on 29 December 2026. When this occurs,
-the SHAs the patches were applied to for each project are recorded in the
-relevant config.yaml file, and will be used for patch applications until
-updated.
+The SHAs the patches were applied to for each project are recorded in the
+relevant config.yaml file, and are used for patch applications until updated.
+They were last updated on 29 December 2026, with every patch applying cleanly to
+them. CI applies the patches to the recorded SHAs on every pull request that
+touches the patches or the pinned SHAs, and on each dispatch of the rebase
+check, so by the time you read this they have
+usually been verified again since.
 
 # Status
 

@@ -8,10 +8,6 @@ name: Bump the pinned upstream SHAs
 # nothing to say, and an empty pull request would spend a full functional CI
 # run saying it.
 #
-# Transition: daily-rebase-checks.yml still bumps the same SHAs until a later
-# change narrows it to testing only. Until then the two can each propose a bump
-# for one upstream movement; see docs/ci.md.
-#
 # The workflow's own GITHUB_TOKEN is unused. Every operation here -- the
 # checkout, the branch push and the pull request -- authenticates as
 # DAILY_REBASE_TOKEN, which carries its own scope.

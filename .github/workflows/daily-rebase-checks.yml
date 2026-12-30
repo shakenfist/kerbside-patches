@@ -1,17 +1,27 @@
 name: Ensure patches still apply once a day
 
-# Unused. Every operation here -- the checkout, the branch push, the pull
-# request and the issue -- authenticates as DAILY_REBASE_TOKEN, which
-# carries its own scope. The checkout has to take the token explicitly
-# because actions/checkout persists whatever token it used into
-# .git/config, and that is what the later "git push" authenticates with.
+# The Shaken Fist conductor's periodic tier dispatches this workflow, which is
+# why it carries no cron of its own: the cadence lives with the conductor so
+# that one scheduler decides when this repository's periodic lanes run.
+#
+# The SHAs are bumped and the patches tested in a working tree left dirty on
+# purpose, and nothing is committed unless the rebase changed a patch, an ORDER
+# or series.yaml. A day on which every patch applies unchanged ends green with
+# no branch, no commit and no pull request; sha-bump.yml moves the pinned SHAs
+# on its own cadence, so staying silent here loses nothing. A day whose patches
+# could not be fixed opens no pull request either, and reports through the
+# issue the last step files.
+#
+# The workflow's own GITHUB_TOKEN is unused. Every operation here -- the
+# checkout, the branch push, the pull request and the issue -- authenticates as
+# DAILY_REBASE_TOKEN, which carries its own scope. The checkout has to take the
+# token explicitly because actions/checkout persists whatever token it used
+# into .git/config, and that is what the later "git push" authenticates with.
 permissions:
   contents: read
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 15 * * *'   # utc
 
 jobs:
   daily-rebase:
@@ -42,16 +52,17 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.DAILY_REBASE_TOKEN }}
 
-      - name: Create rebase branch and bump SHAs
+      # The bump is left uncommitted on purpose, and so is whatever the rebase
+      # step stages on top of it: the branch and the commits are made further
+      # down, only on a day that changed something worth carrying. The
+      # changelog is written outside the checkout so that it survives those
+      # commits without being part of them, and is read again when the pull
+      # request body is built.
+      - name: Bump the pinned SHAs
         env:
           GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
-
-          git checkout -b daily-rebase-${DATESTAMP}
-
-          # Bump the description in README.md
-          sed "s/%%date%%/${DATEPRETTY}/" README.md.tmpl > README.md
 
           # Lock in new daily SHAs
           _build/bump-source-shas.sh 1 \
@@ -62,10 +73,11 @@ jobs:
           git diff
           echo
 
-          echo "Commit changes..."
+          # The commits are made by later steps, each in its own shell. A
+          # --global identity outlives the step that sets it, and this is the
+          # step every run passes through.
           git config --global user.name "shakenfist-bot"
           git config --global user.email "bot@shakenfist.com"
-          git commit -a -m "Daily rebase for ${DATESTAMP}."
 
       - name: Test patches and attempt fixes with Claude
         id: rebase
@@ -106,10 +118,83 @@ jobs:
 
           exit ${rebase_exit_code}
 
+      # The rebase ran against a dirty working tree, and rebase-with-claude.sh
+      # stages a patch fix as it works without committing it, so dirty paths on
+      # their own do not mean there is something worth carrying: a day whose
+      # patches could not be fixed stages a half finished one too. Both tests
+      # therefore have to pass -- the rebase changed a patch, an ORDER or
+      # series.yaml, and the day's work is complete, meaning no patch failed or
+      # one failed and Claude's fix verified. An incomplete day is discarded
+      # with the working tree and reported by the issue below, because a pull
+      # request carrying half a fix invites somebody to merge it.
+      - name: Decide whether anything is worth a pull request
+        id: stage
+        run: |
+          cd ${GITHUB_WORKSPACE}/kerbside-patches
+
+          # A rebase step that failed without reporting failing patches died
+          # for some other reason, and its silence must not read as a quiet
+          # day.
+          if [ "${{ steps.rebase.outcome }}" == "failure" ] &&
+             [ "${{ steps.rebase.outputs.patches_failed }}" != "true" ]; then
+            echo "push=false" >> $GITHUB_OUTPUT
+            msg="daily rebase: the rebase step failed without reporting a patch failure, which is a script or infrastructure error."
+            echo "${msg}"
+            echo "${msg}" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          staged=$(git status --porcelain _patches/ ./*/ORDER series.yaml)
+
+          complete=false
+          if [ "${{ steps.rebase.outputs.patches_failed }}" != "true" ] ||
+             [ "${{ steps.rebase.outputs.fix_succeeded }}" == "true" ]; then
+            complete=true
+          fi
+
+          # A green run that opened no pull request otherwise looks like one
+          # whose later steps were skipped for some other reason, so the
+          # verdict is recorded in the log and the step summary.
+          if [ "${complete}" != "true" ]; then
+            echo "push=false" >> $GITHUB_OUTPUT
+            msg="daily rebase: patches failed and were not fixed, so the issue is the report rather than a pull request."
+          elif [ -n "${staged}" ]; then
+            echo "push=true" >> $GITHUB_OUTPUT
+            msg="daily rebase: the rebase changed what is carried here, opening a pull request."
+          else
+            echo "push=false" >> $GITHUB_OUTPUT
+            msg="daily rebase: every patch applied unchanged, ending without a pull request."
+          fi
+          echo "${msg}"
+          echo "${msg}" >> $GITHUB_STEP_SUMMARY
+
+      # README.md states the date on which the patches last applied against the
+      # SHAs recorded in config.yaml, so it is rewritten by the commit that
+      # writes those SHAs and by no other. Between those commits the date
+      # understates: the patches were last verified by a run more recent than
+      # the date it names. The branch is cut here, before any commit is made,
+      # so each commit below lands on it, and these two paths are committed by
+      # name so that Claude's staged fix stays in the commit that owns it.
+      - name: Create rebase branch and commit the bump
+        if: steps.stage.outputs.push == 'true'
+        run: |
+          cd ${GITHUB_WORKSPACE}/kerbside-patches
+
+          git checkout -B daily-rebase-${DATESTAMP}
+
+          # The bump is empty when the SHAs are already at upstream HEAD, as
+          # they are on a re-dispatch after the previous rebase pull request
+          # has merged. An empty commit fails the step, which
+          # would strand the patch fix below, and the date is not rewritten at
+          # all, having no config.yaml change to travel with.
+          if [ -n "$(git status --porcelain ./*/config.yaml)" ]; then
+            sed "s/%%date%%/${DATEPRETTY}/" README.md.tmpl > README.md
+            git commit -m "Daily rebase for ${DATESTAMP}." \
+                -- ./*/config.yaml README.md
+          fi
+
       - name: Commit Claude's patch fixes
-        if: |
-          steps.rebase.outputs.patches_failed == 'true' &&
-          steps.rebase.outputs.fix_succeeded == 'true'
+        if: steps.stage.outputs.push == 'true'
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
@@ -130,6 +215,7 @@ jobs:
       # paths by name rather than the whole index keeps a half finished fix,
       # which Claude stages as it works, out of this commit.
       - name: Commit reaped series
+        if: steps.stage.outputs.push == 'true'
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
@@ -142,7 +228,7 @@ jobs:
           Every patch of these series has merged upstream, so the daily
           rebase dropped the last of them from the series' ORDER. What is
           left applies nothing, while its config.yaml pins a source SHA that
-          moves every day for no reason.
+          every bump moves again.
 
           Reaped: $(echo ${reaped} | tr '\n' ' ')
 
@@ -152,6 +238,7 @@ jobs:
           fi
 
       - name: Push branch and create PR
+        if: steps.stage.outputs.push == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
         run: |
@@ -171,25 +258,20 @@ jobs:
           \`\`\`"
           fi
 
-          # Determine PR body based on what happened
+          # Only a complete day reaches this step, so the unfixable case has
+          # no body text here: it files an issue and opens nothing.
           if [ "${{ steps.rebase.outputs.patches_failed }}" == "true" ]; then
-            if [ "${{ steps.rebase.outputs.fix_succeeded }}" == "true" ]; then
-              pr_body="A daily rebase was attempted.
+            pr_body="A daily rebase was attempted.
 
           **Note:** Some patches failed to apply with the new upstream SHAs.
           Claude Code automatically fixed the patches.
 
           Please review the patch changes carefully before merging.${changelog}"
-            else
-              pr_body="A daily rebase was attempted.
-
-          **Warning:** Some patches failed to apply and Claude Code was
-          unable to fix them automatically. Manual intervention is required.
-
-          See the workflow logs for details about which patches failed.${changelog}"
-            fi
           else
-            pr_body="A daily rebase was attempted. All patches applied successfully.${changelog}"
+            pr_body="A daily rebase was attempted. Every patch applied with the
+          new upstream SHAs, and this pull request carries what the rebase
+          changed anyway: the reaping of a series whose patches have all
+          merged upstream.${changelog}"
           fi
 
           echo "Create a PR..."
@@ -236,7 +318,9 @@ jobs:
             ${failures}
             \`\`\`
 
-            Please review and fix manually. The daily rebase PR has been created but will fail CI until patches are fixed.
+            Please review and fix manually. No pull request was opened for this run: the
+            fixer stages what it managed before giving up, and a pull request carrying
+            half a fix invites somebody to merge it. This issue is the whole of the report.
 
             See [workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}) for details.`,
               labels: ['rebase-failure', 'needs-attention']
