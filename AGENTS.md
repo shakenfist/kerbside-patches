@@ -39,11 +39,12 @@ The Python that pre-commit lints (flake8, 120 columns) is whatever the
 flake8 hook's `files` regex in `.pre-commit-config.yaml` names; add a
 new tool there, with its unit tests as a hook of their own.
 
-Growing a source file past 1,500 lines, or a comment block past 15,
-needs a hand edit to `tools/source-size-baseline` or
-`tools/comment-block-baseline` in the same pull request, with the
-reason in its description; the `source-size-ratchet` hook fails
-otherwise. See
+A source file crossing 1,500 lines, or growing more than 5% past its
+entry, needs a hand edit to `tools/source-size-baseline`; a comment
+block over 15 lines is exact, with no headroom, in
+`tools/comment-block-baseline`. Make either edit in the same pull
+request, with the reason in its description; the `source-size-ratchet`
+hook fails otherwise. See
 [docs/script-reference.md](docs/script-reference.md#the-source-size-baselines).
 
 ## Key Patterns

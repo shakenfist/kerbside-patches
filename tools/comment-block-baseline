@@ -11,10 +11,10 @@
 # request description why it should stay that long.
 # Comments here are not preserved when the tool rewrites this file.
 
+17 17 .github/workflows/daily-rebase-checks.yml
 91 31 .github/workflows/functional-tests.yml
 111 55 .github/workflows/pr-re-review.yml
 18 18 .github/workflows/pr-retest.yml
-18 18 .github/workflows/sha-bump.yml
 24 24 .gitleaks.toml
 18 18 _build/build-containers.sh
 17 17 _build/calculate-container-hash.sh
