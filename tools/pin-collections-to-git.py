@@ -4,8 +4,7 @@
 "kolla-ansible install-deps" installs the collections requirements-core.yml
 names. This tool rewrites every entry that is not already a git source to one,
 using the tags patch199 vendors into the deployer image, so the two deploy lanes
-install the same versions and neither depends on Ansible Galaxy (down with HTTP
-503 from 2026-12-26). An entry with no pin here is an error, as is any entry
+install the same versions and neither depends on Ansible Galaxy. An entry with no pin here is an error, as is any entry
 type this tool cannot map to a pin, and it stops the bootstrap here rather than
 in an ansible-galaxy call half an hour into the deploy. Entries that already use
 git are left alone whatever tag they carry, and the report says when that
@@ -29,10 +28,13 @@ Usage:
 
 import argparse
 import operator
+import os
 import sys
 
 import yaml
 
+# Pins are tags, not commit SHAs: the deploy trusts the upstream collection
+# repositories not to move a tag (docs/deployer-launcher.md).
 # Collection to (git repository, tag), from the kolla-ansible-plugin-*
 # entries patch199 adds to kolla/common/sources.yaml. A tag here is checked
 # against the requirements file's bound before it is written, but not that it
@@ -125,6 +127,14 @@ def _image_difference(entry):
     return ''
 
 
+def _dependencies_of(entry):
+    """Return the dependencies of a git entry that is one of the pinned collections."""
+    for name, (repository, _) in PINS.items():
+        if repository_key(repository) == repository_key(entry['name']):
+            return DEPENDENCIES.get(name, ())
+    return ()
+
+
 def pin_collections(requirements):
     """Return (collections, report) with every Galaxy entry pinned to git.
 
@@ -143,16 +153,19 @@ def pin_collections(requirements):
     report = []
     needed = []
     for entry in requirements['collections']:
-        if not isinstance(entry, dict) or not entry.get('name'):
+        if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name']:
             raise PinError('a collections entry has no name: %r' % (entry,))
         name = entry['name']
         if entry.get('type') == 'git':
             pinned.append(entry)
+            needed.extend(_dependencies_of(entry))
             report.append('%s is already a git source, left alone%s' % (name, _image_difference(entry)))
             continue
         if name not in PINS:
             raise PinError('no git pin for collection "%s": add one to PINS, with a tag inside the bound '
-                           'this file declares for it' % name)
+                           'this file declares for it, and vendor it as a kolla-ansible-plugin-* source in '
+                           '_patches/patch199-kolla-ansible-deployer-image.patch (sources.yaml, '
+                           'kolla_build_sources and the zuul.d/base.yaml override-checkout)' % name)
         bound = entry.get('version')
         if not bound:
             raise PinError('collection "%s" declares no version bound' % name)
@@ -190,9 +203,11 @@ def main():
         return 1
 
     if collections != requirements['collections']:
-        with open(args.requirements, 'w', encoding='utf-8') as f:
-            f.write('---\n')
-            yaml.safe_dump({'collections': collections}, f, default_flow_style=False, sort_keys=False)
+        text = '---\n' + yaml.safe_dump({'collections': collections}, default_flow_style=False, sort_keys=False)
+        temporary = args.requirements + '.tmp'
+        with open(temporary, 'w', encoding='utf-8') as f:
+            f.write(text)
+        os.replace(temporary, args.requirements)
     else:
         report.append('nothing to change, file left as it was')
 

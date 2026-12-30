@@ -497,6 +497,11 @@ deployer image. The two lanes install the same versions for entries the tool
 rewrites; an entry upstream already pinned to git keeps upstream's tag, which
 can differ from the image's, and the tool reports when it does.
 
+The pins are git tags, not commit SHAs: a deploy trusts the upstream
+collection repositories not to move a tag, and a git install has no checksum
+check. This replaced Galaxy, which was down with HTTP 503 from 2026-12-26,
+and which served unpinned latest releases before the pins.
+
 The numbers come from:
 
 ```

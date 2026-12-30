@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for pin-collections-to-git.py.
 
-MASTER is Kolla-Ansible's requirements-core.yml as it stands on master, so
+MASTER is a snapshot of Kolla-Ansible's requirements-core.yml, so
 the test that every pin satisfies its bound is a test of the pins this
 repository will really install, not of the comparison alone. The rest pin
 the refusals: a collection with no pin, a pin outside its bound, and a file
@@ -15,6 +15,7 @@ Usage:
 import contextlib
 import io
 import os
+import re
 import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -53,15 +54,16 @@ collections:
     version: <2
 """
 
-# An excerpt of the file kolla-ansible has from d77379d12, where upstream
-# answered the outage in the tree rather than only in its CI: enough entries
-# to exercise the left-alone and dependency-already-present paths. The lane
-# meets the full file, not MASTER, until upstream reverts it.
+# An excerpt of a requirements file whose entries are already git sources:
+# enough to exercise the left-alone and dependency-already-present paths.
 UPSTREAM_GIT = """---
 collections:
   - name: https://github.com/ansible-collections/ansible.netcommon
     type: git
     version: v8.8.1
+  - name: https://github.com/ansible-collections/ansible.utils
+    type: git
+    version: v6.1.1
   - name: https://github.com/ansible-collections/community.general
     type: git
     version: 13.5.2
@@ -72,6 +74,35 @@ collections:
 """
 
 FILTERING = 'https://github.com/ansible-collections/community.library_inventory_filtering.git'
+
+
+def patch199_sections():
+    """Return the text patch199 gives each file it touches, with the diff markers removed."""
+    with open(os.path.join(HERE, '..', '_patches', 'patch199-kolla-ansible-deployer-image.patch'),
+              encoding='utf-8') as f:
+        text = f.read()
+    sections = {}
+    for chunk in re.split(r'^diff --git ', text, flags=re.MULTILINE)[1:]:
+        header, _, body = chunk.partition('\n')
+        path = header.split(' b/')[-1]
+        sections[path] = '\n'.join(line[1:] for line in body.split('\n') if line[:1] in (' ', '+'))
+    return sections
+
+
+def patch199_vendored_sources():
+    """Return the kolla-ansible-plugin-* sources patch199 adds, other than the kolla collection itself."""
+    vendored = {}
+    current = None
+    for line in patch199_sections()['kolla/common/sources.yaml'].split('\n'):
+        if line.startswith('kolla-ansible-plugin-ansible-collection-kolla'):
+            current = None
+        elif line.startswith('kolla-ansible-plugin-'):
+            current = {}
+            vendored[line.rstrip(':')] = current
+        elif current is not None and line.strip().startswith(('reference:', 'location:')):
+            key, value = line.strip().split(':', 1)
+            current.setdefault(key, value.strip().strip('"'))
+    return vendored
 
 
 def pinned(text):
@@ -108,24 +139,22 @@ class PinCollectionsTestCase(unittest.TestCase):
                             '%s %s is outside %s' % (entry['name'], tag, entry['version']))
 
     def test_pins_match_the_collections_patch199_vendors(self):
-        with open(os.path.join(HERE, '..', '_patches', 'patch199-kolla-ansible-deployer-image.patch'),
-                  encoding='utf-8') as f:
-            lines = [line[1:] for line in f if line.startswith('+')]
-        vendored = {}
-        current = None
-        for line in lines:
-            if line.startswith('kolla-ansible-plugin-ansible-collection-kolla'):
-                current = None
-            elif line.startswith('kolla-ansible-plugin-'):
-                current = {}
-                vendored[line.rstrip(':\n')] = current
-            elif current is not None and line.strip().startswith(('reference:', 'location:')):
-                key, value = line.strip().split(':', 1)
-                current.setdefault(key, value.strip().strip('"'))
+        vendored = patch199_vendored_sources()
         self.assertEqual(len(pin.PINS), len(vendored))
         ours = {(pin.repository_key(repo), tag) for repo, tag in pin.PINS.values()}
         theirs = {(pin.repository_key(v['location']), v['reference']) for v in vendored.values()}
         self.assertEqual(ours, theirs)
+
+    def test_patch199_names_each_pin_consistently_in_zuul_and_the_build_sources(self):
+        sections = patch199_sections()
+        zuul = sections['zuul.d/base.yaml']
+        mapping = sections['roles/kolla-build-config/defaults/main.yml']
+        for source, details in patch199_vendored_sources().items():
+            path = '/'.join(pin.repository_key(details['location']).split('/')[-2:])
+            match = re.search(r'name: %s\n\s+override-checkout: (\S+)' % re.escape(path), zuul)
+            self.assertIsNotNone(match, '%s has no override-checkout in zuul.d/base.yaml' % path)
+            self.assertEqual(details['reference'], match.group(1), path)
+            self.assertIn(source, mapping, '%s is not in kolla_build_sources' % source)
 
     def test_master_is_rewritten_entirely_to_git(self):
         collections = pinned(MASTER)
@@ -151,8 +180,23 @@ class PinCollectionsTestCase(unittest.TestCase):
     def test_one_galaxy_entry_among_pinned_ones_is_still_rewritten(self):
         text = UPSTREAM_GIT + '  - name: ansible.posix\n    source: https://galaxy.ansible.com\n    version: <3\n'
         collections = pinned(text)
-        self.assertEqual(4, len(collections))
+        self.assertEqual(5, len(collections))
         self.assertNotIn('galaxy.ansible.com', str(collections))
+
+    def test_a_git_pin_of_a_collection_with_a_dependency_still_gets_the_dependency(self):
+        text = UPSTREAM_GIT.replace(
+            '  # Dependency of community.docker and community.general\n'
+            '  - name: https://github.com/ansible-collections/community.library_inventory_filtering\n'
+            '    type: git\n    version: 1.1.5\n', '')
+        self.assertNotIn('library_inventory_filtering', text)
+        names = [entry['name'] for entry in pinned(text)]
+        self.assertEqual(1, len([name for name in names if 'library_inventory_filtering' in name]))
+
+    def test_a_name_that_is_not_a_string_is_refused(self):
+        for text in ('---\ncollections:\n  - name: 1.2\n    type: git\n    version: v1\n',
+                     '---\ncollections:\n  - name: 1.2\n    version: <3\n'):
+            with self.assertRaises(pin.PinError):
+                pinned(text)
 
     def test_a_git_entry_is_left_alone(self):
         text = """---

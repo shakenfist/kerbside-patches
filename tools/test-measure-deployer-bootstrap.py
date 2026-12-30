@@ -74,12 +74,20 @@ def venv_log(pin=85.0, deps=492.0, deps_lines=(), pin_lines=(), after=None, fini
     log.header('Prepare for \'rocky\' distro')
     log.header('Make venv', 1.0)
     log.header('Install dependencies', 1.5)
-    log.header('Upgrade the POSIX ansible collection' if old_header else 'Pin Ansible collections to git sources',
-               28.0)
-    for text in pin_lines:
-        log.line(text, 1)
-    log.header('Install docker python libraries', pin)
-    log.header('Install patched Kolla-Ansible', 0.5)
+    if old_header:
+        log.header('Upgrade the POSIX ansible collection', 28.0)
+        for text in pin_lines:
+            log.line(text, 1)
+        log.header('Install docker python libraries', pin)
+        log.header('Install patched Kolla-Ansible', 0.5)
+    else:
+        # The order bootstrap-kolla-ansible prints them in.
+        log.header('Install docker python libraries', 28.0)
+        log.header('Log state of source', 0.3)
+        log.header('Pin Ansible collections to git sources', 0.2)
+        for text in pin_lines:
+            log.line(text, 1)
+        log.header('Install patched Kolla-Ansible', pin)
     log.header('Install Kolla-Ansible dependencies', 7.8)
     for text in deps_lines:
         log.line(text, 1)
