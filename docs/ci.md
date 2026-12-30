@@ -17,10 +17,10 @@ guards: GitHub's Actions contributor-approval policy here is
 request from any fork sits at `action_required` until somebody with
 write access releases it.
 
-That gate stands in front of all of the lanes rather than inside each
-of them, which is why no job in this repository carries a fork guard
-and why a new job does not need one. It has to be that way round
-here. Every lane that decides a landing runs on the fleet's
+That gate stands in front of every `pull_request` lane rather than
+inside each of them, which is why those jobs carry no fork guard of
+their own and a new `pull_request` job does not need one. It has to be
+that way round here. Every lane that decides a landing runs on the fleet's
 self-hosted runners -- the static pool, and the `vm` pool that builds
 test clouds -- and those runners hold credentials reaching every node
 in the CI mesh. A fork's `pull_request` run executes the workflow
@@ -34,24 +34,40 @@ approves one, releasing a run means running the fork's content, and
 its workflow files, on our infrastructure: read the diff first, the
 workflow changes above all.
 
-The one shape that would escape the gate is a `pull_request_target`
-job which checks out `github.event.pull_request.head.*`. That trigger
-runs with this repository's secrets and no approval prompt, so it
-would hand a fork our credentials. There is no such job here, and
-adding one needs a fork guard of its own.
+The gate covers `pull_request` and nothing else. `pull_request_target`,
+`issue_comment` and `workflow_run` all run from the default branch with
+this repository's secrets and no approval prompt, and a fork
+contributor can comment on their own pull request or cause a
+`workflow_run` to fire. A job on one of those triggers needs a fork
+guard of its own, and a `pull_request_target` job must never check out
+`github.event.pull_request.head.*`. The existing guards are the
+`same_repo` output of `shakenfist/actions/pr-bot-trigger`, which
+`pr-retest.yml` and `pr-re-review.yml` gate their second job on, and
+the same-repository condition on the automated reviewer in
+`functional-tests.yml`. `auto-retry-infra-failures.yml` is a
+`workflow_run` job holding `actions: write` and `pull-requests: write`
+and reaching `DAILY_REBASE_TOKEN`, so read it as carefully as the
+others when it changes.
+
+The approval policy itself is a repository setting that the daily
+`export-repo-config` drift PR does not yet export, so nothing notices it
+reverting to `first_time_contributors`. Until the export covers
+`actions/permissions`, check it by hand.
 
 What approving a run actually starts is listed job by job in
-`.github/fork-exposure.json`: for each self-hosted lane a fork reaches,
-whether it runs the pull request's code, only reads it, or never checks
+`.github/fork-exposure.json`: for each job a fork `pull_request` run can
+reach, whether it runs the pull request's code, only reads it, or never checks
 it out, and why. Read it before approving, because the approval screen
 does not say. Three entries are worth knowing without looking: `Check
 paths` runs the pull request's lane-selection scripts before anything
 else starts, the test clouds deploy images built from its patches and
 then run its `tools/check-*` scripts on the cloud's nodes, and the
 automated lint fixer runs its script with a token that can push. A new
-self-hosted lane needs an entry there; the `fork-inventory` audit fails
-without one, and nothing but a person reading it against the job keeps
-an entry true.
+job a fork `pull_request` run can reach needs an entry there; the
+`fork-inventory` audit fails without one, and nothing but a person
+reading it against the job keeps an entry true. Merge-group-only,
+schedule-only, `issue_comment` and `workflow_run` lanes are deliberately
+absent, because no approval screen precedes them.
 
 The posture is declared for the fleet's consistency audit in
 `.github/fork-posture.json`, which points back at this section.

@@ -37,7 +37,7 @@
   },
   "rebase-tests.yml:check_bot_commit": {
     "exposure": "READS_PR_CODE",
-    "reason": "Checks out the head at depth 1 and reads the last commit's author address with git log, to decide whether the automated lint fixer should run. It runs no file from the checkout: the only thing it reads is git metadata."
+    "reason": "Checks out the merge ref (the default) at depth 1 and reads the author address of its tip commit with git log, to decide whether the automated lint fixer should run. It runs no file from the checkout: the only thing it reads is git metadata."
   },
   "rebase-tests.yml:lint_check": {
     "exposure": "RUNS_PR_CODE",

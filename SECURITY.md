@@ -73,7 +73,8 @@ daily rebase carries it forward from there.
 
 In scope are the patches in this repository, the deployment
 configuration they are applied with (`etc/`, `globals.yml`), and the
-build, CI and helper tooling under `tools/`. See
+build, CI and helper tooling under `_build/` and `tools/`, and the
+`deployer/launcher/` program. See
 [docs/security-scanning.md](docs/security-scanning.md) for what already
 scans them.
 

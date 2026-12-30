@@ -2,7 +2,7 @@
 
 An order to read this repository's code in, and what to look at in
 each part. It is for somebody who has never opened it before.
-[ARCHITECTURE.md](https://github.com/shakenfist/kerbside-patches/blob/develop/ARCHITECTURE.md) is the map of what exists; this
+[ARCHITECTURE.md](../ARCHITECTURE.md) is the map of what exists; this
 is the path through it.
 
 ## Read this first

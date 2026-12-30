@@ -197,7 +197,7 @@ The configured hooks include:
 
 #### The source size baselines
 
-The ratchet reads two baselines under `tools/`, and fails when a file
+The ratchet reads two baselines and their exclude lists under `tools/`, and fails when a file
 is above its entry or crosses a threshold without one. Neither is
 edited by a tool when something grows: that hand edit is the point,
 because it is a one-line diff a reviewer cannot scroll past, and the
@@ -206,8 +206,9 @@ reason for it belongs in the pull request description.
 | File | Holds |
 |------|-------|
 | `tools/source-size-baseline` | Tracked source files over 1,500 lines. Empty here: nothing in this repository is that long |
-| `tools/comment-block-baseline` | Files with a comment block over 15 lines, as `<total> <longest> <path>`. 28 entries, mostly the longer shell scripts in `tools/`, `_build/` and the `upstream/*/rig/` rigs |
+| `tools/comment-block-baseline` | Files with a comment block over 15 lines, as `<total> <longest> <path>`. Mostly the longer shell scripts in `tools/`, `_build/` and the `upstream/*/rig/` rigs |
 | `tools/comment-block-exclude` | Trees the comment pass does not measure, one glob per line with a comment saying why |
+| `tools/source-size-exclude` | The same for the length pass. Not present here; adding one means also adding it to the shellcheck `exclude` regex, as was done for the other tool files |
 
 `globals.yml` and `etc/globals-*.yml` are excluded. They are
 Kolla-Ansible's own `globals.yml`, copied from upstream with a handful
