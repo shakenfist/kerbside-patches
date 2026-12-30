@@ -15,7 +15,8 @@ GIT_CONFIG_GLOBAL point into the temporary directory so that the script's
 
 The workflow half pins that the job runs on merge groups, that the step runs
 the copy from $RUNNER_TEMP, copies every script it needs, and has no
-expressions inside `run:`.
+expressions inside `run:`. It also pins the daily rebase workflow's PR step
+(daily-rebase-checks.yml), which calls the same create helper.
 
 Usage:
     ./test-collect-layer-data-pr.py
@@ -34,6 +35,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'collect-layer-data-pr.sh')
 WORKFLOW = os.path.join(os.path.dirname(HERE), '.github', 'workflows', 'functional-tests.yml')
+DAILY_REBASE_WORKFLOW = os.path.join(os.path.dirname(HERE), '.github', 'workflows', 'daily-rebase-checks.yml')
 
 RUN_ID = '39876200072'
 PR_NUMBER = '1966'
@@ -499,8 +501,7 @@ class CollectLayerDataWorkflowTestCase(unittest.TestCase):
 
 class DailyRebaseWorkflowTestCase(unittest.TestCase):
     def test_the_pull_request_is_created_without_queueing(self):
-        path = os.path.join(HERE, '..', '.github', 'workflows', 'daily-rebase-checks.yml')
-        with open(path) as f:
+        with open(DAILY_REBASE_WORKFLOW) as f:
             workflow = yaml.safe_load(f)
         steps = [s for job in workflow['jobs'].values() for s in job['steps']
                  if s.get('name') == 'Push branch and create PR']
@@ -510,6 +511,10 @@ class DailyRebaseWorkflowTestCase(unittest.TestCase):
         self.assertIn('--no-queue', run)
         self.assertIn('--body-file', run)
         self.assertNotIn('--body ', run)
+        self.assertIn('git push -f origin daily-rebase-${DATESTAMP}', run)
+        self.assertIn('--head "daily-rebase-${DATESTAMP}"', run)
+        self.assertIn('--assignee mikalstill', run)
+        self.assertIn('--reviewer mikalstill', run)
 
 
 if __name__ == '__main__':

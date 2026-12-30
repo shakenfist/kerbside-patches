@@ -126,8 +126,8 @@ git add data/
 git diff --cached origin/develop -- data/   # expect no output
 ```
 
-Both the layer data job and `tools/ci-report-propose-pr.sh` create their
-pull request through `tools/create-data-pr.sh` rather than calling `gh pr
+The layer data job, `tools/ci-report-propose-pr.sh` and the daily rebase
+(with `--no-queue`) create their pull request through `tools/create-data-pr.sh` rather than calling `gh pr
 create` directly. A data PR touches every time series file at once, and
 GitHub terminates any GraphQL request that takes longer than ten seconds
 with `HTTP 502: 502 Bad Gateway`. The `createPullRequest` mutation has

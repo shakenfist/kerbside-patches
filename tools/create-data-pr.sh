@@ -84,10 +84,13 @@ if [ -n "$reviewer" ]; then
 fi
 
 # Report the pull request number for the head branch, if there is one.
-# Both a timed-out create and a create this script already made on an
-# earlier attempt land here.
+# Takes the PR state to look in. A timed-out create and a create this
+# script already made on an earlier attempt are found in any state; the
+# pre-create probe only counts an open one, because a head branch reused
+# after its pull request was merged or closed (the daily rebase's is named
+# for the date) still needs a new pull request for what was just pushed.
 existing_pr() {
-    gh pr list --repo "$repo" --head "$head_branch" --state all \
+    gh pr list --repo "$repo" --head "$head_branch" --state "${1:-all}" \
         --json number --jq '.[0].number // empty' 2>/dev/null
 }
 
@@ -102,10 +105,10 @@ queue() {
     "$auto_merge" "$1" || echo "Warning: ${auto_merge} failed for #$1." >&2
 }
 
-# A pull request that already exists is the answer regardless of how it
+# An open pull request is the answer regardless of how it
 # got there, so check before creating anything: a re-run of the job for
 # a branch that was pushed earlier must not fail on "already exists".
-pr=$(existing_pr)
+pr=$(existing_pr open)
 if [ -n "$pr" ]; then
     echo "Pull request #${pr} already exists for ${head_branch}."
     queue "$pr"

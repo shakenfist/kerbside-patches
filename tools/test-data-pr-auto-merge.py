@@ -114,6 +114,9 @@ if [ "$1 $2" = 'pr view' ]; then
 fi
 
 if [ "$1 $2" = 'pr list' ]; then
+    case " $* " in
+        *' --state open '*) [ -e "${fx}/pr-list-closed" ] && exit 0 ;;
+    esac
     cat "${fx}/pr-list" 2>/dev/null
     exit 0
 fi
@@ -375,6 +378,14 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.assertEqual(['77'], self.helper_calls())
         self.assertFalse([c for c in self.calls() if c[:2] == ['pr', 'create']])
 
+    def test_a_closed_pull_request_for_the_head_does_not_stop_a_create(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create()
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertTrue([c for c in self.calls() if c[:2] == ['pr', 'create']])
+
     def test_a_created_pull_request_is_queued(self):
         self.fixture('pr-create-number', '78\n')
         proc = self.run_create()
@@ -434,7 +445,7 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual([], self.helper_calls())
         creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
-        self.assertIn('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
+        self.assertEqual('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
 
     def test_a_reviewer_is_asked_for_on_the_create(self):
         self.fixture('pr-create-number', '78\n')

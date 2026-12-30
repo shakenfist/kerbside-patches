@@ -309,7 +309,7 @@ repos:
         language: python
         additional_dependencies: ['pyyaml']
         pass_filenames: false
-        files: ^(tools/(collect-layer-data-pr\.sh|test-collect-layer-data-pr\.py)|\.github/workflows/functional-tests\.yml)$
+        files: ^(tools/(collect-layer-data-pr\.sh|test-collect-layer-data-pr\.py)|\.github/workflows/(functional-tests|daily-rebase-checks)\.yml)$
 
       - id: data-pr-auto-merge-tests
         name: data-pr-auto-merge unit tests
