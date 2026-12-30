@@ -37,11 +37,19 @@
 # The "data" in this name and in data-pr-auto-merge.sh is historical: the
 # script serves any automated branch. Callers must not call it for a branch
 # with no commits beyond the base, which "gh pr create" rejects and which
-# would be retried to no purpose; both callers exit earlier in that case.
+# would be retried to no purpose. Every caller exits earlier in that case: the
+# two data callers return 0 when nothing changed, and the daily rebase's
+# commit step fails before this one runs.
+#
+# --head-reused is for a head branch name that outlives its pull request (the
+# daily rebase's is named for the date). Only an open pull request then counts
+# as the answer. Without it any pull request does, merged ones included, so a
+# re-run of a job whose data PR already merged does not append its record to
+# develop a second time.
 #
 # Usage: tools/create-data-pr.sh --head BRANCH --title TITLE \
 #            --body-file FILE [--assignee USER] [--reviewer USER]
-#            [--no-queue]
+#            [--no-queue] [--head-reused]
 #
 # Requires an authenticated gh with push access. Run from the repository
 # root.
@@ -54,6 +62,7 @@ body_file=
 assignee=
 reviewer=
 queue_pr=1
+pr_state=all
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -63,12 +72,13 @@ while [ $# -gt 0 ]; do
         --assignee) assignee="$2"; shift 2 ;;
         --reviewer) reviewer="$2"; shift 2 ;;
         --no-queue) queue_pr=0; shift ;;
+        --head-reused) pr_state=open; shift ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
     esac
 done
 
 if [ -z "$head_branch" ] || [ -z "$title" ] || [ -z "$body_file" ]; then
-    echo "Usage: $0 --head BRANCH --title TITLE --body-file FILE [--assignee USER] [--reviewer USER] [--no-queue]" >&2
+    echo "Usage: $0 --head BRANCH --title TITLE --body-file FILE [--assignee USER] [--reviewer USER] [--no-queue] [--head-reused]" >&2
     exit 1
 fi
 
@@ -88,13 +98,11 @@ if [ -n "$reviewer" ]; then
     create_args+=(--reviewer "$reviewer")
 fi
 
-# Report the number of the open pull request for the head branch, if there
-# is one. Only an open one counts, everywhere: a head branch reused after
-# its pull request was merged or closed (the daily rebase's is named for
-# the date) still needs a new pull request, and must not mistake the old
-# one for the answer to a failed create.
+# Report the number of the pull request for the head branch, if there is one.
+# With --head-reused only an open one counts, so a merged or closed one is
+# not mistaken for the answer to a failed create.
 existing_pr() {
-    gh pr list --repo "$repo" --head "$head_branch" --state open \
+    gh pr list --repo "$repo" --head "$head_branch" --state "$pr_state" \
         --json number --jq '.[0].number // empty' 2>/dev/null
 }
 
@@ -109,11 +117,29 @@ queue() {
     "$auto_merge" "$1" || echo "Warning: ${auto_merge} failed for #$1." >&2
 }
 
+# gh requests reviewers in a second call after the create mutation, so a
+# pull request which exists despite an error, or from an earlier attempt, may
+# lack them. Best effort, like queue().
+request_people() {
+    local args=()
+    if [ -n "$reviewer" ]; then
+        args+=(--add-reviewer "$reviewer")
+    fi
+    if [ -n "$assignee" ]; then
+        args+=(--add-assignee "$assignee")
+    fi
+    if [ ${#args[@]} -gt 0 ]; then
+        gh pr edit "$1" --repo "$repo" "${args[@]}" >/dev/null ||
+            echo "Warning: could not set reviewer or assignee on #$1." >&2
+    fi
+}
+
 # Check before creating anything: a re-run of the job for a branch that was
 # pushed earlier must not fail on "already exists".
 pr=$(existing_pr)
 if [ -n "$pr" ]; then
     echo "Pull request #${pr} already exists for ${head_branch}."
+    request_people "$pr"
     queue "$pr"
     exit 0
 fi
@@ -146,6 +172,7 @@ for attempt in $(seq 1 "$attempts"); do
         pr=$(existing_pr)
         if [ -n "$pr" ]; then
             echo "Pull request #${pr} exists despite the error; the create did take effect."
+            request_people "$pr"
             queue "$pr"
             exit 0
         fi

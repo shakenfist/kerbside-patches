@@ -140,11 +140,16 @@ regardless.
 
 `create-data-pr.sh` treats a failed create as inconclusive: it asks
 GitHub whether a pull request now exists for the head branch, succeeds
-if one does, and only retries a branch that genuinely has none. Only an
-open pull request counts, before the create and after a failed one: a
-head branch reused after its pull request merged (the daily rebase's is
-named for the date) gets a new pull request, and a failed create is
-never mistaken for success by the old one.
+if one does, and only retries a branch that genuinely has none. Any
+pull request for the head counts, merged ones included, so a re-run of a
+layer data job whose pull request already merged does not append its
+record a second time. A caller whose head branch outlives its pull
+request (the daily rebase's is named for the date) passes
+`--head-reused`, and then only an open one counts, so a failed create is
+never mistaken for success by the old one. A pull request found after an
+error, or already there, is also asked for the `--reviewer` and
+`--assignee`, which `gh` requests in a second call that the error may
+have lost.
 
 ## CI reliability reporting
 

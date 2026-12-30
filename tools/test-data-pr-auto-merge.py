@@ -381,11 +381,38 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.assertEqual(['77'], self.helper_calls())
         self.assertFalse([c for c in self.calls() if c[:2] == ['pr', 'create']])
 
-    def test_a_closed_pull_request_for_the_head_does_not_stop_a_create(self):
+    def test_a_closed_pull_request_counts_without_head_reused(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        proc = self.run_create()
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertFalse([c for c in self.calls() if c[:2] == ['pr', 'create']])
+        self.assertIn('already exists', proc.stdout)
+
+    def test_an_existing_pull_request_gets_the_reviewer_and_assignee(self):
+        self.fixture('pr-list', '77\n')
+        proc = self.run_create(extra=['--reviewer', 'rev'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        edits = [c for c in self.calls() if c[:2] == ['pr', 'edit']]
+        self.assertEqual(1, len(edits), self.calls())
+        self.assertEqual('77', edits[0][2])
+        self.assertEqual('rev', edits[0][edits[0].index('--add-reviewer') + 1])
+        self.assertEqual('mikalstill', edits[0][edits[0].index('--add-assignee') + 1])
+
+    def test_a_pull_request_created_despite_an_error_gets_the_reviewer(self):
+        self.fixture('pr-create-number', '79\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--reviewer', 'rev'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        edits = [c for c in self.calls() if c[:2] == ['pr', 'edit']]
+        self.assertEqual(1, len(edits), self.calls())
+        self.assertEqual('79', edits[0][2])
+
+    def test_a_closed_pull_request_for_a_reused_head_does_not_stop_a_create(self):
         self.fixture('pr-list', '77\n')
         self.fixture('pr-list-closed', '')
         self.fixture('pr-create-number', '78\n')
-        proc = self.run_create()
+        proc = self.run_create(extra=['--head-reused'])
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertTrue([c for c in self.calls() if c[:2] == ['pr', 'create']])
 
@@ -393,7 +420,7 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.fixture('pr-list', '77\n')
         self.fixture('pr-list-closed', '')
         self.fixture('pr-create-fails', '')
-        proc = self.run_create()
+        proc = self.run_create(extra=['--head-reused'])
         self.assertNotEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual([], self.helper_calls())
         self.assertIn('Could not create a pull request', proc.stderr)
@@ -403,7 +430,7 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.fixture('pr-list-closed', '')
         self.fixture('pr-create-number', '78\n')
         self.fixture('pr-create-fails', '')
-        proc = self.run_create()
+        proc = self.run_create(extra=['--head-reused'])
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual(['78'], self.helper_calls())
         self.assertIn('exists despite the error', proc.stdout)

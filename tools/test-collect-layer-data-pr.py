@@ -515,6 +515,8 @@ class DailyRebaseWorkflowTestCase(unittest.TestCase):
         self.assertIn('git push -f origin daily-rebase-${DATESTAMP}', code)
         call = code[code.index('tools/create-data-pr.sh'):].replace('\\\n', ' ').splitlines()[0].split()
         self.assertIn('--no-queue', call)
+        self.assertIn('--head-reused', call)
+        self.assertEqual('${{ steps.rebase.outputs.patches_failed }}', step['env']['PATCHES_FAILED'])
         self.assertNotIn('--body', call)
         self.assertEqual('"${RUNNER_TEMP}/pr-body.md"', call[call.index('--body-file') + 1])
         self.assertIn('> "${RUNNER_TEMP}/pr-body.md"', code)
