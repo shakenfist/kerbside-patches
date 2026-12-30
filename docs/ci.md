@@ -43,8 +43,9 @@ guard of its own, and a `pull_request_target` job must never check out
 `github.event.pull_request.head.*`. The existing guards are the
 `same_repo` output of `shakenfist/actions/pr-bot-trigger`, which
 `pr-retest.yml` and `pr-re-review.yml` gate their second job on, and
-the same-repository condition on the automated reviewer in
-`functional-tests.yml`. `auto-retry-infra-failures.yml` is a
+the same-repository condition inside `shakenfist/actions`'
+`pr-auto-review.yml`, which the automated reviewer in `functional-tests.yml`
+calls (that guard is not under this repository's control). `auto-retry-infra-failures.yml` is a
 `workflow_run` job holding `actions: write` and `pull-requests: write`
 and reaching `DAILY_REBASE_TOKEN`, so read it as carefully as the
 others when it changes.
@@ -52,7 +53,8 @@ others when it changes.
 The approval policy itself is a repository setting that the daily
 `export-repo-config` drift PR does not yet export, so nothing notices it
 reverting to `first_time_contributors`. Until the export covers
-`actions/permissions`, check it by hand.
+`actions/permissions`, check it by hand, along with whether private
+vulnerability reporting is enabled, which `SECURITY.md` depends on.
 
 What approving a run actually starts is listed job by job in
 `.github/fork-exposure.json`: for each job a fork `pull_request` run can
@@ -66,7 +68,9 @@ automated lint fixer runs its script with a token that can push. A new
 job a fork `pull_request` run can reach needs an entry there; the
 `fork-inventory` audit fails without one, and nothing but a person
 reading it against the job keeps an entry true. Callee jobs of a
-`uses:` are inventoried only when they live in this repository. Merge-group-only,
+`uses:` are inventoried only when they live in this repository, and the
+caller job has no steps of its own, so it is represented by its callee's
+entries. Merge-group-only,
 schedule-only, `issue_comment` and `workflow_run` lanes are deliberately
 absent, because no approval screen precedes them.
 
