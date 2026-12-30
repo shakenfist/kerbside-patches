@@ -393,10 +393,10 @@ Series `neutron-test-switch-interval/`, topic `thread-safety`, patch
 
 Audit what phases 1 to 5 landed, from the landings recorded in the
 `Merged` column, one at a time with the findings pooled or as the union
-of their diffs. Phases 1 to 5 land here as patch files; their
-upstream fate is tracked in the Status table's phase rows as the
-changes are uploaded and reviewed, the same way
-`neutron-agent-pending-updates.md` does.
+of their diffs. Phases 1 to 5 land here as patch files; their upstream
+fate is tracked in the Status table's phase rows as the changes are
+uploaded and reviewed, the same way `neutron-agent-pending-updates.md`
+does.
 
 ## Execution notes
 

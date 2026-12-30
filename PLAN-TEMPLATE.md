@@ -100,11 +100,9 @@ copy lives in shakenfist/development at
 
 !!! note "In this project"
 
-    Plans here keep their phases as sections inside the master
-    plan rather than as separate phase files, and the Execution
-    table's `Plan` column is dropped accordingly;
-    `docs/plans/index.md` says so. The shared convention above is
-    the fleet default, and a plan large enough to want phase files
+    The section-rather-than-file preference, and the dropped
+    `Plan` column, are stated once above the table in
+    `docs/plans/index.md`. A plan large enough to want phase files
     should use them rather than argue with the block.
 
 ## Situation

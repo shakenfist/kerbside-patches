@@ -191,11 +191,12 @@ patched. Open points to settle when it is planned:
 ## Phase 5 --- push audit
 
 This repository has no `PUSH-AUDIT.md` yet, so this phase says
-that and records what was done instead: a review of the
-accumulated diff of phases 1-4 for secrets, stray artefacts,
-scripts that assume the scratchpad paths, and licensing of the
-imported rig code. The merge commit of each phase is recorded in
-the Status table as it lands.
+that and records what was done instead: a review of what phases
+1-4 landed, from the landings recorded in the Status table, one at
+a time with the findings pooled or as the union of their diffs, for
+secrets, stray artefacts, scripts that assume the scratchpad paths,
+and licensing of the imported rig code. The merge commit of each
+phase is recorded in the Status table as it lands.
 
 ## Decided
 

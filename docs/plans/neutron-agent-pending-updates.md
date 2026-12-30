@@ -178,6 +178,6 @@ from this plan.
 This repository has no `PUSH-AUDIT.md` yet. Audit what phases 1 and 2
 landed before closing the plan, from the landings recorded in the
 `Merged` column above, one at a time with the findings pooled or as the
-union of their diffs. Phase 3 lands in openstack-exporter
-and is audited there, so this phase cites that audit rather than
-repeating it.
+union of their diffs. Phase 3 lands in openstack-exporter and is
+audited there, so this phase cites that audit rather than repeating
+it.
