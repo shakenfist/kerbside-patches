@@ -65,7 +65,7 @@ class LogBuilder(object):
         return '\n'.join(self.lines) + '\n'
 
 
-def venv_log(posix=85.0, deps=492.0, deps_lines=(), posix_lines=(), after=None, finish=True):
+def venv_log(pin=85.0, deps=492.0, deps_lines=(), pin_lines=(), after=None, finish=True, old_header=False):
     log = LogBuilder()
     log.line('##[group]Run actions/checkout@v7')
     log.line('##[group]Run shakenfist/actions/deploy-kolla-ansible@main', 5)
@@ -74,10 +74,11 @@ def venv_log(posix=85.0, deps=492.0, deps_lines=(), posix_lines=(), after=None, 
     log.header('Prepare for \'rocky\' distro')
     log.header('Make venv', 1.0)
     log.header('Install dependencies', 1.5)
-    log.header('Upgrade the POSIX ansible collection', 28.0)
-    for text in posix_lines:
+    log.header('Upgrade the POSIX ansible collection' if old_header else 'Pin Ansible collections to git sources',
+               28.0)
+    for text in pin_lines:
         log.line(text, 1)
-    log.header('Install docker python libraries', posix)
+    log.header('Install docker python libraries', pin)
     log.header('Install patched Kolla-Ansible', 0.5)
     log.header('Install Kolla-Ansible dependencies', 7.8)
     for text in deps_lines:
@@ -168,7 +169,7 @@ class TimingsTest(unittest.TestCase):
         view = mdb.LogView(VENV, venv_log())
         self.assertTrue(view.complete())
         values = view.timings()
-        self.assertAlmostEqual(85.0, values['posix'], 1)
+        self.assertAlmostEqual(85.0, values['pin-collections'], 1)
         self.assertAlmostEqual(492.0, values['install-deps'], 1)
         self.assertAlmostEqual(7.8, values['install-patched'], 1)
         self.assertAlmostEqual(1.5, values['make-venv'], 1)
@@ -187,7 +188,7 @@ class TimingsTest(unittest.TestCase):
         self.assertEqual(7.3, values['unpack'])
         self.assertAlmostEqual(4.0, values['install-launcher'], 1)
         self.assertAlmostEqual(33.0 + 4.0 + 0.1, values['to-inventory'], 1)
-        self.assertNotIn('posix', values)
+        self.assertNotIn('pin-collections', values)
 
     def test_launcher_pull_podman(self):
         values = mdb.LogView(LAUNCHER, launcher_log('podman')).timings()
@@ -209,10 +210,14 @@ class TimingsTest(unittest.TestCase):
         log.line('Setup test environment failed', 3)
         self.assertFalse(mdb.LogView(VENV, log.text()).reached)
 
+    def test_a_log_naming_the_step_as_it_was_is_still_measured(self):
+        values = mdb.LogView(VENV, venv_log(old_header=True)).timings()
+        self.assertAlmostEqual(85.0, values['pin-collections'], 1)
+
     def test_unfinished_bootstrap_still_reports_what_it_reached(self):
         view = mdb.LogView(VENV, venv_log(finish=False))
         self.assertFalse(view.complete())
-        self.assertAlmostEqual(85.0, view.timings()['posix'], 1)
+        self.assertAlmostEqual(85.0, view.timings()['pin-collections'], 1)
 
     def test_pairs_use_the_jobs_api_step_duration_and_skip_failed_controls(self):
         logs = {LAUNCHER: launcher_log(), VENV: venv_log()}
@@ -272,9 +277,14 @@ class GalaxyTest(unittest.TestCase):
         self.assertEqual([], found['hard'])
         self.assertEqual(1, len(found['recovered']))
 
-    def test_galaxy_error_in_the_posix_step_is_hard(self):
+    def test_galaxy_error_in_the_collection_step_is_hard(self):
         line = "[ERROR]: Unknown error when attempting to call Galaxy at 'https://galaxy.ansible.com/api/'"
-        found = mdb.LogView(VENV, venv_log(posix_lines=[line])).galaxy()
+        found = mdb.LogView(VENV, venv_log(pin_lines=[line])).galaxy()
+        self.assertEqual(1, len(found['hard']))
+
+    def test_galaxy_error_is_read_from_a_log_naming_the_step_as_it_was(self):
+        line = "[ERROR]: Unknown error when attempting to call Galaxy at 'https://galaxy.ansible.com/api/'"
+        found = mdb.LogView(VENV, venv_log(pin_lines=[line], old_header=True)).galaxy()
         self.assertEqual(1, len(found['hard']))
 
     def test_galaxy_error_text_outside_the_galaxy_sections_is_ignored(self):
