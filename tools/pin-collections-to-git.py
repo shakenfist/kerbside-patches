@@ -4,11 +4,12 @@
 "kolla-ansible install-deps" installs the collections requirements-core.yml
 names. This tool rewrites every entry that is not already a git source to one,
 using the tags patch199 vendors into the deployer image, so the two deploy lanes
-install the same versions and neither depends on Ansible Galaxy. An entry with no pin here is an error, as is any entry
-type this tool cannot map to a pin, and it stops the bootstrap here rather than
-in an ansible-galaxy call half an hour into the deploy. Entries that already use
-git are left alone whatever tag they carry, and the report says when that
-differs from the image's.
+install the same versions and neither depends on Ansible Galaxy. An entry with
+no pin here is an error, as is any entry type this tool cannot map to a pin,
+and it stops the bootstrap here rather than in an ansible-galaxy call half an
+hour into the deploy. Entries that already use git are left alone whatever tag
+they carry, and the report says when that differs from the image's; a git entry
+with no version is an error, as it would clone the default branch.
 
 tools/bootstrap-kolla-ansible runs it against the assembled tree before
 "pip install -e": install-deps reads the copy of the file installed under the
@@ -35,6 +36,8 @@ import yaml
 
 # Pins are tags, not commit SHAs: the deploy trusts the upstream collection
 # repositories not to move a tag (docs/deployer-launcher.md).
+# community.general is deliberately one major behind its "<14" bound, matching
+# the pin kolla-toolbox already carries.
 # Collection to (git repository, tag), from the kolla-ansible-plugin-*
 # entries patch199 adds to kolla/common/sources.yaml. A tag here is checked
 # against the requirements file's bound before it is written, but not that it
@@ -157,6 +160,8 @@ def pin_collections(requirements):
             raise PinError('a collections entry has no name: %r' % (entry,))
         name = entry['name']
         if entry.get('type') == 'git':
+            if not entry.get('version'):
+                raise PinError('git collection "%s" declares no version, so it would track the default branch' % name)
             pinned.append(entry)
             needed.extend(_dependencies_of(entry))
             report.append('%s is already a git source, left alone%s' % (name, _image_difference(entry)))
@@ -178,6 +183,8 @@ def pin_collections(requirements):
 
     have = set(repository_key(entry['name']) for entry in pinned)
     for name in needed:
+        if name not in PINS:
+            raise PinError('dependency "%s" has no entry in PINS' % name)
         repository, tag = PINS[name]
         if repository_key(repository) in have:
             continue
@@ -194,22 +201,23 @@ def main():
     parser.add_argument('requirements', help='path to the requirements-core.yml of the tree being deployed')
     args = parser.parse_args()
 
+    temporary = args.requirements + '.tmp'
     try:
         with open(args.requirements, 'r', encoding='utf-8') as f:
             requirements = yaml.safe_load(f)
         collections, report = pin_collections(requirements)
+        if collections != requirements['collections']:
+            text = '---\n' + yaml.safe_dump({'collections': collections}, default_flow_style=False, sort_keys=False)
+            with open(temporary, 'w', encoding='utf-8') as f:
+                f.write(text)
+            os.replace(temporary, args.requirements)
+        else:
+            report.append('nothing to change, file left as it was')
     except (OSError, yaml.YAMLError, PinError) as e:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
         print('%s: %s' % (args.requirements, e), file=sys.stderr)
         return 1
-
-    if collections != requirements['collections']:
-        text = '---\n' + yaml.safe_dump({'collections': collections}, default_flow_style=False, sort_keys=False)
-        temporary = args.requirements + '.tmp'
-        with open(temporary, 'w', encoding='utf-8') as f:
-            f.write(text)
-        os.replace(temporary, args.requirements)
-    else:
-        report.append('nothing to change, file left as it was')
 
     for line in report:
         print(line)

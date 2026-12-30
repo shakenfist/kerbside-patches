@@ -99,7 +99,7 @@ def patch199_vendored_sources():
         elif line.startswith('kolla-ansible-plugin-'):
             current = {}
             vendored[line.rstrip(':')] = current
-        elif current is not None and line.strip().startswith(('reference:', 'location:')):
+        elif current is not None and line.strip().startswith(('reference:', 'location:', 'lts_branch:')):
             key, value = line.strip().split(':', 1)
             current.setdefault(key, value.strip().strip('"'))
     return vendored
@@ -144,6 +144,20 @@ class PinCollectionsTestCase(unittest.TestCase):
         ours = {(pin.repository_key(repo), tag) for repo, tag in pin.PINS.values()}
         theirs = {(pin.repository_key(v['location']), v['reference']) for v in vendored.values()}
         self.assertEqual(ours, theirs)
+
+    def test_every_dependency_is_pinned(self):
+        for name, dependencies in pin.DEPENDENCIES.items():
+            self.assertIn(name, pin.PINS)
+            for dependency in dependencies:
+                self.assertIn(dependency, pin.PINS)
+
+    def test_lts_branch_is_the_major_version_of_the_pinned_tag(self):
+        for source, details in patch199_vendored_sources().items():
+            self.assertEqual(str(pin.version_tuple(details['reference'])[0]), details.get('lts_branch'), source)
+
+    def test_a_git_entry_with_no_version_is_refused(self):
+        with self.assertRaises(pin.PinError):
+            pin.pin_collections({'collections': [{'name': 'https://example.com/x.git', 'type': 'git'}]})
 
     def test_patch199_names_each_pin_consistently_in_zuul_and_the_build_sources(self):
         sections = patch199_sections()
