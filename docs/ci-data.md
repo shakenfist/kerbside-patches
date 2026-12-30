@@ -129,20 +129,22 @@ git diff --cached origin/develop -- data/   # expect no output
 The layer data job, `tools/ci-report-propose-pr.sh` and the daily
 rebase (with `--no-queue`) create their pull request through
 `tools/create-data-pr.sh` rather than calling `gh pr create` directly.
-A data PR touches every time series file at once, and GitHub terminates any GraphQL request that takes longer than ten seconds
-with `HTTP 502: 502 Bad Gateway`. The `createPullRequest` mutation has
-already taken effect when that happens, so the pull request exists and
-only the response was lost -- comparing a PR's `createdAt` against the
-502 in the job log shows exactly ten seconds. `create-data-pr.sh` treats
-a failed create as inconclusive: it asks GitHub whether a pull request
-now exists for the head branch, succeeds if one does, and only retries a
-branch that genuinely has none. Only an open pull request counts, before
-the create and after a failed one: a head branch reused after its pull
-request merged (the daily rebase's is named for the date) gets a new pull
-request, and a failed create is never mistaken for success by the old one.
-Layer data runs from 2026-08-28 onwards
-failed this way, each with its pull request created and merged
+A data PR touches every time series file at once, and GitHub terminates
+any GraphQL request that takes longer than ten seconds with `HTTP 502:
+502 Bad Gateway`. The `createPullRequest` mutation has already taken
+effect when that happens, so the pull request exists and only the
+response was lost -- comparing a PR's `createdAt` against the 502 in the
+job log shows exactly ten seconds. Layer data runs from 2026-08-28
+onwards failed this way, each with its pull request created and merged
 regardless.
+
+`create-data-pr.sh` treats a failed create as inconclusive: it asks
+GitHub whether a pull request now exists for the head branch, succeeds
+if one does, and only retries a branch that genuinely has none. Only an
+open pull request counts, before the create and after a failed one: a
+head branch reused after its pull request merged (the daily rebase's is
+named for the date) gets a new pull request, and a failed create is
+never mistaken for success by the old one.
 
 ## CI reliability reporting
 

@@ -243,6 +243,7 @@ jobs:
         if: steps.stage.outputs.push == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
+          PATCHES_FAILED: ${{ steps.rebase.outputs.patches_failed }}
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
@@ -262,7 +263,7 @@ jobs:
 
           # Only a complete day reaches this step, so the unfixable case has
           # no body text here: it files an issue and opens nothing.
-          if [ "${{ steps.rebase.outputs.patches_failed }}" == "true" ]; then
+          if [ "${PATCHES_FAILED}" == "true" ]; then
             pr_body="A daily rebase was attempted.
 
           **Note:** Some patches failed to apply with the new upstream SHAs.

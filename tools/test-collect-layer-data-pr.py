@@ -506,21 +506,27 @@ class DailyRebaseWorkflowTestCase(unittest.TestCase):
         steps = [s for job in workflow['jobs'].values() for s in job['steps']
                  if s.get('name') == 'Push branch and create PR']
         self.assertEqual(1, len(steps))
-        run = steps[0]['run']
-        self.assertIn('tools/create-data-pr.sh', run)
-        self.assertIn('--no-queue', run)
-        self.assertIn('--body-file', run)
-        self.assertNotIn('--body ', run)
-        self.assertIn('git push -f origin daily-rebase-${DATESTAMP}', run)
-        self.assertIn('--head "daily-rebase-${DATESTAMP}"', run)
-        self.assertIn('--assignee mikalstill', run)
-        self.assertIn('--reviewer mikalstill', run)
+        step = steps[0]
+        run = step['run']
+        # Comments in the block mention the flags too, so assert on code only.
+        code = '\n'.join(line for line in run.splitlines() if not line.strip().startswith('#'))
+        self.assertNotIn('${{', code)
+        self.assertEqual({'GITHUB_TOKEN', 'PATCHES_FAILED'}, set(step['env']))
+        self.assertIn('git push -f origin daily-rebase-${DATESTAMP}', code)
+        call = code[code.index('tools/create-data-pr.sh'):].replace('\\\n', ' ').splitlines()[0].split()
+        self.assertIn('--no-queue', call)
+        self.assertNotIn('--body', call)
+        self.assertEqual('"${RUNNER_TEMP}/pr-body.md"', call[call.index('--body-file') + 1])
+        self.assertIn('> "${RUNNER_TEMP}/pr-body.md"', code)
+        self.assertEqual('"daily-rebase-${DATESTAMP}"', call[call.index('--head') + 1])
+        self.assertEqual('mikalstill', call[call.index('--assignee') + 1])
+        self.assertEqual('mikalstill', call[call.index('--reviewer') + 1])
 
     def test_the_rebase_branch_is_reset_on_a_rerun(self):
         with open(DAILY_REBASE_WORKFLOW) as f:
             workflow = yaml.safe_load(f)
         runs = [s['run'] for job in workflow['jobs'].values() for s in job['steps']
-                if s.get('name') == 'Create rebase branch and bump SHAs']
+                if s.get('name') == 'Create rebase branch and commit the bump']
         self.assertEqual(1, len(runs))
         self.assertIn('git checkout -B daily-rebase-${DATESTAMP}', runs[0])
 

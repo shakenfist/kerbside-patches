@@ -34,6 +34,11 @@
 # states that itself instead of relying on the queue helper's own file-path
 # refusals.
 #
+# The "data" in this name and in data-pr-auto-merge.sh is historical: the
+# script serves any automated branch. Callers must not call it for a branch
+# with no commits beyond the base, which "gh pr create" rejects and which
+# would be retried to no purpose; both callers exit earlier in that case.
+#
 # Usage: tools/create-data-pr.sh --head BRANCH --title TITLE \
 #            --body-file FILE [--assignee USER] [--reviewer USER]
 #            [--no-queue]
