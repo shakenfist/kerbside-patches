@@ -440,6 +440,11 @@ than the change. Since the patch tests and the local build now run as
 jobs of that workflow, it is the only workflow it needs to watch.
 
 The patterns live in `INFRA_PATTERNS` in `tools/ci-auto-retry.sh`.
+They are matched against the job's annotations and then against the
+whole job log, not a tail of it, so a transient message anywhere in the
+log is enough to classify the job as infrastructure, even if a later
+real failure caused the exit. That errs towards a retry, which costs one
+runner and is bounded, over a missed one, which costs a human a triage.
 One is a message of this repository's own: when the occystrap push
 proxy dies, `_build/build-containers.sh` fails the build with
 "occystrap proxy died during the build", checked after each

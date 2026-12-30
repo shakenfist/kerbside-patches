@@ -66,8 +66,13 @@ write() {
   fi
 }
 
-# Error output from fetching a job log goes here.
-SCRATCH="${RUNNER_TEMP:-$(mktemp -d)}"
+# Job logs and error output from fetching them go here.
+if [ -n "${RUNNER_TEMP:-}" ]; then
+  SCRATCH="$RUNNER_TEMP"
+else
+  SCRATCH=$(mktemp -d)
+  trap 'rm -rf "$SCRATCH"' EXIT
+fi
 
 echo "Checking run $RUN_ID for infrastructure failures..."
 
@@ -155,7 +160,7 @@ match_infra_pattern() {
 
   # Annotations didn't match — check the job log for in-job
   # transient errors (e.g. opendev.org clone failures).
-  # Tail to keep memory bounded. Newer gh refuses to print a
+  # Newer gh refuses to print a
   # response containing terminal escape sequences, even into a
   # pipe, and almost every job log has ANSI colour in it; with
   # stderr discarded that made this fallback silently match
@@ -178,21 +183,25 @@ match_infra_pattern() {
   # 27,000 lines above the end of run 52453672853's 28,000-line log, under
   # the later branches' test output, while the annotations said only
   # "Process completed with exit code 1". grep streams the file, so memory
-  # stays bounded without a window; it was the shell variable that had to
-  # be kept small, and nothing is held in one now.
-  LOG_FILE="$SCRATCH/job-$JOB_ID.log"
+  # stays bounded. One path is reused, so at most one log is on disk.
+  LOG_FILE="$SCRATCH/job.log"
   if ! gh api "${LOG_ARGS[@]}" \
     "repos/$REPO/actions/jobs/$JOB_ID/logs" \
     >"$LOG_FILE" 2>"$SCRATCH/log-fetch.err"; then
     echo "  (could not read job log: $(head -c 300 "$SCRATCH/log-fetch.err"))"
-    return
+    # A fetch that died part way still left the bytes that arrived.
+    if [ ! -s "$LOG_FILE" ]; then
+      rm -f "$LOG_FILE"
+      return
+    fi
   fi
   for PATTERN in "${INFRA_PATTERNS[@]}"; do
     if grep -qi -- "$PATTERN" "$LOG_FILE"; then
       MATCHED="$PATTERN"
-      return
+      break
     fi
   done
+  rm -f "$LOG_FILE"
 }
 
 # A merge queue run has no pull request of its own: the queue branch names

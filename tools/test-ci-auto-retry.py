@@ -100,6 +100,10 @@ if [ "$1" = api ]; then
     fixture="${STUB_LOG}/fx/${path//\\//_}"
     if [ -e "$fixture" ]; then
         cat "$fixture"
+        if [ -e "$fixture.dies" ]; then
+            echo "stub gh: connection reset" >&2
+            exit 1
+        fi
         exit 0
     fi
     echo "stub gh: no fixture for $path" >&2
@@ -255,10 +259,7 @@ class CiAutoRetryScriptTestCase(GhStubTestCase):
         self.assertEqual([['api', 'repos/%s/actions/jobs/%s/logs' % (REPO, JOB_ID)]], fetches)
 
     def test_a_pattern_in_the_middle_of_a_long_log_matches(self):
-        # The log goes to a file and grep streams all of it, so a match is
-        # not a race with a pipe: a grep -q on the far end of one would exit
-        # at the match and make the writer fail, and under pipefail a match
-        # would read as a miss.
+        # A match far from both ends of a long log is found.
         self.job_log(log_lines(2500, 501, 'runner process exited'))
         self.assert_retried(self.run_script())
 
@@ -299,6 +300,13 @@ class CiAutoRetryScriptTestCase(GhStubTestCase):
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertIn('could not read job log: stub gh: no fixture', proc.stdout)
         self.assertEqual([], self.writes())
+
+    def test_a_log_fetch_that_dies_part_way_is_still_searched(self):
+        self.job_log(log_lines(100, 3, 'runner process exited'))
+        self.fixture('repos/%s/actions/jobs/%s/logs.dies' % (REPO, JOB_ID), '')
+        proc = self.run_script()
+        self.assertIn('could not read job log: stub gh: connection reset', proc.stdout)
+        self.assert_retried(proc)
 
     def test_only_the_infrastructure_jobs_are_listed(self):
         self.fixture('repos/%s/actions/runs/%s/jobs' % (REPO, RUN_ID), '1|Lint\n%s|%s\n' % (JOB_ID, JOB_NAME))
