@@ -1109,6 +1109,9 @@ Audit what phases 1 to 4 landed, from the landings recorded in the
 of their diffs, as [neutron-agent-bugs](neutron-agent-bugs.md) does.
 The upstream fate of each series is tracked in the Status table
 as the changes are uploaded and reviewed.
+The `Merged` cells of the completed phases were never filled in, so this
+audit will reconstruct each landing from the history of the series
+directories it touched and say so in its report.
 
 ## Execution notes
 

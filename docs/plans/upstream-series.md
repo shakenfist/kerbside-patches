@@ -45,7 +45,7 @@ is the first phase and is urgent.
 | 2 | Keep them applying: apply and rebase-check tooling | Not started | |
 | 3 | Build and measure in CI | Not started | |
 | 4 | Submission path for the kernel patch | Not started | |
-| 5 | Push audit | Complete, by proxy | see below |
+| 5 | Push audit | Complete | see below |
 
 Phase 5 did not run here. This repository has no `PUSH-AUDIT.md`, so
 kerbside's spice-performance phase 6 applied its shared block's floor
@@ -191,9 +191,9 @@ patched. Open points to settle when it is planned:
 ## Phase 5 --- push audit
 
 This repository has no `PUSH-AUDIT.md` yet, so this phase says
-that and records what was done instead: a review of what phases
-1-4 landed, from the landings recorded in the Status table, one at
-a time with the findings pooled or as the union of their diffs, for
+that and records what was done instead: a review of what phase 1
+landed (#1748, recorded in the Status table) and of #2024, which
+landed outside any phase, one at a time with the findings pooled, for
 secrets, stray artefacts, scripts that assume the scratchpad paths,
 and licensing of the imported rig code. The merge commit of each
 phase is recorded in the Status table as it lands.

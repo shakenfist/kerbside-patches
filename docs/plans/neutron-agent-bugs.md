@@ -397,6 +397,9 @@ of their diffs. Phases 1 to 5 land here as patch files; their upstream
 fate is tracked in the Status table's phase rows as the changes are
 uploaded and reviewed, the same way `neutron-agent-pending-updates.md`
 does.
+The `Merged` cells of the completed phases were never filled in, so this
+audit will reconstruct each landing from the history of the series
+directories it touched and say so in its report.
 
 ## Execution notes
 

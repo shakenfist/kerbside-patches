@@ -123,8 +123,9 @@ would take by default if nobody answers.
 
 ## Execution
 
-The phases, as a table. Where a phase is a section below rather
-than a file, the table names the section.
+The phases, as a table. Where the phases are sections of this plan,
+the table has no `Plan` column and the `Phase` cell is the name of
+the section.
 
 <!-- shared-block: plan-status-vocabulary v1 -->
 Plan status vocabulary (shared block; do not edit -- the canonical
@@ -272,9 +273,9 @@ copy lives in shakenfist/development at
     raises -- a `/code-review` of the recorded ranges,
     `_build/test-apply.sh` for every project directory the plan
     touched, and a read of every doc page the plan changed. The
-    default branch is `develop`, not `main`; a stale local
-    `develop` silently widens any diff, so fetch first and diff
-    against `origin/develop`.
+    default branch is `develop`, not `main`. Each landing is read
+    against its own first parent rather than against the branch tip,
+    but fetch before reading so that `origin/develop` is current.
 
 <!-- shared-block: plan-phase-landing v2 -->
 Phase landing (shared block; do not edit -- the canonical copy
@@ -502,6 +503,12 @@ lighter the model that can succeed.
     brief that forgets the per-release `ORDER` files, or leaves
     hunk headers counted by hand, is the characteristic defect
     here.
+
+    A "nothing moved" check in this repository has to exclude, by
+    part rather than by file, the date line of `README.md`, the SHAs
+    in the per-release `config.yaml` files and the appended
+    `data/layers/<build>/<image>.jsonl`: the daily rebase and the
+    layer collection change them on every run.
 
 ### Model choice
 
