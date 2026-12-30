@@ -488,6 +488,20 @@ small: about two seconds more per call before Ansible starts, and 18s
 and one of them failed the job. Durations depend on the cluster's load
 and are noisy.
 
+Neither deploy lane depends on Galaxy. The venv lane clones the
+collections from git on every deploy: `bootstrap-kolla-ansible` runs
+`tools/pin-collections-to-git.py`, which rewrites every entry in Kolla-Ansible's
+`requirements-core.yml` that is not already a git source to one, and treats an
+entry with no pin as an error. The launcher's collections are baked into the
+deployer image. The two lanes install the same versions for entries the tool
+rewrites; an entry upstream already pinned to git keeps upstream's tag, which
+can differ from the image's, and the tool reports when it does.
+
+The pins are git tags, not commit SHAs: a deploy trusts the upstream
+collection repositories not to move a tag, and a git install has no checksum
+check. This replaced Galaxy, which was down with HTTP 503 from 2026-12-26,
+and which served unpinned latest releases before the pins.
+
 The numbers come from:
 
 ```

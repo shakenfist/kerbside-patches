@@ -87,10 +87,6 @@ else
     pip3 install -U ${ansible_core} ansible dbus-python selinux
     echo
 
-    echo -e "${H2}Upgrade the POSIX ansible collection${Color_Off}"
-    ansible-galaxy collection install ansible.posix --upgrade
-    echo
-
     echo -e "${H2}Install docker python libraries${Color_Off}"
     pip3 install docker
     echo
@@ -98,6 +94,14 @@ else
     echo -e "${H2}Log state of source${Color_Off}"
     cd ${topsrcdir}
     ls -lrth
+    echo
+
+    echo -e "${H2}Pin Ansible collections to git sources${Color_Off}"
+    # This runs before the install because pip copies the file into the venv
+    # prefix, which is where install-deps reads it, and the copy must be the
+    # pinned one. install-deps installs what requirements-core.yml names,
+    # which is Ansible Galaxy unless this rewrites it first.
+    "${topdir}/tools/pin-collections-to-git.py" "${topsrcdir}/kolla-ansible/requirements-core.yml"
     echo
 
     echo -e "${H2}Install patched Kolla-Ansible${Color_Off}"

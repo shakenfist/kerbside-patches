@@ -15,6 +15,14 @@ Date:   Tue Dec 15 18:21:32 2026 +1100
     This change adds a kolla-ansible image which packages the deployment
     tool itself, in the same way as Kolla packages every service.
     
+    The collections requirements-core.yml names are vendored as plugin
+    sources and installed with "ansible-galaxy collection install
+    --offline", as kolla-toolbox and bifrost-base now do, so the build
+    pins each collection to a git tag and needs no Galaxy at all.
+    community.library_inventory_filtering_v1 is vendored too: it is not
+    in requirements-core.yml, but community.docker depends on it and an
+    offline install resolves no dependencies of its own.
+    
     Assisted-By: Claude Opus 5.5 (high effort)
     
     Change-Id: I7ab1d1649c6561fd2266fe055217c5a7fc38b52a
@@ -24,7 +32,7 @@ diff --git a/kolla/common/sources.yaml b/kolla/common/sources.yaml
 index 4a3cb7d67..d992e2b8e 100644
 --- a/kolla/common/sources.yaml
 +++ b/kolla/common/sources.yaml
-@@ -108,6 +108,13 @@ ironic-conductor-plugin-prometheus-exporter:
+@@ -117,6 +117,53 @@ ironic-conductor-plugin-prometheus-exporter:
  keystone-base:
    type: "url"
    location: "$tarballs_base/openstack/keystone/keystone-${openstack_branch}.tar.gz"
@@ -35,6 +43,46 @@ index 4a3cb7d67..d992e2b8e 100644
 +  type: "git"
 +  reference: "master"
 +  location: "https://opendev.org/openstack/ansible-collection-kolla"
++kolla-ansible-plugin-ansible-netcommon:
++  lts_branch: "8"
++  type: "git"
++  reference: "v8.8.1"
++  location: "https://github.com/ansible-collections/ansible.netcommon.git"
++kolla-ansible-plugin-ansible-posix:
++  lts_branch: "2"
++  type: "git"
++  reference: "2.2.2"
++  location: "https://github.com/ansible-collections/ansible.posix.git"
++kolla-ansible-plugin-ansible-utils:
++  lts_branch: "6"
++  type: "git"
++  reference: "v6.1.1"
++  location: "https://github.com/ansible-collections/ansible.utils.git"
++kolla-ansible-plugin-community-crypto:
++  lts_branch: "3"
++  type: "git"
++  reference: "3.7.0"
++  location: "https://github.com/ansible-collections/community.crypto.git"
++kolla-ansible-plugin-community-docker:
++  lts_branch: "5"
++  type: "git"
++  reference: "5.4.2"
++  location: "https://github.com/ansible-collections/community.docker.git"
++kolla-ansible-plugin-community-general:
++  lts_branch: "12"
++  type: "git"
++  reference: "12.6.8"
++  location: "https://github.com/ansible-collections/community.general.git"
++kolla-ansible-plugin-community-library-inventory-filtering:
++  lts_branch: "1"
++  type: "git"
++  reference: "1.1.5"
++  location: "https://github.com/ansible-collections/community.library_inventory_filtering.git"
++kolla-ansible-plugin-containers-podman:
++  lts_branch: "1"
++  type: "git"
++  reference: "1.21.2"
++  location: "https://github.com/containers/ansible-podman-collections.git"
  kolla-toolbox:
    type: "url"
    location: "$tarballs_base/openstack/requirements/requirements-${openstack_branch}.tar.gz"
@@ -43,7 +91,7 @@ new file mode 100644
 index 000000000..bc4062072
 --- /dev/null
 +++ b/kolla/docker/kolla-ansible/Dockerfile.j2
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,88 @@
 +FROM {{ namespace }}/{{ image_prefix }}openstack-base:{{ tag }}
 +{% block labels %}
 +LABEL maintainer="{{ maintainer }}" name="{{ image_name }}" kolla_ansible_launcher_protocol="1" openstack_release="{{ openstack_release }}" kolla_tag="{{ tag }}"
@@ -59,7 +107,6 @@ index 000000000..bc4062072
 +   install-deps") would silently shadow the ones baked into the image. #}
 +{% set kolla_ansible_collections_path = '/usr/share/ansible/collections' %}
 +{% set kolla_ansible_home = '/var/lib/kolla-ansible' %}
-+{% set kolla_ansible_share = '/var/lib/kolla/venv/share/kolla-ansible' %}
 +
 +{{ macros.kolla_enable_base_repos() }}
 +
@@ -94,11 +141,7 @@ index 000000000..bc4062072
 +{% endblock %}
 +
 +{% block kolla_ansible_collections_install %}
-+RUN fail=1; for i in $(seq 1 5); do if \
-+ansible-galaxy collection install --timeout 120 -p {{ kolla_ansible_collections_path }} -r {{ kolla_ansible_share }}/requirements-core.yml \
-+; then fail=0; break; fi; echo "Collection download failed, retrying"; sleep 5; done; \
-+if [ "$fail" -eq 1 ]; then exit 1; fi \
-+    && ansible-galaxy collection install -p {{ kolla_ansible_collections_path }} /plugins/*ansible-collection-kolla* \
++RUN ansible-galaxy collection install --offline -p {{ kolla_ansible_collections_path }} /plugins/*/ \
 +    && rm -rf /root/.ansible
 +{% endblock %}
 +
@@ -276,15 +319,33 @@ diff --git a/roles/kolla-build-config/defaults/main.yml b/roles/kolla-build-conf
 index ced1ac659..fd6b32d0d 100644
 --- a/roles/kolla-build-config/defaults/main.yml
 +++ b/roles/kolla-build-config/defaults/main.yml
-@@ -12,6 +12,7 @@ kolla_build_config: {}
- # Dict mapping project names to sections in kolla-build.conf.
+@@ -13,12 +13,23 @@ kolla_build_sources:
  kolla_build_sources:
+-  ansible-collections/ansible.posix: kolla-toolbox-plugin-ansible-posix
+-  ansible-collections/community.general: kolla-toolbox-plugin-community-general
++  ansible-collections/ansible.netcommon: kolla-ansible-plugin-ansible-netcommon
++  ansible-collections/ansible.posix:
++    - kolla-ansible-plugin-ansible-posix
++    - kolla-toolbox-plugin-ansible-posix
++  ansible-collections/ansible.utils: kolla-ansible-plugin-ansible-utils
++  ansible-collections/community.crypto: kolla-ansible-plugin-community-crypto
++  ansible-collections/community.docker: kolla-ansible-plugin-community-docker
++  ansible-collections/community.general:
++    - kolla-ansible-plugin-community-general
++    - kolla-toolbox-plugin-community-general
++  ansible-collections/community.library_inventory_filtering: kolla-ansible-plugin-community-library-inventory-filtering
+   ansible-collections/community.mysql: kolla-toolbox-plugin-community-mysql
+   ansible-collections/community.rabbitmq: kolla-toolbox-plugin-community-rabbitmq
+   ansible-collections/openvswitch.openvswitch:
+     - bifrost-base-plugin-openvswitch-openvswitch
+     - kolla-toolbox-plugin-openvswitch-openvswitch
++  containers/ansible-podman-collections: kolla-ansible-plugin-containers-podman
    gnocchixyz/gnocchi: gnocchi-base
 +  openstack/ansible-collection-kolla: kolla-ansible-plugin-ansible-collection-kolla
-   openstack/aodh: aodh-base
-   openstack/barbican: barbican-base
-   openstack/bifrost: bifrost-base
-@@ -33,6 +34,7 @@ kolla_build_sources:
+   openstack/ansible-collections-openstack:
+     - bifrost-base-plugin-openstack-cloud
+     - kolla-toolbox-plugin-openstack-cloud
+@@ -43,6 +54,7 @@ kolla_build_sources:
    openstack/ironic-prometheus-exporter: ironic-conductor-plugin-prometheus-exporter
    openstack/ironic-ui: horizon-plugin-ironic-ui
    openstack/keystone: keystone-base
@@ -296,16 +357,38 @@ diff --git a/zuul.d/base.yaml b/zuul.d/base.yaml
 index 81661aeed..2e03928a6 100644
 --- a/zuul.d/base.yaml
 +++ b/zuul.d/base.yaml
-@@ -13,6 +13,8 @@
+@@ -13,16 +13,30 @@
      required-projects:
++      - name: ansible-collections/ansible.netcommon
++        override-checkout: v8.8.1
+       - name: ansible-collections/ansible.posix
+         override-checkout: 2.2.2
++      - name: ansible-collections/ansible.utils
++        override-checkout: v6.1.1
++      - name: ansible-collections/community.crypto
++        override-checkout: 3.7.0
++      - name: ansible-collections/community.docker
++        override-checkout: 5.4.2
+       - name: ansible-collections/community.general
+         override-checkout: 12.6.8
++      - name: ansible-collections/community.library_inventory_filtering
++        override-checkout: 1.1.5
+       - name: ansible-collections/community.mysql
+         override-checkout: 4.3.0
+       - name: ansible-collections/community.rabbitmq
+         override-checkout: 1.7.0
+       - name: ansible-collections/openvswitch.openvswitch
+         override-checkout: 2.2.2
++      - name: containers/ansible-podman-collections
++        override-checkout: 1.21.2
        - name: gnocchixyz/gnocchi
          override-checkout: 4.7.1
 +      - name: openstack/ansible-collection-kolla
 +        override-checkout: master
+       - name: openstack/ansible-collections-openstack
+         override-checkout: 2.7.0
        - openstack/aodh
-       - openstack/barbican
-       - openstack/bifrost
-@@ -34,6 +36,7 @@
+@@ -46,6 +60,7 @@
        - openstack/ironic-prometheus-exporter
        - openstack/ironic-ui
        - openstack/keystone

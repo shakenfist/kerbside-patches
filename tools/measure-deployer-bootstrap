@@ -91,7 +91,10 @@ SECTIONS = [
     ('install-launcher', 'launcher', r'^Install the launcher into its own venv$'),
     ('install-engine', 'launcher', r'^Install a container engine if there is none$'),
     ('make-venv', 'venv', r'^Make venv$'),
-    ('posix', 'venv', r'^Upgrade the POSIX ansible collection$'),
+    # Logs from before the collections moved to git sources name this step
+    # for the ansible.posix upgrade it has replaced.
+    ('pin-collections', 'venv',
+     r'^(Pin Ansible collections to git sources|Upgrade the POSIX ansible collection)$'),
     ('install-patched', 'venv', r'^Install patched Kolla-Ansible$'),
     ('install-deps', 'venv', r'^Install Kolla-Ansible dependencies$'),
     ('certificates', 'both', r'^Make certificates$'),
@@ -104,6 +107,7 @@ PIN_AS_USER = re.compile(r'^Give \S+ /etc/kolla and pin ')
 END_HEADER = re.compile(r'^Kolla-Ansible bootstrapped\.$')
 KNOWN_HEADERS = [FIRST_HEADER, INVENTORY_HEADER, PIN_AS_ROOT, PIN_AS_USER, END_HEADER] + [
     re.compile(pattern) for _, _, pattern in SECTIONS]
+SECTION_PATTERNS = dict((key, pattern) for key, _, pattern in SECTIONS)
 
 # What to report, in order: (key, label).
 ROWS = [
@@ -113,7 +117,7 @@ ROWS = [
     ('install-launcher', '    install the launcher'),
     ('install-engine', '    install a container engine'),
     ('make-venv', '    make venv'),
-    ('posix', '    upgrade ansible.posix'),
+    ('pin-collections', '    pin collections to git'),
     ('install-patched', '    install patched Kolla-Ansible'),
     ('install-deps', '    kolla-ansible install-deps'),
     ('pull-root', '    deployer image pull (pin as root)'),
@@ -356,18 +360,18 @@ class LogView(object):
         """Classify the Galaxy fetches of a venv bootstrap.
 
         Returns {'hard': [lines], 'recovered': [lines]}. Only the two
-        sections that fetch collections are read, so that a failed task in
+        sections that install collections are read, so that a failed task in
         the deploy that follows cannot match.
         """
         result = {'hard': [], 'recovered': []}
         if self.bootstrap is None:
             return result
         headers = self.headers()
-        for index in self._region(headers, SECTIONS[3][2]):
+        for index in self._region(headers, SECTION_PATTERNS['pin-collections']):
             clean = self.lines[index][2]
             if any(text in clean for text in GALAXY_ERRORS) or (KOLLA_GALAXY in clean and KOLLA_GIVE_UP in clean):
                 result['hard'].append(clean[:300])
-        for index in self._region(headers, SECTIONS[5][2]):
+        for index in self._region(headers, SECTION_PATTERNS['install-deps']):
             clean = self.lines[index][2]
             if KOLLA_GALAXY in clean and KOLLA_GIVE_UP in clean:
                 result['hard'].append(clean[:300])

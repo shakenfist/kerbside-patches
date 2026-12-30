@@ -11,6 +11,14 @@ therefore run different code against the same cloud.
 This change adds a kolla-ansible image which packages the deployment
 tool itself, in the same way as Kolla packages every service.
 
+The collections requirements-core.yml names are vendored as plugin
+sources and installed with "ansible-galaxy collection install
+--offline", as kolla-toolbox and bifrost-base now do, so the build
+pins each collection to a git tag and needs no Galaxy at all.
+community.library_inventory_filtering_v1 is vendored too: it is not
+in requirements-core.yml, but community.docker depends on it and an
+offline install resolves no dependencies of its own.
+
 Assisted-By: Claude Opus 5.5 (high effort)
 
 Change-Id: I7ab1d1649c6561fd2266fe055217c5a7fc38b52a
