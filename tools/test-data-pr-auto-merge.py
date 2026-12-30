@@ -117,7 +117,7 @@ fi
 
 if [ "$1 $2" = 'pr list' ]; then
     case " $* " in
-        *' --state open '*) [ -e "${fx}/pr-list-closed" ] && exit 0 ;;
+        *' --state open '*) if [ -e "${fx}/pr-list-closed" ]; then exit 0; fi ;;
     esac
     cat "${fx}/pr-list" 2>/dev/null
     exit 0
@@ -126,6 +126,7 @@ fi
 if [ "$1 $2" = 'pr create' ]; then
     if [ -e "${fx}/pr-create-number" ]; then
         cp "${fx}/pr-create-number" "${fx}/pr-list"
+        rm -f "${fx}/pr-list-closed"
         created=$(cat "${fx}/pr-create-number")
     fi
     if [ -e "${fx}/pr-create-fails" ]; then
@@ -388,13 +389,23 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertTrue([c for c in self.calls() if c[:2] == ['pr', 'create']])
 
-    def test_a_failed_create_is_rescued_by_a_closed_pull_request(self):
+    def test_a_failed_create_is_not_rescued_by_a_closed_pull_request(self):
         self.fixture('pr-list', '77\n')
         self.fixture('pr-list-closed', '')
         self.fixture('pr-create-fails', '')
         proc = self.run_create()
+        self.assertNotEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Could not create a pull request', proc.stderr)
+
+    def test_a_created_pull_request_replaces_a_closed_one_after_an_error(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-number', '78\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
-        self.assertEqual(['77'], self.helper_calls())
+        self.assertEqual(['78'], self.helper_calls())
         self.assertIn('exists despite the error', proc.stdout)
 
     def test_a_created_pull_request_is_queued(self):

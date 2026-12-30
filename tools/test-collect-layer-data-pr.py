@@ -516,6 +516,14 @@ class DailyRebaseWorkflowTestCase(unittest.TestCase):
         self.assertIn('--assignee mikalstill', run)
         self.assertIn('--reviewer mikalstill', run)
 
+    def test_the_rebase_branch_is_reset_on_a_rerun(self):
+        with open(DAILY_REBASE_WORKFLOW) as f:
+            workflow = yaml.safe_load(f)
+        runs = [s['run'] for job in workflow['jobs'].values() for s in job['steps']
+                if s.get('name') == 'Create rebase branch and bump SHAs']
+        self.assertEqual(1, len(runs))
+        self.assertIn('git checkout -B daily-rebase-${DATESTAMP}', runs[0])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -180,6 +180,8 @@ jobs:
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
+          # -B, not -b: a re-run the same day finds the branch left by
+          # the previous attempt.
           git checkout -B daily-rebase-${DATESTAMP}
 
           # The bump is empty when the SHAs are already at upstream HEAD, as
