@@ -30,10 +30,9 @@
 #
 # --no-queue suppresses that hand-off, for a branch whose pull request must
 # reach a person rather than the queue. The daily rebase passes it: a rebase
-# changes carried patches, which are reviewed before they land. Refusing to
-# queue is the caller's to state, not something to infer from the diff --
-# the helper would refuse these files today, but a caller that relies on
-# that is one widening of the helper away from queueing patch changes.
+# changes carried patches, which are reviewed before they land. The caller
+# states that itself instead of relying on the queue helper's own file-path
+# refusals.
 #
 # Usage: tools/create-data-pr.sh --head BRANCH --title TITLE \
 #            --body-file FILE [--assignee USER] [--reviewer USER]

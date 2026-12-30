@@ -108,7 +108,7 @@ PRs and issues with the `DAILY_REBASE_TOKEN` secret.
 | `marginal.py BASE TARGET` | The anonymous RSS that importing `TARGET` adds on top of `BASE`: what a process saves by not importing it. |
 | `memory-tracker-peaks.py LOG [--group] [--grep RE]` | Ranks the processes on a devstack CI node by peak RSS, from its `screen-memory_tracker.txt`; `--group` totals the Python services per project. |
 
-### Automated Data PRs
+### Automated PRs
 
 | Script | Description |
 |--------|-------------|

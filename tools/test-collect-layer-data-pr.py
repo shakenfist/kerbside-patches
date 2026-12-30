@@ -497,5 +497,20 @@ class CollectLayerDataWorkflowTestCase(unittest.TestCase):
                           'Collect layer data and prepare PR'], names)
 
 
+class DailyRebaseWorkflowTestCase(unittest.TestCase):
+    def test_the_pull_request_is_created_without_queueing(self):
+        path = os.path.join(HERE, '..', '.github', 'workflows', 'daily-rebase-checks.yml')
+        with open(path) as f:
+            workflow = yaml.safe_load(f)
+        steps = [s for job in workflow['jobs'].values() for s in job['steps']
+                 if s.get('name') == 'Push branch and create PR']
+        self.assertEqual(1, len(steps))
+        run = steps[0]['run']
+        self.assertIn('tools/create-data-pr.sh', run)
+        self.assertIn('--no-queue', run)
+        self.assertIn('--body-file', run)
+        self.assertNotIn('--body ', run)
+
+
 if __name__ == '__main__':
     unittest.main()

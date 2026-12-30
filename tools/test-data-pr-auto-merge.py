@@ -426,6 +426,15 @@ class CreateDataPrTestCase(GhStubTestCase):
         proc = self.run_create(extra=['--no-queue'])
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #79', proc.stdout)
+
+    def test_no_queue_before_another_option_does_not_swallow_it(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--no-queue', '--reviewer', 'mikalstill'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertIn('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
 
     def test_a_reviewer_is_asked_for_on_the_create(self):
         self.fixture('pr-create-number', '78\n')
