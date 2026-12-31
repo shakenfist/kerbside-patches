@@ -364,7 +364,7 @@ echo "PASS"
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | medium | sonnet | none | Author patch 266 in a neutron worktree on top of patch 239. Build the series first with `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` from the kerbside-patches worktree holding this plan, which leaves the tip on branch `dhcp-agent-fixes` in `src/neutron`. **Check before you start** that `src/neutron` is not holding another session's work: at the time of writing it was on branch `import-memory` with two unpushed commits, and `apply-patches-and-test.sh` will detach that HEAD and unshallow the clone. If it is, stop and report rather than running it. Then `git -C src/neutron worktree add <path> dhcp-agent-fixes` and work there, never in `src/neutron` itself, which the other neutron series share. Patch 266 is authored on the commit for patch 239 and 240/247 are replayed on top of it by step 1b; do not author it against `source_sha`, and do not rebase 239. In `neutron/agent/linux/dhcp.py`: initialise the new attribute to `None` in `DhcpLocalProcess.__init__`, reset it on entry to `enable`, set it in `_enable`'s `except exceptions.ProcessExecutionError` branch beside the existing `LOG.debug`, and extend `enable`'s `LOG.error` to carry it (Decisions 1 and 2). Keep the `LOG.debug` and do not widen the `except` (Decisions 3 and 4). Test in `neutron/tests/unit/agent/linux/test_dhcp.py`, in `TestDhcpLocalProcess`, modelled on `test_enable` in that class: same `mock.patch.multiple(LocalChild, ...)` shape over `active`, `interface_name` and `spawn_process`, but with `spawn_process.side_effect` raising `exceptions.ProcessExecutionError(returncode=2, message="Test dnsmasq start failed")` every time. **Patch both `time.sleep` and `time.time` in `neutron.common.utils`, or the test burns 300 real seconds** -- mocking the sleep alone leaves a real clock that only advances by execution time, so `elapsed_time > timeout` is reached by spinning rather than skipped. Assert the logged ERROR contains the message text, using the `oslo_log` fixture the file already uses for log assertions if there is one, or `mock.patch.object(dhcp, 'LOG')` if not. No release note. Commit message subject `dhcp: Log why the dnsmasq process failed to start`, body at most two paragraphs saying that the reason was previously only at debug level and that the ERROR that replaces it is what an operator sees, footers `Assisted-By:` and `Signed-off-by:` with the `Change-Id` from running this repository's `tools/commit-msg.hook` over the message file, and no `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp` and `tox -e pep8`, then save this plan's verification script beside the worktree and run it from inside, expecting `PASS`. Report the sha, both tox summary lines verbatim, and the script's full output. |
+| 1a | medium | sonnet | none | Author patch 266 in a neutron worktree on top of patch 239. Build the series first with `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` from the kerbside-patches worktree holding this plan, which leaves the tip on branch `dhcp-agent-fixes` in `src/neutron`. `src/` belongs to the worktree you run from, so this builds that worktree's own neutron clone and cannot disturb another worktree's. A `src/neutron` sitting on some other series' `destination_branch` is not a reason to stop: those branches are output, rebuilt from the patch files on each run. Then `git -C src/neutron worktree add --detach <path> <the patch 239 commit>` and work there, not on the `dhcp-agent-fixes` branch itself, which step 1b's rebuild rewrites. Patch 266 is authored on the commit for patch 239 and 240/247 are replayed on top of it by step 1b; do not author it against `source_sha`, and do not rebase 239. In `neutron/agent/linux/dhcp.py`: initialise the new attribute to `None` in `DhcpLocalProcess.__init__`, reset it on entry to `enable`, set it in `_enable`'s `except exceptions.ProcessExecutionError` branch beside the existing `LOG.debug`, and extend `enable`'s `LOG.error` to carry it (Decisions 1 and 2). Keep the `LOG.debug` and do not widen the `except` (Decisions 3 and 4). Test in `neutron/tests/unit/agent/linux/test_dhcp.py`, in `TestDhcpLocalProcess`, modelled on `test_enable` in that class: same `mock.patch.multiple(LocalChild, ...)` shape over `active`, `interface_name` and `spawn_process`, but with `spawn_process.side_effect` raising `exceptions.ProcessExecutionError(returncode=2, message="Test dnsmasq start failed")` every time. **Patch both `time.sleep` and `time.time` in `neutron.common.utils`, or the test burns 300 real seconds** -- mocking the sleep alone leaves a real clock that only advances by execution time, so `elapsed_time > timeout` is reached by spinning rather than skipped. Assert the logged ERROR contains the message text, using the `oslo_log` fixture the file already uses for log assertions if there is one, or `mock.patch.object(dhcp, 'LOG')` if not. No release note. Commit message subject `dhcp: Log why the dnsmasq process failed to start`, body at most two paragraphs saying that the reason was previously only at debug level and that the ERROR that replaces it is what an operator sees, footers `Assisted-By:` and `Signed-off-by:` with the `Change-Id` from running this repository's `tools/commit-msg.hook` over the message file, and no `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp` and `tox -e pep8`, then save this plan's verification script beside the worktree and run it from inside, expecting `PASS`. Report the sha, both tox summary lines verbatim, and the script's full output. |
 | 1b | low | sonnet | none | Package patch 266 in the kerbside-patches worktree holding this plan. `git -C <neutron worktree> show <1a sha> > _patches/patch266-neutron-master-dhcp-start-failure-reason.patch`, then `python3 tools/extract-commit-message _patches/patch266-neutron-master-dhcp-start-failure-reason.patch`. Insert it into `neutron-dhcp-agent-fixes/ORDER` **after patch239 and before patch240**, so the file reads 239, 266, 240, 247. Do not touch `config.yaml`. Run `tools/recount-patch.py --check`, `tools/check-depends-on.py --offline` and `tools/check-llm-attribution.py` over the new files, then `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` -- which now replays 240 and 247 on top of 266. A conflict there is worth stopping for rather than hand-resolving: 240 and 247 are reviewed changes and must keep their diffs. Then `tools/gerrit-pre-push-lint --stack 4` from inside the rebuilt `src/neutron` tree, and `pre-commit run --all-files` here. Leave everything uncommitted and report each command's result. |
 
 The management session then reviews the diff, records the execution
@@ -401,8 +401,8 @@ note and commits it as "Add the dnsmasq start failure reason patch."
 - [ ] `tox -e pep8` passes at patch 266.
 - [ ] The new test completes in under a second: it does not sleep through the 300 s budget.
 - [ ] The patch touches two files only: `grep '^+++ ' _patches/patch266-*.patch` shows `dhcp.py` and `test_dhcp.py` and nothing else.
-- [ ] `neutron-dhcp-agent-fixes/ORDER` lists patch266 first, then 239, 240, 247, and `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` passes with that order.
-- [ ] `tools/gerrit-pre-push-lint --stack 4` reports no ERROR or WARNING.
+- [ ] `neutron-dhcp-agent-fixes/ORDER` lists 239, 266, 240, 247 in that order, and `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` passes with it.
+- [ ] `tools/gerrit-pre-push-lint --stack 4` reports no ERROR. Four WARNINGs are expected and none is this phase's to fix: two on 239 about its commit body's length, one on 247 for having no release note, and one on 266 for the same reason, which Decision 3 declines deliberately because the patch changes only a log message.
 - [ ] `pre-commit run --all-files` passes in this repository.
 
 ### Back brief
@@ -583,3 +583,39 @@ Patches 268 and 269, after 267.
   without raising. At `07b646c8bd` that `return True` is level with
   the `if`. The phase 1 survey records this, because it is an easy
   misreading to make twice.
+- 2027-01-01 (AEDT): Phase 1 implemented; patch 266 is
+  `Ib3e821101481b13a5826b5b41d836febb3614a34`. The attribute is
+  `_start_error` and the test is
+  `TestDhcpLocalProcess.test_enable_logs_why_start_failed`, which fakes
+  `common_utils.time` wholesale rather than patching `time.time` and
+  `time.sleep` separately; that covers both and runs in 0.15 s.
+  `tox -e py3` on `test_dhcp`: 147 passed. `tox -e pep8`: OK in 97 s.
+  The test was confirmed to fail with the `dhcp.py` hunk reverted, with
+  the reason the patch exists for: "'Test dnsmasq start failed' not in
+  'Failed to start DHCP process for network cccccccc-...'".
+  Departures and corrections, all of them to this plan rather than to
+  the work:
+  - Step 1a's instruction to stop if `src/neutron` held another
+    session's work was wrong twice over, and is rewritten above. `src/`
+    belongs to the worktree it is run from, so the build used the
+    repush worktree's own clone and never touched the shared one; and
+    the branch it worried about is a series `destination_branch`,
+    which is output rebuilt from the patch files.
+  - The Definition of done said ORDER should list 266 first. Left over
+    from before the reordering; corrected.
+  - `_build/test-apply.sh` reported success on its first run in step 1b
+    without replaying anything, because `apply-patches-and-test.sh`
+    exits 0 when the `destination_branch` already exists. This is the
+    same false pass `tools/deep-test-patches.sh` works around in CI.
+    The branch was dropped and the series rebuilt; it then applied in
+    the order 239, 266, 240, 247.
+  - 240's rebuilt commit is byte-identical to its patch file. 247's
+    differs only in `@@` offsets, because 266 inserts lines above it;
+    the added and removed lines are identical. Whether Gerrit calls
+    240's and 247's rebase TRIVIAL_REBASE, and so copies their `+2`s,
+    cannot be settled locally -- phase 4 checks it at the repush.
+  - `.vscode/review-scope.toml` is regenerated, which the ORDER change
+    requires and `pre-commit` enforces. Step 1b ran
+    `tools/gen-review-scope.py` for it, beyond its brief; kept.
+  - `tools/check-depends-on.py` takes a patch argument; the brief said
+    to run it bare and it refused until given one.
