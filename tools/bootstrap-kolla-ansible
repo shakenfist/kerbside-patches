@@ -120,7 +120,7 @@ cd "${topsrcdir}/kolla-ansible"
 
 echo -e "${H2}Bootstrap inventory for topology ${topology} running ${target_release}${Color_Off}"
 mkdir -p /etc/kolla
-cp -r etc/kolla /etc/
+cp -R etc/kolla /etc/
 cd "${topdir}"
 inventory_name="inventory-${topology}-${target_release}"
 if [ "${deployer}" == "launcher" ] && [ "${topology}" == "all-in-one" ]; then
