@@ -16,7 +16,7 @@ repos:
         name: shellcheck (extensionless scripts)
         files: ^(_build/|tools/|upstream/)[^/.]+$
         types: [text]
-        exclude: '(spice-connect\.py|extract-commit-message|summarize_layers\.py|analyze-shared-patches\.py|analyze-gerrit-new-roles|analyze-gerrit-patch-size|analyze-gerrit-review-times|gerrit-pre-push-lint|write-build-manifest|measure-deployer-bootstrap)$'
+        exclude: '(spice-connect\.py|extract-commit-message|summarize_layers\.py|analyze-shared-patches\.py|analyze-gerrit-new-roles|analyze-gerrit-patch-size|analyze-gerrit-review-times|gerrit-pre-push-lint|write-build-manifest|measure-deployer-bootstrap|source-size-baseline|comment-block-baseline|comment-block-exclude)$'
         args: ['-x']
 
   # skillsaw lints the agent context in this repository -- AGENTS.md
@@ -177,6 +177,8 @@ repos:
   - repo: https://github.com/pycqa/flake8
     rev: 7.5.0
     hooks:
+      # tools/source-size-ratchet.py is deliberately not listed: it is a
+      # verbatim template copy linted and tested in shakenfist/development.
       - id: flake8
         files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|pin-collections-to-git\.py|test-pin-collections-to-git\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|check-kolla-config\.py|test-check-kolla-config\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
         args: ['--max-line-length=120']
@@ -317,3 +319,21 @@ repos:
         language: python
         pass_filenames: false
         files: ^tools/(data-pr-auto-merge\.sh|create-data-pr\.sh|heal-data-prs\.sh|test-data-pr-auto-merge\.py)$
+
+  # The source size ratchet, from shakenfist/development's
+  # templates/source-size-ratchet/. CI runs `pre-commit run --all-files`
+  # in functional-tests.yml, so the hook alone gates merges here and the
+  # template's separate CI job is not needed. It is stdlib only and runs
+  # as `python3 -I`, so a module planted in tools/ cannot shadow the
+  # standard library. It measures the whole tree against the baselines
+  # (hence always_run and no filenames), and verbose is what shows
+  # headroom growth in a passing run.
+  - repo: local
+    hooks:
+      - id: source-size-ratchet
+        name: source size ratchet
+        entry: python3 -I tools/source-size-ratchet.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true

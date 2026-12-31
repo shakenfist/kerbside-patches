@@ -86,6 +86,8 @@ vulnerability scan that runs over the built images.
 
 The detailed documentation lives in [docs/][docs]:
 
+- [Reading guide][reading] -- an order to read the code in, and what to look
+  at in each part, for somebody opening this repository for the first time.
 - [Building patched container images][building] -- host setup, the
   assemble-source and buildall flow, deploying with Kolla-Ansible, and the
   vulnerability scan.
@@ -124,6 +126,7 @@ which Claude will use automatically when a task matches:
 [spec]: https://specs.openstack.org/openstack/nova-specs/specs/2025.1/implemented/libvirt-spice-direct-consoles.html
 [topic]: https://review.opendev.org/q/topic:spice-direct-consoles
 [docs]: https://github.com/shakenfist/kerbside-patches/tree/develop/docs
+[reading]: https://github.com/shakenfist/kerbside-patches/blob/develop/docs/reading-guide.md
 [building]: https://github.com/shakenfist/kerbside-patches/blob/develop/docs/building.md
 [scripts]: https://github.com/shakenfist/kerbside-patches/blob/develop/docs/script-reference.md
 [ci-data]: https://github.com/shakenfist/kerbside-patches/blob/develop/docs/ci-data.md

@@ -8,6 +8,75 @@ test clouds, and two jobs, `Can enqueue` and `Can merge`, summarise the
 lot. The rationale is in [the CI tiers plan](plans/ci-tiers.md); this
 document describes what the workflows do.
 
+## Fork pull requests
+
+**Every run from a fork waits for a maintainer before any of it
+starts.** This repository's posture is approval rather than per-job
+guards: GitHub's Actions contributor-approval policy here is
+`all_external_contributors`, not just first-time ones, so a pull
+request from any fork sits at `action_required` until somebody with
+write access releases it.
+
+That gate stands in front of every `pull_request` lane rather than
+inside each of them, which is why those jobs carry no fork guard of
+their own and a new `pull_request` job does not need one. It has to be
+that way round here. Every lane that decides a landing runs on the fleet's
+self-hosted runners -- the static pool, and the `vm` pool that builds
+test clouds -- and those runners hold credentials reaching every node
+in the CI mesh. A fork's `pull_request` run executes the workflow
+files from the fork's own branch, so a guard written on `develop`
+would not constrain a job a contributor added in their copy. Only the
+approval gate holds that.
+
+For a contributor, that means opening a pull request runs nothing
+until it is approved, and a push afterwards waits again. For whoever
+approves one, releasing a run means running the fork's content, and
+its workflow files, on our infrastructure: read the diff first, the
+workflow changes above all.
+
+The gate covers `pull_request` and nothing else. `pull_request_target`,
+`issue_comment` and `workflow_run` all run from the default branch with
+this repository's secrets and no approval prompt, and a fork
+contributor can comment on their own pull request or cause a
+`workflow_run` to fire. A job on one of those triggers needs a fork
+guard of its own, and a `pull_request_target` job must never check out
+`github.event.pull_request.head.*`. The existing guards are the
+`same_repo` output of `shakenfist/actions/pr-bot-trigger`, which
+`pr-retest.yml` and `pr-re-review.yml` gate their second job on, and
+the same-repository condition inside `shakenfist/actions`'
+`pr-auto-review.yml`, which the automated reviewer in `functional-tests.yml`
+calls (that guard is not under this repository's control). `auto-retry-infra-failures.yml` is a
+`workflow_run` job holding `actions: write` and `pull-requests: write`
+and reaching `DAILY_REBASE_TOKEN`, so read it as carefully as the
+others when it changes.
+
+The approval policy itself is a repository setting that the daily
+`export-repo-config` drift PR does not yet export, so nothing notices it
+reverting to `first_time_contributors`. Until the export covers
+`actions/permissions`, check it by hand, along with whether private
+vulnerability reporting is enabled, which `SECURITY.md` depends on.
+
+What approving a run actually starts is listed job by job in
+`.github/fork-exposure.json`: for each job a fork `pull_request` run can
+reach, whether it runs the pull request's code, only reads it, or never checks
+it out, and why. Read it before approving, because the approval screen
+does not say. Three entries are worth knowing without looking: `Check
+paths` runs the pull request's lane-selection scripts before anything
+else starts, the test clouds deploy images built from its patches and
+then run its `tools/check-*` scripts on the cloud's nodes, and the
+automated lint fixer runs its script with a token that can push. A new
+job a fork `pull_request` run can reach needs an entry there; the
+`fork-inventory` audit fails without one, and nothing but a person
+reading it against the job keeps an entry true. Callee jobs of a
+`uses:` are inventoried only when they live in this repository, and the
+caller job has no steps of its own, so it is represented by its callee's
+entries. Merge-group-only,
+schedule-only, `issue_comment` and `workflow_run` lanes are deliberately
+absent, because no approval screen precedes them.
+
+The posture is declared for the fleet's consistency audit in
+`.github/fork-posture.json`, which points back at this section.
+
 ## The tiers
 
 Every lane belongs to one or more tiers:

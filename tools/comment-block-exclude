@@ -1,0 +1,15 @@
+# Kolla-Ansible's own globals.yml, copied from upstream with a handful
+# of lines uncommented for this deployment. Nearly every line in it is
+# upstream's commented-out default configuration, which the comment
+# pass reads as comment blocks hundreds of lines long. They are not
+# prose anybody here wrote, and refreshing a copy from a newer
+# Kolla-Ansible would fail a baseline entry for a block this
+# repository cannot shorten.
+globals.yml
+etc/globals-*.yml
+
+# Byte-identical copy of shakenfist/development's
+# templates/source-size-ratchet/source-size-ratchet.py. Its comments are
+# measured by development's own ratchet and can only be changed there,
+# so an entry here would fail every re-sync that lengthens one.
+tools/source-size-ratchet.py

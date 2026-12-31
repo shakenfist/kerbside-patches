@@ -192,7 +192,52 @@ The configured hooks include:
 | `llm-attribution` | Runs `check-llm-attribution.py`: no `Co-Authored-By:` trailer may credit an LLM in a patch or its message file, and every `Assisted-By:` is in the standard form. |
 | `flake8` | Lints the Python under `deployer/`, `tools/write-build-manifest`, `tools/measure-deployer-bootstrap`, `tools/series.py`, `tools/check-series-index.py`, `tools/test-series-index.py`, `tools/reap-empty-series.py`, `tools/test-reap-empty-series.py`, `tools/ci-select-lanes.py`, `tools/ci-detect-sha-bump.py`, `tools/test-ci-detect-sha-bump.py`, `tools/test-ci-merge-group-current.py`, `tools/test-ci-auto-retry.py`, `tools/test-collect-layer-data-pr.py`, `tools/test-data-pr-auto-merge.py`, `tools/check-llm-attribution.py`, `tools/test-patch-message-attribution.py`, `tools/pin-collections-to-git.py` and `tools/test-pin-collections-to-git.py`. |
 | `deployer-launcher-tests`, `write-build-manifest-tests`, `measure-deployer-bootstrap-tests`, `ci-select-lanes-tests`, `ci-detect-sha-bump-tests`, `ci-merge-group-current-tests`, `ci-auto-retry-tests`, `collect-layer-data-pr-tests`, `data-pr-auto-merge-tests`, `patch-message-attribution-tests`, `series-index-tests`, `reap-empty-series-tests`, `pin-collections-to-git-tests` | Run the unit tests of the deployer launcher, of `write-build-manifest`, of `measure-deployer-bootstrap`, of `ci-select-lanes.py`, of `ci-detect-sha-bump.py`, of `ci-merge-group-current.sh`, of `ci-auto-retry.sh`, of `collect-layer-data-pr.sh`, of `data-pr-auto-merge.sh` with its two callers, of the attribution rules (`test-patch-message-attribution.py`), of `series.py` with `check-series-index.py`, of `reap-empty-series.py`, and of `pin-collections-to-git.py`. |
+| `source-size-ratchet` | Runs `tools/source-size-ratchet.py`, the fleet's source size ratchet: no tracked source file may grow past 1,500 lines, and no comment block past 15, without the pull request editing a baseline to say so. See [the baselines](#the-source-size-baselines) below. |
 | `skillsaw` | Lints the agent context in this repository -- `AGENTS.md` and the skills under `.claude/` -- for malformed skills, smuggled unicode and pasted credentials. The pin is kept current by renovate's pre-commit manager. |
+
+#### The source size baselines
+
+The ratchet reads two baselines and their exclude lists under `tools/`, and fails when a file
+is above its entry or crosses a threshold without one. Neither is
+edited by a tool when something grows: that hand edit is the point,
+because it is a one-line diff a reviewer cannot scroll past, and the
+reason for it belongs in the pull request description.
+
+What each pass measures is by extension. The length pass covers
+`.c .cc .cjs .cpp .css .cts .cxx .go .h .hh .hpp .js .jsx .mjs .mts .py
+.rs .sh .ts .tsx`, and not YAML: that is why the length baseline is
+empty even though `functional-tests.yml` is about 1,400 lines. The
+comment pass covers those with a comment marker, which adds `.yaml`,
+`.yml`, `.toml` and `.cfg`. Files with no extension, which is most of
+`tools/`, are measured by neither.
+
+The tool's own references to a "README.md" with a "Headroom" section
+mean `templates/source-size-ratchet/README.md` in
+shakenfist/development, not this repository's README. The reasoning
+there, in one sentence: 5% headroom lets two pull requests grow one
+file without conflicting over its baseline line, while the comment
+baseline has none because a block over 15 lines should be exact.
+
+| File | Holds |
+|------|-------|
+| `tools/source-size-baseline` | Tracked source files over 1,500 lines. Empty here: nothing in this repository is that long |
+| `tools/comment-block-baseline` | Files with a comment block over 15 lines, as `<total> <longest> <path>`. Mostly the longer shell scripts in `tools/`, `_build/` and the `upstream/*/rig/` rigs |
+| `tools/comment-block-exclude` | Trees the comment pass does not measure, one glob per line with a comment saying why |
+| `tools/source-size-exclude` | The same for the length pass. Not present here; adding one means also adding it to the shellcheck `exclude` regex, as was done for the other tool files |
+
+`globals.yml` and `etc/globals-*.yml` are excluded. They are
+Kolla-Ansible's own `globals.yml`, copied from upstream with a handful
+of lines uncommented, so nearly every line is upstream's commented-out
+default configuration -- comment blocks hundreds of lines long that
+nobody here wrote and that refreshing a copy would fail.
+`tools/source-size-ratchet.py` is excluded for the related reason that
+it is a byte-identical copy of the template, whose comments can only be
+changed in shakenfist/development.
+
+A file that has shrunk needs nothing: an entry above its file is a
+note, not a failure. `--update` lowers entries and drops files that no
+longer qualify; it never raises one. `--report` lists every oversize
+comment block, longest first, reading no baseline.
 
 ### Git Hooks and Utilities
 
