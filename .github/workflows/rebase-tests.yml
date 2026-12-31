@@ -175,26 +175,16 @@ jobs:
           cd ${GITHUB_WORKSPACE}/kerbside-patches
           tools/ci-install-test-deps.sh
 
-      - name: Deep test patches for kolla
-        if: ${{ !cancelled() && contains(matrix.test.projects, 'kolla') }}
+      # The lane's own project list drives this, so a new series directory
+      # gets deep tested by editing ci-lanes.json alone. The list reaches the
+      # script through the environment rather than being interpolated into the
+      # script body.
+      - name: Deep test patches
+        if: ${{ !cancelled() }}
+        env:
+          PROJECTS: ${{ join(matrix.test.projects, ' ') }}
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
-          ./_build/test-apply.sh kolla
-
-      - name: Deep test patches for kolla-ansible
-        if: ${{ !cancelled() && contains(matrix.test.projects, 'kolla-ansible') }}
-        run: |
-          cd ${GITHUB_WORKSPACE}/kerbside-patches
-          ./_build/test-apply.sh kolla-ansible
-
-      - name: Deep test patches for kolla-deployer
-        if: ${{ !cancelled() && contains(matrix.test.projects, 'kolla-deployer') }}
-        run: |
-          cd ${GITHUB_WORKSPACE}/kerbside-patches
-          ./_build/test-apply.sh kolla-deployer
-
-      - name: Deep test patches for kolla-ansible-deployer
-        if: ${{ !cancelled() && contains(matrix.test.projects, 'kolla-ansible-deployer') }}
-        run: |
-          cd ${GITHUB_WORKSPACE}/kerbside-patches
-          ./_build/test-apply.sh kolla-ansible-deployer
+          # Word splitting is how the project list becomes arguments.
+          # shellcheck disable=SC2086
+          ./tools/deep-test-patches.sh ${PROJECTS}

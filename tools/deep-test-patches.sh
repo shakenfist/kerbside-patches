@@ -1,0 +1,56 @@
+#!/bin/bash
+
+# Deep test each named series directory, one after another, in a shared
+# workspace. Every project runs even after one fails.
+#
+# Dropping the destination branch first is what makes the second of two
+# series sharing one it actually get tested; see
+# docs/ci.md#which-series-are-deep-tested for why, and why the clone stays.
+
+set -uo pipefail
+
+cd "$(dirname "${0}")/.." || exit 1
+
+if [ ${#} -eq 0 ]; then
+    echo "Usage: ${0##*/} <series-directory>..."
+    exit 1
+fi
+
+failed=()
+
+for project in "${@}"; do
+    if [ ! -e "${project}/config.yaml" ]; then
+        echo "::error::No such series directory: ${project}"
+        failed+=("${project}")
+        continue
+    fi
+
+    directory=$(yq -r .directory "${project}/config.yaml")
+    destination_branch=$(yq -r .destination_branch "${project}/config.yaml")
+    tree="src/${directory}"
+
+    if git -C "${tree}" show-ref --verify --quiet \
+            "refs/heads/${destination_branch}" 2>/dev/null; then
+        echo "Dropping ${destination_branch} from ${tree} so ${project} is really tested"
+        git -C "${tree}" checkout --detach --quiet HEAD
+        git -C "${tree}" branch -D "${destination_branch}"
+    fi
+
+    echo "::group::Deep test ${project}"
+    if ./_build/test-apply.sh "${project}"; then
+        echo "::endgroup::"
+        echo "PASS ${project}"
+    else
+        echo "::endgroup::"
+        echo "::error::Deep test failed for ${project}"
+        failed+=("${project}")
+    fi
+done
+
+echo
+if [ ${#failed[@]} -gt 0 ]; then
+    echo "Deep tests failed for: ${failed[*]}"
+    exit 1
+fi
+
+echo "Deep tests passed for: ${*}"

@@ -180,7 +180,11 @@
         "kolla",
         "kolla-ansible",
         "kolla-deployer",
-        "kolla-ansible-deployer"
+        "kolla-ansible-deployer",
+        "kolla-virtlogd-fail-loudly",
+        "kolla-ansible-host-virtlogd-precheck",
+        "kolla-ansible-fluentd-virtlogd",
+        "kolla-ansible-json-logging"
       ],
       "tiers": [
         "smoke",

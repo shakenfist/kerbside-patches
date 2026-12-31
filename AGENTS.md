@@ -95,7 +95,11 @@ applied and not pushed, but has not merged either: ask with
 `held=True` whenever the question is whether a series still carries
 work, and getting that backwards once meant the daily rebase would
 have deleted a series holding its last patch. Only `_build` parses
-`ORDER` itself, because the build path cannot import `series.py`.
+`ORDER` itself, because the build path cannot import `series.py`. A
+new series directory needs a `patch_tests` lane entry in
+`.github/ci-lanes.json` too, or its patches are only ever checked with
+`git apply` and never built or linted; see
+[docs/ci.md](docs/ci.md#which-series-are-deep-tested).
 
 A series whose `ORDER` empties, because every patch of it merged
 upstream, is retired with `tools/reap-empty-series.py --apply` --
