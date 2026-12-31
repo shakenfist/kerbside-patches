@@ -1388,10 +1388,11 @@ Question 4, and move on.
 Planning effort: medium.
 
 This repository has no `PUSH-AUDIT.md`. This phase runs what
-`PLAN-TEMPLATE.md` specifies in its place over the accumulated diff
-of Phases 1 to 4 against `origin/develop`, using the ranges recorded
-in the `Merged` column: the five-item checklist, a `/code-review` of
-that diff, and a read of every documentation page the plan changed.
+`PLAN-TEMPLATE.md` specifies in its place over what Phases 1 to 4
+landed, using the ranges recorded in the `Merged` column, one at a time
+with the findings pooled or as the union of their diffs: the five-item
+checklist, a `/code-review` of those ranges, and a read of every
+documentation page the plan changed.
 `_build/test-apply.sh` does not apply, because the plan touches no
 patches. The checklist's second item gets the most attention here:
 the nightly run, if Phase 4 added one, and the bot's automatic

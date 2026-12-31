@@ -7,8 +7,10 @@ implemented it because the upstream half -- pushing to Gerrit, chasing
 reviews, landing -- runs long after the patches land here.
 
 None of these plans has separate phase files. Where a plan is phased,
-its phases are sections inside it, tracked in the plan's own table;
-this page carries only the one-line status.
+its phases are sections inside it, tracked in the plan's own table,
+which therefore carries no `Plan` column; where that table has a `What`
+column instead, it describes the phase and is a deliberate local choice.
+This page carries only the one-line status.
 
 Status cells use the shared vocabulary from
 `templates/shared-blocks/plan-status-vocabulary.md` in

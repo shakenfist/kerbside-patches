@@ -175,8 +175,9 @@ from this plan.
 
 ## Phase 4 --- push audit
 
-This repository has no `PUSH-AUDIT.md` yet. Audit the accumulated diff
-of phases 1 and 2 against `develop` before closing the plan, using the
-`Merged` column above to scope it. Phase 3 lands in openstack-exporter
-and is audited there, so this phase cites that audit rather than
-repeating it.
+This repository has no `PUSH-AUDIT.md` yet. Audit what phases 1 and 2
+landed before closing the plan, from the landings recorded in the
+`Merged` column above, one at a time with the findings pooled or as the
+union of their diffs. Phase 3 lands in openstack-exporter and is
+audited there, so this phase cites that audit rather than repeating
+it.
