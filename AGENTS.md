@@ -27,6 +27,7 @@ the only tested container OS: RHEL and Rocky dropped SPICE support.
 | How does CI data collection work? | [docs/ci-data.md](docs/ci-data.md) |
 | How do the Zuul and Tempest jobs run? | [docs/kolla-ansible-tempest-jobs.md](docs/kolla-ansible-tempest-jobs.md) |
 | How do I iterate quickly on Kerbside? | [docs/kolla-devmode.md](docs/kolla-devmode.md) |
+| How do I report a vulnerability? | [SECURITY.md](SECURITY.md) |
 | How does security scanning work? | [docs/security-scanning.md](docs/security-scanning.md) |
 | How do I query review.opendev.org? | [docs/gerrit-api.md](docs/gerrit-api.md) |
 | How do I get changes landed upstream? | [docs/tactics.md](docs/tactics.md) |
@@ -41,7 +42,7 @@ new tool there, with its unit tests as a hook of their own. The exception is a
 verbatim fleet-template copy (`tools/source-size-ratchet.py`), which is
 linted and tested in shakenfist/development, not here.
 
-A source file crossing 1,500 lines, or growing more than 5% past its
+A source file (by extension: see the baselines section) crossing 1,500 lines, or growing more than 5% past its
 entry, needs a hand edit to `tools/source-size-baseline`; a comment
 block over 15 lines is exact, with no headroom, in
 `tools/comment-block-baseline`. Make either edit in the same pull
@@ -175,6 +176,10 @@ Three conventions apply to it:
 - A new VM job takes the merge-group concurrency key used by the
   existing jobs, and a called workflow's suffix must not repeat its
   caller's.
+- A job a fork `pull_request` run can reach needs an entry in
+  `.github/fork-exposure.json`; a job on `issue_comment`, `workflow_run`
+  or `pull_request_target` needs a fork guard of its own. See
+  [docs/ci.md](docs/ci.md#fork-pull-requests).
 - Pull requests land through the merge queue. Automation must enqueue
   (`gh pr merge --auto`, `enqueuePullRequest`), never merge directly
   or pass `--admin`, because shakenfist-bot can bypass the queue.

@@ -5,11 +5,11 @@
   },
   "functional-tests.yml:check_paths": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the merge ref and runs tools/ci-detect-sha-bump.py and tools/ci-select-lanes.py from it to decide which lanes the rest of the run will hold. (tools/ci-merge-group-current.sh is also in this job but runs on merge groups only, never for a fork pull request.) Both scripts a pull request runs are its own copies, so approving the run executes them on the static pool before any other job starts."
+    "reason": "Checks out the merge ref and runs tools/ci-detect-sha-bump.py and tools/ci-select-lanes.py from it to decide which lanes the rest of the run will hold. (tools/ci-merge-group-current.sh is also in this job but runs on merge groups only, never for a fork pull request.) Both scripts a pull request runs are its own copies, so approving the run executes them on the static pool before any other job starts. The job holds actions: write (to cancel its own run) on top of contents: read."
   },
   "functional-tests.yml:lint": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the merge ref and runs pre-commit run --all-files against it. .pre-commit-config.yaml is the pull request's, and most of its hooks are repo: local entries whose entry: runs a script from the same checkout, so this is the pull request choosing what to execute as well as what to lint."
+    "reason": "Checks out the merge ref and runs pre-commit run --all-files against it. .pre-commit-config.yaml is the pull request's, and most of its hooks are repo: local entries whose entry: runs a script from the same checkout, so this is the pull request choosing what to execute as well as what to lint. It runs on an ephemeral vm runner (vm, debian-13) with contents: read only."
   },
   "functional-tests.yml:assemble_source": {
     "exposure": "RUNS_PR_CODE",
@@ -49,7 +49,7 @@
   },
   "rebase-tests.yml:automated_lint_fixer": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the merge ref with DAILY_REBASE_TOKEN, a token that can push, and runs tools/fix-lint-with-claude.sh --ci from the checkout on the claude-code runner, which then pushes the resulting commit to the head branch name (git push origin HEAD:$GITHUB_HEAD_REF). Its condition names github.event_name == 'pull_request', which is not an event pin and does not keep a fork out: this is the lane where approving a run hands the pull request's own script a write token, and the one to read hardest before approving."
+    "reason": "Checks out the merge ref with DAILY_REBASE_TOKEN, a token that can push, and runs tools/fix-lint-with-claude.sh --ci from the checkout on the claude-code runner, which then pushes the resulting commit to the head branch name (git push origin HEAD:$GITHUB_HEAD_REF). The push goes to this repository, not the fork, so a fork's branch name creates or updates a branch of that name here; a fork branch called develop would target develop, and shakenfist-bot can bypass the merge queue. Its condition names github.event_name == 'pull_request', which is not an event pin and does not keep a fork out: this is the lane where approving a run hands the pull request's own script a write token, and the one to read hardest before approving."
   },
   "rebase-tests.yml:patch_tests": {
     "exposure": "RUNS_PR_CODE",

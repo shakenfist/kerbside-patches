@@ -203,6 +203,21 @@ edited by a tool when something grows: that hand edit is the point,
 because it is a one-line diff a reviewer cannot scroll past, and the
 reason for it belongs in the pull request description.
 
+What each pass measures is by extension. The length pass covers
+`.c .cc .cjs .cpp .css .cts .cxx .go .h .hh .hpp .js .jsx .mjs .mts .py
+.rs .sh .ts .tsx`, and not YAML: that is why the length baseline is
+empty even though `functional-tests.yml` is about 1,400 lines. The
+comment pass covers those with a comment marker, which adds `.yaml`,
+`.yml`, `.toml` and `.cfg`. Files with no extension, which is most of
+`tools/`, are measured by neither.
+
+The tool's own references to a "README.md" with a "Headroom" section
+mean `templates/source-size-ratchet/README.md` in
+shakenfist/development, not this repository's README. The reasoning
+there, in one sentence: 5% headroom lets two pull requests grow one
+file without conflicting over its baseline line, while the comment
+baseline has none because a block over 15 lines should be exact.
+
 | File | Holds |
 |------|-------|
 | `tools/source-size-baseline` | Tracked source files over 1,500 lines. Empty here: nothing in this repository is that long |
