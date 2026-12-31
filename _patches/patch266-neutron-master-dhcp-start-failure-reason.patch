@@ -1,0 +1,89 @@
+commit f6410d271387fe61c4689019c18cc6be16496548
+Author: Michael Still <mikal@stillhq.com>
+Date:   Fri Jan 1 09:33:47 2027 +1100
+
+    dhcp: Log why the dnsmasq process failed to start
+    
+    When dnsmasq could not be spawned, the reason was only logged at debug
+    level, once per attempt. The ERROR that an operator actually sees when
+    DhcpLocalProcess.enable gives up said which network failed but not why.
+    
+    That ERROR now carries the error from the last failed attempt.
+    
+    Assisted-By: Claude Sonnet 5.6 (medium effort)
+    Change-Id: Ib3e821101481b13a5826b5b41d836febb3614a34
+    Signed-off-by: Michael Still <mikal@stillhq.com>
+
+diff --git a/neutron/agent/linux/dhcp.py b/neutron/agent/linux/dhcp.py
+index e349ae0c51..e2f8711021 100644
+--- a/neutron/agent/linux/dhcp.py
++++ b/neutron/agent/linux/dhcp.py
+@@ -257,6 +257,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+             self.network_conf_dir = os.path.join(self.confs_dir, network.id)
+ 
+         fileutils.ensure_tree(self.network_conf_dir, mode=0o755)
++        self._start_error = None
+ 
+     @classmethod
+     def _add_running_interface(cls, interface, network_id):
+@@ -315,11 +316,12 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+ 
+         Returns True if the process was started and False if it was not.
+         """
++        self._start_error = None
+         try:
+             common_utils.wait_until_true(self._enable, timeout=300)
+         except common_utils.WaitTimeout:
+-            LOG.error("Failed to start DHCP process for network %s",
+-                      self.network.id)
++            LOG.error("Failed to start DHCP process for network %s; "
++                      "Error: %s", self.network.id, self._start_error)
+             return False
+         return True
+ 
+@@ -340,6 +342,7 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+         except exceptions.ProcessExecutionError as error:
+             LOG.debug("Spawning DHCP process for network %s failed; "
+                       "Error: %s", self.network.id, error)
++            self._start_error = error
+             return False
+ 
+     def _get_process_manager(self, cmd_callback=None):
+diff --git a/neutron/tests/unit/agent/linux/test_dhcp.py b/neutron/tests/unit/agent/linux/test_dhcp.py
+index 843bdd79a5..225a2ad05c 100644
+--- a/neutron/tests/unit/agent/linux/test_dhcp.py
++++ b/neutron/tests/unit/agent/linux/test_dhcp.py
+@@ -15,6 +15,7 @@
+ 
+ import collections
+ import copy
++import itertools
+ import os
+ import signal
+ from unittest import mock
+@@ -1273,6 +1274,25 @@ class TestDhcpLocalProcess(TestBase):
+             self.assertIs(False, lp.enable())
+         log_error.assert_called_once()
+ 
++    def test_enable_logs_why_start_failed(self):
++        error = exceptions.ProcessExecutionError(
++            returncode=2, message="Test dnsmasq start failed")
++        with mock.patch.multiple(LocalChild,
++                                 active=mock.PropertyMock(return_value=False),
++                                 interface_name=mock.PropertyMock(),
++                                 spawn_process=mock.Mock(side_effect=error)):
++            lp = LocalChild(self.conf, FakeDualNetwork())
++            # wait_until_true() reads the clock as well as sleeping, so
++            # fake both or it spins for the whole timeout.
++            with mock.patch.object(common_utils, 'time') as fake_time, \
++                    mock.patch.object(dhcp.LOG, 'error') as log_error:
++                fake_time.time.side_effect = itertools.count(step=100)
++                self.assertIs(False, lp.enable())
++
++        log_error.assert_called_once()
++        message, *args = log_error.call_args.args
++        self.assertIn("Test dnsmasq start failed", message % tuple(args))
++
+     def test_get_process_uuid(self):
+         net = FakeV4Network()
+ 

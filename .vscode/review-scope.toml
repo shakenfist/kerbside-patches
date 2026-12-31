@@ -21,7 +21,7 @@ exclude = [
     # Patches no ORDER names any more: merged upstream or abandoned, and
     # kept only so get-next-patch-number.py does not reuse their numbers.
     '_patches/*',
-    # The 135 files the series still carry: each patch an ORDER names, with
+    # The 137 files the series still carry: each patch an ORDER names, with
     # its commit message and its review commentary where they exist.
     '!_patches/patch008-use-routable-ip-for-spice-consoles.patch',
     '!_patches/patch008-use-routable-ip-for-spice-consoles.patch-message',
@@ -158,4 +158,6 @@ exclude = [
     '!_patches/patch259-oslo.service-master-loopingcall-restart-after-wait.md',
     '!_patches/patch259-oslo.service-master-loopingcall-restart-after-wait.patch',
     '!_patches/patch259-oslo.service-master-loopingcall-restart-after-wait.patch-message',
+    '!_patches/patch266-neutron-master-dhcp-start-failure-reason.patch',
+    '!_patches/patch266-neutron-master-dhcp-start-failure-reason.patch-message',
 ]
