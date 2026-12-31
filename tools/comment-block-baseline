@@ -31,6 +31,8 @@
 40 40 tools/gitleaks-scan.sh
 23 23 tools/heal-data-prs.sh
 18 18 tools/import-memory/scan.sh
+25 25 tools/review-changed-patches.sh
+35 35 tools/review-tracking.sh
 25 25 tools/spice-connect.py
 77 53 upstream/linux/rig/build-module.sh
 20 20 upstream/linux/rig/run-trace.sh
