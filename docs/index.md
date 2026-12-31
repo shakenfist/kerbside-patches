@@ -8,6 +8,9 @@ and tracks the health of the pipelines involved.
 
 ## Contents
 
+- [Reading guide](reading-guide.md) — an order to read the code in,
+  and what to look at in each part, for somebody opening this
+  repository for the first time.
 - [Building patched container images](building.md) — host setup
   (Debian and Rocky), the assemble-source / buildall flow, deploying
   with Kolla-Ansible, and the debsecan vulnerability scan.

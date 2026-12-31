@@ -66,8 +66,13 @@ write() {
   fi
 }
 
-# Error output from fetching a job log goes here.
-SCRATCH="${RUNNER_TEMP:-$(mktemp -d)}"
+# Job logs and error output from fetching them go here.
+if [ -n "${RUNNER_TEMP:-}" ]; then
+  SCRATCH="$RUNNER_TEMP"
+else
+  SCRATCH=$(mktemp -d)
+  trap 'rm -rf "$SCRATCH"' EXIT
+fi
 
 echo "Checking run $RUN_ID for infrastructure failures..."
 
@@ -124,13 +129,21 @@ INFRA_PATTERNS=(
   # the same build passed on the same occystrap. The proxy's unbounded
   # buffering is shakenfist/occystrap#240; this retry is the stopgap.
   "occystrap proxy died during the build"
+  # galaxy.ansible.com unreachable at the first API probe, which an
+  # ansible-galaxy in any tox env hits before installing anything. Seen
+  # 2026-12-29 on run 52453672853 (PR #2245), failing the unpatched
+  # upstream kolla pep8 env identically on attempts 1 and 2 with a 503,
+  # and passing on 12-30 once Galaxy recovered. The HTTP code is left
+  # out: this message means the API did not answer, which ci-report.sh's
+  # galaxy-install notes is infrastructure noise whichever code comes
+  # back.
+  "Error when finding available api versions from default"
 )
 
 # Set MATCHED to the first infrastructure pattern found in a job's
-# annotations or, failing that, in the last 2000 lines of its log, or to
-# nothing.
+# annotations or, failing that, anywhere in its log, or to nothing.
 match_infra_pattern() {
-  local JOB_ID="$1" ANNOTATIONS LOG_TEXT PATTERN
+  local JOB_ID="$1" ANNOTATIONS LOG_FILE PATTERN
   local LOG_ARGS=()
 
   # Get annotations for this job
@@ -147,7 +160,7 @@ match_infra_pattern() {
 
   # Annotations didn't match — check the job log for in-job
   # transient errors (e.g. opendev.org clone failures).
-  # Tail to keep memory bounded. Newer gh refuses to print a
+  # Newer gh refuses to print a
   # response containing terminal escape sequences, even into a
   # pipe, and almost every job log has ANSI colour in it; with
   # stderr discarded that made this fallback silently match
@@ -164,18 +177,31 @@ match_infra_pattern() {
   if grep -q -- '--allow-escape-sequences' <<< "$GH_HELP"; then
     LOG_ARGS=(--allow-escape-sequences)
   fi
-  LOG_TEXT=$(gh api "${LOG_ARGS[@]}" \
+  # To a file, not a variable: a job log runs to megabytes, and the whole
+  # of it has to be searched. An infrastructure failure is not always near
+  # the end -- a galaxy 503 in the first tox env of a deep patch test sat
+  # 27,000 lines above the end of run 52453672853's 28,000-line log, under
+  # the later branches' test output, while the annotations said only
+  # "Process completed with exit code 1". grep streams the file, so memory
+  # stays bounded. One path is reused, so at most one log is on disk.
+  LOG_FILE="$SCRATCH/job.log"
+  if ! gh api "${LOG_ARGS[@]}" \
     "repos/$REPO/actions/jobs/$JOB_ID/logs" \
-    2>"$SCRATCH/log-fetch.err" | tail -n 2000 || echo "")
-  if [ -z "$LOG_TEXT" ]; then
+    >"$LOG_FILE" 2>"$SCRATCH/log-fetch.err"; then
     echo "  (could not read job log: $(head -c 300 "$SCRATCH/log-fetch.err"))"
-  fi
-  for PATTERN in "${INFRA_PATTERNS[@]}"; do
-    if grep -qi -- "$PATTERN" <<< "$LOG_TEXT"; then
-      MATCHED="$PATTERN"
+    # A fetch that died part way still left the bytes that arrived.
+    if [ ! -s "$LOG_FILE" ]; then
+      rm -f "$LOG_FILE"
       return
     fi
+  fi
+  for PATTERN in "${INFRA_PATTERNS[@]}"; do
+    if grep -qi -- "$PATTERN" "$LOG_FILE"; then
+      MATCHED="$PATTERN"
+      break
+    fi
   done
+  rm -f "$LOG_FILE"
 }
 
 # A merge queue run has no pull request of its own: the queue branch names
