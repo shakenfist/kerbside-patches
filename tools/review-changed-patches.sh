@@ -103,8 +103,8 @@ machine_commits=()
 if [ "${machine_only}" == "true" ]; then
     while read -r sha; do
         [ -n "${sha}" ] || continue
-        if git show -s --format='%an <%ae>%n%B' "${sha}" |
-                grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude'; then
+        if grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude' \
+                <<<"$(git show -s --format='%an <%ae>%n%B' "${sha}")"; then
             machine_commits+=("${sha}")
         fi
     done < <(git log --since="${since}" --format='%H' -- _patches/)
@@ -133,8 +133,8 @@ changing_commits() {
             continue
         fi
         if is_machine_commit "${sha}" ||
-                git show -s --format='%an%n%B' "${sha}" |
-                    grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude'; then
+                grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude' \
+                    <<<"$(git show -s --format='%an%n%B' "${sha}")"; then
             tag=MACHINE
         else
             tag=HAND
