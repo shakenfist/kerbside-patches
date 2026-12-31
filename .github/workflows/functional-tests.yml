@@ -550,7 +550,7 @@ jobs:
               cp kerbside-patches/archive/occystrap-layer-cache.json ${archive_path}/
           fi
           if [ -d kerbside-patches/archive/debsecan ]; then
-              cp -r kerbside-patches/archive/debsecan ${archive_path}/
+              cp -R kerbside-patches/archive/debsecan ${archive_path}/
           fi
           for manifest in kerbside-patches/archive/manifest-*.json; do
               if [ -e "${manifest}" ]; then
