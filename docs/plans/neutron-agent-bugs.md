@@ -549,3 +549,8 @@ directories it touched and say so in its report.
   - 239 gains two driver tests and one agent test. The agent test runs
     the real `restart` over a driver whose `enable` returns `False`,
     and fails with either half of the fix reverted.
+- 2027-01-01 (AEDT): Brian Haley's `-1` on patch set 6 of 1012618
+  (2026-12-16) is answered by a plan of its own,
+  [neutron-dhcp-start-retry](neutron-dhcp-start-retry.md), which adds
+  four patches to `neutron-dhcp-agent-fixes` around patch 239. Phase 1
+  here stays Complete: the four patches it produced are unchanged.
