@@ -15,7 +15,7 @@ work keep finding.
 
 | Phase | What | Status | Merged |
 |-------|------|--------|--------|
-| 1 | DHCP agent logic fixes (`neutron-dhcp-agent-fixes`) | Complete | |
+| 1 | DHCP agent logic fixes (`neutron-dhcp-agent-fixes`) | Complete | 237, 238 on 2026-11-07 |
 | 2 | DVR fip namespace locking (`neutron-dvr-fip-ns-locking`) | Complete | |
 | 3 | Hacking check for config read at import (`neutron-import-time-config-check`) | Complete | |
 | 4 | Static import-closure test for the agents (`neutron-import-closure-test`) | Abandoned | |
@@ -554,3 +554,12 @@ directories it touched and say so in its report.
   [neutron-dhcp-start-retry](neutron-dhcp-start-retry.md), which adds
   four patches to `neutron-dhcp-agent-fixes` around patch 239. Phase 1
   here stays Complete: the four patches it produced are unchanged.
+- 2027-01-01 (AEDT): Phase 1's `Merged` cell filled in. Patches 237
+  and 238 merged upstream on 2026-11-07, as `a1c67b28e0` and
+  `849a2468c7` in neutron master; they were dropped from this series'
+  `ORDER` the same day by the daily rebase, whose commit message gives
+  no reason because mechanically they simply stopped applying. Patches
+  239 and 240 are still open as 1012618 and 1012619, so the cell
+  records the two that landed rather than the phase as a whole. The
+  other phases' cells are left empty: this run only had evidence for
+  phase 1.
