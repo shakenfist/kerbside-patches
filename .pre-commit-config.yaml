@@ -6,7 +6,7 @@ repos:
         args: ['-config-file', '.github/actionlint.yaml']
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
         files: ^(_build/|tools/|upstream/)
@@ -24,7 +24,7 @@ repos:
   # smuggled unicode and pasted credentials. The rev is kept current by
   # renovate's pre-commit manager.
   - repo: https://github.com/stbenjam/skillsaw
-    rev: v0.23.0
+    rev: v0.25.0
     hooks:
       - id: skillsaw
 
