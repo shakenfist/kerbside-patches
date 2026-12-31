@@ -82,8 +82,8 @@ neutron:
   neutron-dhcp-agent-fixes:
     description: Various bug fixes and mypy guards against regressions
     upstream: https://review.opendev.org/c/openstack/neutron/+/1012618
-    status: push
-    note: Has reviewer engagement
+    status: carry
+    note: Requires additional thought
   neutron-agent-typing-base:
     description: Check untyped function bodies in the L3 and DHCP agents
     upstream: https://review.opendev.org/c/openstack/neutron/+/1019149
