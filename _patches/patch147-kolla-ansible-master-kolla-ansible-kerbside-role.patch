@@ -382,7 +382,7 @@ new file mode 100644
 index 000000000..8eb3dad51
 --- /dev/null
 +++ b/ansible/roles/kerbside/defaults/main.yml
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,202 @@
 +---
 +kerbside_services:
 +  kerbside_api:
@@ -562,10 +562,15 @@ index 000000000..8eb3dad51
 +####################
 +# Kolla
 +####################
-+kerbside_git_repository: "{{ kolla_dev_repos_git }}/{{ project_name }}"
++# Kerbside is not an OpenStack project, so the usual derivations do not
++# reach it: kolla_dev_repos_git points at opendev.org/openstack, which has
++# no kerbside, and kolla_source_version names an OpenStack release branch,
++# which kerbside does not carry. Kolla installs the image's copy from PyPI
++# for the same reason.
++kerbside_git_repository: "https://github.com/shakenfist/kerbside"
 +kerbside_dev_repos_pull: "{{ kolla_dev_repos_pull }}"
 +kerbside_dev_mode: "{{ kolla_dev_mode }}"
-+kerbside_source_version: "{{ kolla_source_version }}"
++kerbside_source_version: "develop"
 +
 +####################
 +# TLS
@@ -746,6 +751,20 @@ index 000000000..296e39383
 +- name: Checking kerbside containers
 +  ansible.builtin.import_role:
 +    role: service-check
+diff --git a/ansible/roles/kerbside/tasks/clone.yml b/ansible/roles/kerbside/tasks/clone.yml
+new file mode 100644
+index 000000000..fac15f22d
+--- /dev/null
++++ b/ansible/roles/kerbside/tasks/clone.yml
+@@ -0,0 +1,8 @@
++---
++- name: Cloning kerbside source repository for development
++  become: true
++  ansible.builtin.git:
++    repo: "{{ kerbside_git_repository }}"
++    dest: "{{ kolla_dev_repos_directory }}/{{ project_name }}"
++    update: "{{ kerbside_dev_repos_pull }}"
++    version: "{{ kerbside_source_version }}"
 diff --git a/ansible/roles/kerbside/tasks/config.yml b/ansible/roles/kerbside/tasks/config.yml
 new file mode 100644
 index 000000000..add5543fc
@@ -982,8 +1001,12 @@ new file mode 100644
 index 000000000..b0ee6ee22
 --- /dev/null
 +++ b/ansible/roles/kerbside/tasks/deploy.yml
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,17 @@
 +---
++- name: Clone kerbside repository
++  ansible.builtin.include_tasks: clone.yml
++  when: kerbside_dev_mode | bool
++
 +- name: Register kerbside in Keystone
 +  ansible.builtin.import_tasks: register.yml
 +
