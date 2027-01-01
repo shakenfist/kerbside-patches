@@ -443,30 +443,40 @@ worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
   since the base, and 247's hunk there is three context lines above the
   body 267 rewrites, so the two do not overlap. Patch 267 starts from
   `neutron/agent/linux/dhcp.py:314-346`.
-- **The 300 s budget never protected a slow dnsmasq, which is the
-  whole of the bug #1849676 defence.** `spawn_process` calls
-  `pm.enable(reload_cfg=..., ensure_active=True)`, and
-  `ProcessManager.enable` ends in
-  `common_utils.wait_until_true(lambda: self.active)` at
-  `neutron/agent/linux/external_process.py:135-136` -- with the
-  **default 60 s**, not 300. That raises `WaitTimeout`, which is a
-  plain `Exception` subclass (`neutron/common/utils.py:80`) and not a
-  `ProcessExecutionError`, so it is not caught by `_enable` at all. It
-  escapes `enable`, and `_call_driver`'s generic `except Exception`
-  catches it. A dnsmasq that is spawned but slow to become active is
-  therefore never retried *within `enable`*, and gives up after at most
-  60 s rather than 300. It is not abandoned: that same handler calls
-  `schedule_resync` unless the exception carries
-  `exc_type == 'IpAddressGenerationFailure'`, and `WaitTimeout` has no
-  `exc_type`, so the network is tried again a resync later. Step 2c
-  caught this plan, and patch 267's first commit message, claiming it is
-  never retried at all; the difference matters because a reviewer can
-  check that handler in one click. The
-  300 s loop only ever re-runs `ProcessExecutionError`, which is a
-  rootwrap, execute or device-setup failure and returns in well under
-  a second. **Shortening the budget costs nothing the current code
-  actually provides**, and that is a far stronger answer to "slow
-  systems need 300 s" than the one Decision 4 was written to give.
+- **The 300 s budget never *retried* a slow dnsmasq, but it does catch
+  one -- and this bullet said otherwise for most of the phase.**
+  `spawn_process` calls `pm.enable(reload_cfg=..., ensure_active=True)`,
+  and `ProcessManager.enable` ends in
+  `common_utils.wait_until_true(lambda: self.active)` in
+  `neutron/agent/linux/external_process.py` -- with the **default 60 s**,
+  not 300. That raises `WaitTimeout`, which `_enable` does not catch
+  because it catches only `ProcessExecutionError`. It therefore leaves
+  `_enable` -- **but `enable` catches it, because `enable`'s own handler
+  is `except common_utils.WaitTimeout` and that is the same class.** So
+  today a slow spawn logs the ERROR and `enable` returns `False`, and
+  `_call_driver` takes its `rv is False` branch, which discards the
+  network's pending DHCP-ready ports *and* schedules a resync.
+  Measured both ways with
+  `scratchpad/p2-mutants/waittimeout.py`: at 266,
+  `RETURNED False after 1 attempt(s); LOG.error calls: 1`.
+
+  What is true is narrower: the first `WaitTimeout` aborts the loop, so
+  that failure has never been **retried**, and the 300 s only ever
+  re-ran `ProcessExecutionError`, which is a rootwrap, execute or
+  device-setup failure and returns in well under a second. Shortening
+  the budget costs no retrying the code actually does -- which is still
+  the answer to "slow systems need 300 s", just a narrower one than
+  Decision 4 was first written to give.
+
+  **This error was load-bearing and nearly shipped a regression.** The
+  managing session asserted the `escapes enable` reading in step 2b's
+  brief, so 2b preserved it by swapping the handler to
+  `except tenacity.RetryError` alone; the slow-spawn `WaitTimeout` then
+  escaped uncaught, costing the ERROR and the port discard that patch
+  239 -- the change under review -- exists to perform. 2b's exception
+  check used a `RuntimeError`, which propagates either way, so it could
+  not falsify the premise it had been given. Patch 267 now catches both
+  exceptions, and the regression has a named guard test.
 - **tenacity is a hard requirement and is the in-tree idiom for this
   exact shape.** `requirements.txt:18` carries
   `tenacity>=6.0.0`, fourteen modules import it, and
@@ -548,29 +558,41 @@ worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
    contract and 266's error reporting untouched. An explicit object is
    also mockable without patching module globals, which is what the
    three affected tests need.
-4. **The commit message leads with the survey's finding, not with the
-   backoff.** The argument is that the 300 s budget never covered a
-   slow dnsmasq, because that path raises `WaitTimeout` out of
-   `_enable` uncaught after at most 60 s, so the budget only ever
-   retried sub-second `ProcessExecutionError`s. It cites 157e09e6af
-   and aedc099176 and says the unbind race they fixed is still
-   covered, with room to spare, by five attempts over fifteen seconds.
+4. **The commit message leads with what the budget actually retried,
+   not with the backoff.** The argument is that only
+   `ProcessExecutionError` was ever re-run, and it returns in well
+   under a second, so five attempts over fifteen seconds lose nothing.
+   It cites 157e09e6af and aedc099176 and says the unbind race they
+   fixed is still covered, with room to spare. It does **not** say the
+   slow-spawn path escapes `enable` or goes unhandled: `enable` catches
+   its `WaitTimeout`, and the message says that path keeps its current
+   handling. This decision was written the other way round and is
+   corrected here; see the survey bullet for what that cost.
+4a. **`enable` keeps catching `common_utils.WaitTimeout` alongside
+   `tenacity.RetryError`.** Swapping one for the other is the
+   regression: the slow-spawn `WaitTimeout` would escape uncaught, so
+   the agent would lose both the ERROR and the `rv is False` branch
+   that discards the network's pending DHCP-ready ports. A test named
+   for that path guards it, and the mutant that drops
+   `common_utils.WaitTimeout` from the handler fails that test and no
+   other.
 5. **The release note states the behaviour change** -- a resync no
    longer blocks up to five minutes per failing network while holding
    the agent's sync lock -- and says that a network needing longer is
    retried by the resync loop that patch 239 introduced, rather than
    abandoned.
-6. **The uncaught `WaitTimeout` is recorded, not fixed.** That a
-   spawned-but-slow dnsmasq skips the start retry and patch 266's
-   ERROR, and takes the exception path rather than the `rv is False`
-   one -- so its pending DHCP-ready ports are not discarded either --
-   is a real bug, and arguably the more serious one. But it is not what
-   1012618's `-1` asks about, and fixing it here would make 267 a
-   behaviour change in two directions at once. Step 2c writes it up in
-   the findings document as a candidate for its own change. Note the
-   bound on the claim: such a network is not retried *within `enable`*,
-   but `_call_driver` does schedule a resync for it, so it is not
-   abandoned.
+6. **That the slow-spawn path is not retried is recorded, not fixed.**
+   A dnsmasq that spawns but never becomes active is reported as a
+   failed start -- correctly, and patch 267 keeps that -- but it is
+   given exactly one attempt, because the `WaitTimeout` aborts the
+   retry rather than counting as one falsy result. Whether it should be
+   retried is a real question and arguably the more interesting one,
+   but it is not what 1012618's `-1` asks about, and answering it here
+   would make 267 a behaviour change in two directions at once. The
+   findings document records it. This decision was first written around
+   the claim that such a network is never retried and its ports never
+   discarded; both were wrong, and the findings section is rewritten
+   with them.
 
 ### Verification script
 
@@ -646,8 +668,8 @@ echo "PASS"
 - **A reviewer defends the 300 s on behalf of bug #1849676.** Answered
   by the survey rather than by argument: that bug's slow-spawn path
   raises `WaitTimeout` out of `_enable` uncaught after at most 60 s
-  and has never been subject to that budget, being retried a resync
-  later instead. Mitigation: the commit message leads
+  and has never been retried by that budget, which only ever re-ran
+  sub-second failures. Mitigation: the commit message leads
   with this, with the `external_process.py:135-136` reference, so the
   reviewer can check it in one click.
 - **Rewriting three tests looks like weakening them.** Two of the
@@ -961,3 +983,51 @@ Patches 268 and 269, after 267.
   `Co-Authored-By` that an upstream commit must not have. The amend
   went back to the authoring sub-agent, whose own cwd is the neutron
   worktree. Worth fixing in the hook; not this series' work.
+- 2027-01-01 (AEDT): Phase 2 stopped one commit short of done, and the
+  reason is worth more than the rest of this note.
+
+  Going to push, `repush` had diverged: five of Mikal's review-round
+  commits were on the remote, one of them changing patch 266's `enable`
+  handler to split on `_start_error is None`. The phase's five commits
+  were rebased onto them rather than force-pushed over them, resolving
+  `.vscode/review-scope.toml` by regenerating it, and then the replay
+  failed: patch 267 had been authored against the older 266.
+
+  Chasing that found the real fault. `enable`'s handler is
+  `except common_utils.WaitTimeout`, and a slow dnsmasq's
+  `WaitTimeout` -- raised by `ProcessManager.enable`'s own 60 s wait --
+  is that same class, so `enable` has always caught it, logged the
+  ERROR and returned `False`, putting `_call_driver` on its
+  `rv is False` branch. Patch 267's first version swapped that handler
+  for `except tenacity.RetryError` alone, so the exception escaped
+  uncaught: no ERROR, and the generic handler, which schedules a resync
+  but does **not** discard the network's pending DHCP-ready ports. That
+  is the behaviour patch 239 exists to provide, and 267 would have
+  undone it for this case inside the same series. Measured at both
+  ends: 266 gives `RETURNED False after 1 attempt(s); LOG.error calls:
+  1`, the first 267 gave `RAISED WaitTimeout ... LOG.error calls: 0`.
+
+  The managing session wrote the false premise into step 2b's brief and
+  told it to preserve the behaviour; 2b's exception check used a
+  `RuntimeError`, which propagates either way, so the check could not
+  falsify the claim it had been handed. The mutants were run on the
+  decision already under suspicion rather than on the asserted fact.
+  Patch 267 was re-authored against the current 266, catching both
+  exceptions and keeping 266's split, with
+  `test_enable_returns_false_when_the_process_never_activates` as the
+  guard: dropping `common_utils.WaitTimeout` from the handler fails
+  that test and no other, which was reproduced here. 150 tests pass,
+  `pep8: OK (74.73=...)`, attempts 301 to 5.
+
+  **What is not done:** that work is staged and uncommitted in the
+  neutron worktree, because `git-commit-context.py` refuses it. The
+  hook reads the event's `cwd` to decide whether a repository is on
+  opendev; the shell's working directory resets between calls here, so
+  it always sees this repository and demands a trailing period and a
+  `Co-Authored-By` that an upstream commit must not carry. An earlier
+  amend this phase was sent back to the authoring sub-agent, which got
+  it committed -- in substance routing around the same block, and not
+  repeated. So patch 267 in `_patches/` is still the broken version,
+  the chain does not replay, and nothing was pushed. Fixing the hook to
+  resolve the repository from the commit's target is the unblocking
+  change.

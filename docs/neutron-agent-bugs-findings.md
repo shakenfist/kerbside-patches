@@ -326,28 +326,40 @@ Fix:
 
 * tests: Wait for the OVN agent before using a new chassis
 
-## Slow-to-activate dnsmasq bypasses the DHCP start retry
+## Slow-to-activate dnsmasq gets one start attempt, not the retry
 
-**Title:** DHCP start retry skips a dnsmasq which was spawned but did not
-become active in time
+**Title:** DHCP start retry gives a dnsmasq which spawned but did not become
+active only one attempt
 
 **Affects:** neutron master
 
 The DHCP driver's `spawn_process` calls
 `ProcessManager.enable(ensure_active=True)` in
 `neutron/agent/linux/external_process.py`, which waits on
-`wait_until_true(lambda: self.active)` with the default 60 second timeout.
-The `WaitTimeout` that raises is not a `ProcessExecutionError`, so
-`DhcpLocalProcess._enable` does not catch it. It escapes `_enable` and
-`DhcpLocalProcess.enable`, skipping both the start retry and the "Failed to
-start DHCP process" error.
+`wait_until_true(lambda: self.active)` with the default 60 second timeout
+and raises `WaitTimeout`. `DhcpLocalProcess._enable` catches only
+`ProcessExecutionError`, so that exception leaves `_enable` rather than
+being reported as a falsy result.
 
-A spawned but slow dnsmasq is therefore treated as a hard error and never
-retried within `enable`. The generic `except Exception` handler in
-`DhcpAgent._call_driver` catches it, logs it and schedules a resync, so the
-network is attempted again only from there. It does not take the
-`rv is False` branch, which also discards the network's pending DHCP-ready
-ports.
+It does not go unhandled: `DhcpLocalProcess.enable` wraps its retry in
+`except common_utils.WaitTimeout`, which is the same class, so the start is
+correctly reported as failed -- the ERROR is logged and `enable` returns
+`False`, and `DhcpAgent._call_driver` takes its `rv is False` branch, which
+discards the network's pending DHCP-ready ports and schedules a resync.
+
+The narrower problem is the attempt count. Because the exception aborts the
+retry instead of counting as one failed attempt, a dnsmasq that is merely
+slow gets exactly one try, where a dnsmasq whose spawn fails outright is
+retried. Transient slowness -- a loaded host, a slow namespace -- is the
+case most likely to succeed on a second attempt, and it is the one case the
+retry never covers. Whether it should be retried, and whether
+`ProcessManager`'s own 60 second bound is the right one to sit under a
+bounded outer retry, is the open question.
+
+Noted because it was twice got wrong while bounding that retry: first as
+"never retried at all", then as "takes the generic exception path". Both
+readings missed that `enable` catches the exception class its own helper
+raises.
 
 ## Found but not addressed
 
