@@ -6,6 +6,9 @@
 # Dropping the destination branch first is what makes the second of two
 # series sharing one it actually get tested; see
 # docs/ci.md#which-series-are-deep-tested for why, and why the clone stays.
+# The drop destroys the destination branch in src/<directory>, which is
+# regenerated output but is lost when this is run by hand from a tree you are
+# working in.
 # The drop assumes no series with a depends_on shares its destination branch
 # with the dependency, since that stacking relies on the branch surviving.
 
@@ -15,6 +18,7 @@ cd "$(dirname "${0}")/.." || exit 1
 
 if [ ${#} -eq 0 ]; then
     echo "Usage: ${0##*/} <series-directory>..."
+    echo "Deletes each series' destination branch from src/ before testing it."
     exit 1
 fi
 

@@ -260,7 +260,11 @@ def main():
         print(f'Error reading {results_file}: {e}', file=sys.stderr)
         sys.exit(1)
 
-    analysis = analyze_failures(test_results)
+    try:
+        analysis = analyze_failures(test_results)
+    except series.SeriesError as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
     print(json.dumps(analysis, indent=2))
 
 

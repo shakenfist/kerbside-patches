@@ -74,18 +74,26 @@ def live_patches(root):
         if not os.path.exists(os.path.join(root, entry.name, 'ORDER')):
             continue
         for patch in series.patches(root, entry.name, held=True):
-            paths.add(patch.path)
-            # The commit message that goes to Gerrit, and the review
-            # commentary written for its reviewers: both are prose about
-            # this patch, so they are reviewed with it.
-            for beside in (patch.path + '-message', patch.path[:-len('.patch')] + '.md'):
-                if os.path.exists(os.path.join(root, beside)):
-                    paths.add(beside)
+            paths.update(_with_siblings(root, patch.path))
         # The build also applies what PREPATCH and ADDITIONAL_FOR_CI name,
         # which series.patches does not read.
         for listing in ('PREPATCH', 'ADDITIONAL_FOR_CI'):
-            paths.update(_listed(root, entry.name, listing))
+            for listed in _listed(root, entry.name, listing):
+                paths.update(_with_siblings(root, listed))
     return sorted(paths)
+
+
+def _with_siblings(root, patch):
+    """Return *patch* plus the commit message and review commentary that exist beside it.
+
+    The message goes to Gerrit and the commentary is written for its
+    reviewers: both are prose about the patch, so they are reviewed with it.
+    """
+    found = [patch]
+    for beside in (patch + '-message', patch[:-len('.patch')] + '.md'):
+        if os.path.exists(os.path.join(root, beside)):
+            found.append(beside)
+    return found
 
 
 def _listed(root, name, listing):

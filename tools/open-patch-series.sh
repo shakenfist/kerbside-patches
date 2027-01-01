@@ -39,9 +39,9 @@ fi
 echo "${series}"
 
 if [ "${all}" == "true" ]; then
-    patches=$(tools/series.py patches "${series}" --held)
+    patches=$(tools/series.py patches "${series}" --held) || exit 2
 else
-    patches=$(tools/series.py patches "${series}")
+    patches=$(tools/series.py patches "${series}") || exit 2
 fi
 
 for patch in ${patches}

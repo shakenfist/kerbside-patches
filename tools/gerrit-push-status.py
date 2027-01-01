@@ -35,7 +35,7 @@ Exit status:
     0   a repush would upload nothing
     1   at least one series has a patch to push
     2   review.opendev.org or opendev.org could not be reached
-    3   --all was given and series.yaml is missing or invalid
+    3   series.yaml or an ORDER file could not be read
 """
 
 import argparse

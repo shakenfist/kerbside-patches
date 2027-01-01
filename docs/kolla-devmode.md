@@ -40,8 +40,9 @@ kerbside_dev_mode: true
 ```
 
 **Important**: This affects all hosts running kerbside containers. Every such
-host must have the kerbside source code cloned to `/opt/stack/kerbside`, or
-the containers will fail to start.
+host needs the kerbside source code at `/opt/stack/kerbside`. The deploy clones
+it there when it is absent (see [Source checkout](#source-checkout)), so the
+containers only fail to start if that clone fails.
 
 ### Option 2: Enable for a Single Host (Recommended for Development)
 
@@ -66,21 +67,31 @@ kerbside_dev_mode: true
 ```
 
 This way only the specified host gets devmode enabled, and only that host
-needs the source code cloned.
+gets the source code cloned.
+
+## Source checkout
+
+With devmode on, the kerbside role's `clone.yml` clones
+`kerbside_git_repository` (default `https://github.com/shakenfist/kerbside`)
+at `kerbside_source_version` (default `develop`) into
+`{{ kolla_dev_repos_directory }}/kerbside`. An existing checkout is left as
+it is unless `kolla_dev_repos_pull` is true, which also sets
+`kerbside_dev_repos_pull`. Then the git module tries to move it onto
+`kerbside_source_version`, and it fails the deploy rather than discard local
+edits, so a working copy with uncommitted changes in `/opt/stack/kerbside`
+stops a deploy that pulls. Leave `kolla_dev_repos_pull` false on a host where
+you are editing kerbside, or commit or stash first.
 
 ## Development Workflow
 
 ### Initial Setup
 
-1. **Clone the kerbside source** to the target host(s):
+1. **Enable devmode** using one of the methods above. The deploy clones
+   kerbside into `/opt/stack/kerbside` on each host that lacks it.
 
-   ```bash
-   sudo mkdir -p /opt/stack
-   sudo chown $USER:$USER /opt/stack
-   git clone https://github.com/shakenfist/kerbside.git /opt/stack/kerbside
-   ```
-
-2. **Enable devmode** using one of the methods above.
+2. **Clone it yourself first** only if you want a different remote or branch
+   than the default: create `/opt/stack` owned by your user and
+   `git clone` your fork into `/opt/stack/kerbside` before deploying.
 
 3. **Deploy** (or reconfigure) with Kolla-Ansible:
 
@@ -160,7 +171,8 @@ Ensure the source directory exists on the host:
 ls -la /opt/stack/kerbside
 ```
 
-If it doesn't exist, clone the repository as shown in the setup steps above.
+If it doesn't exist, the deploy's clone failed: check its output, or clone the repository
+by hand as described in the setup steps above.
 
 ### Changes not taking effect
 
