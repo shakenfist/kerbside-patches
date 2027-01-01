@@ -45,10 +45,10 @@ as of December 2026. Deleting them would be the obvious way to shrink
 the review queue, and it would break patch numbering.
 
 `_build/get-next-patch-number.py` allocates the next number from the
-highest `patchNNN` in `_patches/`. The highest live patch is `patch259`
-and the highest orphan is `patch265`, so deleting the orphans drops the
-ceiling by six and hands the next allocations numbers already spent on
-merged changes, Gerrit topics and `data/layers`. Moving them to a
+highest `patchNNN` in `_patches/`. Deleting any orphan numbered above the
+highest live patch therefore lowers the ceiling and hands the next
+allocations numbers already spent on merged changes, Gerrit topics and
+`data/layers`. Moving them to a
 subdirectory has the same effect until that glob is widened.
 
 Excluding them from review scope achieves what deleting them was for,

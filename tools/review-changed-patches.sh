@@ -134,7 +134,7 @@ changing_commits() {
         fi
         if is_machine_commit "${sha}" ||
                 grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude' \
-                    <<<"$(git show -s --format='%an%n%B' "${sha}")"; then
+                    <<<"$(git show -s --format='%an <%ae>%n%B' "${sha}")"; then
             tag=MACHINE
         else
             tag=HAND

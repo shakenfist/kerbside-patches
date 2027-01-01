@@ -467,6 +467,12 @@ class TestPatches(Repository):
                          '../_patches/patch001-one.patch')
         self.assertEqual(self.paths('kolla', held=True), ['_patches/patch001-one.patch'])
 
+    def test_an_active_line_that_is_not_a_patch_path_is_an_error(self):
+        for line in ('../_patches/patch001-one.patch  # trailing comment', 'patch001-one.patch'):
+            self.write_order('kolla', line)
+            with self.assertRaises(series.SeriesError):
+                self.paths('kolla', held=True)
+
     def test_blank_lines_and_indentation_are_ignored(self):
         self.write_order('kolla', '', '   ../_patches/patch001-one.patch   ', '',
                          '  #  ../_patches/patch002-held.patch')

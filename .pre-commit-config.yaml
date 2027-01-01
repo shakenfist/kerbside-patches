@@ -114,7 +114,7 @@ repos:
         language: python
         additional_dependencies: [pyyaml]
         pass_filenames: false
-        files: ^(series\.yaml|\.vscode/review-scope\.toml|[^/]+/ORDER|tools/gen-review-scope\.py)$
+        files: ^(series\.yaml|\.vscode/review-scope\.toml|[^/]+/ORDER|_patches/[^/]+\.(patch-message|md)|tools/gen-review-scope\.py)$
       - id: gen-review-scope-tests
         name: gen-review-scope unit tests
         entry: python tools/test-gen-review-scope.py

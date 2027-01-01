@@ -177,6 +177,10 @@ def patches(root, name, held=False):
             if commented and not held:
                 continue
             match = ORDER_PATCH.search(line.lstrip('#').strip())
+            if not match and not commented:
+                # The build applies every active line, so one this cannot
+                # read must not make the series look empty.
+                raise SeriesError('%s/ORDER: active line is not a _patches/ path: %s' % (name, line))
             if match:
                 found.append(Patch(path=match.group(1), held=commented, series=name))
     return found

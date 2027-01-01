@@ -6,6 +6,8 @@
 # Dropping the destination branch first is what makes the second of two
 # series sharing one it actually get tested; see
 # docs/ci.md#which-series-are-deep-tested for why, and why the clone stays.
+# The drop assumes no series with a depends_on shares its destination branch
+# with the dependency, since that stacking relies on the branch surviving.
 
 set -uo pipefail
 
@@ -34,6 +36,14 @@ for project in "${@}"; do
         echo "Dropping ${destination_branch} from ${tree} so ${project} is really tested"
         git -C "${tree}" checkout --detach --quiet HEAD
         git -C "${tree}" branch -D "${destination_branch}"
+        # A failed drop would let test-apply.sh take the reused-dependency
+        # exit and report a pass for a series it never applied.
+        if git -C "${tree}" show-ref --verify --quiet \
+                "refs/heads/${destination_branch}" 2>/dev/null; then
+            echo "::error::Could not drop ${destination_branch} from ${tree}"
+            failed+=("${project}")
+            continue
+        fi
     fi
 
     echo "::group::Deep test ${project}"

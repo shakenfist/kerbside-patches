@@ -180,7 +180,7 @@ jobs:
       # script through the environment rather than being interpolated into the
       # script body.
       - name: Deep test patches
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && join(matrix.test.projects, ' ') != '' }}
         env:
           PROJECTS: ${{ join(matrix.test.projects, ' ') }}
         run: |
