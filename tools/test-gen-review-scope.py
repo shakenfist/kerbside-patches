@@ -94,6 +94,22 @@ class GenReviewScopeTestCase(unittest.TestCase):
                 ['_patches/patch001-live.patch', '_patches/patch002-live.patch'],
                 reincluded(root))
 
+    def test_prepatch_and_additional_for_ci_patches_are_reincluded(self):
+        """The build applies what PREPATCH and ADDITIONAL_FOR_CI name, so they are reviewed too."""
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(
+                root,
+                {'neutron-fixes': ['../_patches/patch001-live.patch'],
+                 'kolla-held': [],
+                 'kolla-pin': []},
+                ['patch001-live.patch', 'patch002-pre.patch', 'patch003-ci.patch', 'patch004-orphan.patch'])
+            for listing, patch in (('PREPATCH', 'patch002-pre.patch'), ('ADDITIONAL_FOR_CI', 'patch003-ci.patch')):
+                with open(os.path.join(root, 'neutron-fixes', listing), 'w') as f:
+                    f.write('../_patches/%s\n' % patch)
+            self.assertEqual(
+                ['_patches/patch001-live.patch', '_patches/patch002-pre.patch', '_patches/patch003-ci.patch'],
+                reincluded(root))
+
     def test_held_order_lines_stay_in_scope(self):
         """A commented-out ORDER line is a patch waiting to be pushed, not one finished with."""
         with tempfile.TemporaryDirectory() as root:

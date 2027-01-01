@@ -113,7 +113,11 @@ def problems(root):
     # nothing while its config.yaml pinned a source_sha that every SHA bump
     # moves again.
     for name in sorted(directories):
-        carried = series.patches(root, name, held=True)
+        try:
+            carried = series.patches(root, name, held=True)
+        except series.SeriesError as e:
+            found.append(str(e))
+            continue
         if not carried and name not in pinned:
             found.append(f'{name}: its ORDER lists no patches; run '
                          f'tools/reap-empty-series.py --apply to retire the series')

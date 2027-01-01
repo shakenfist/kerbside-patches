@@ -40,8 +40,8 @@ finished with.
 ## Why the orphans are not simply deleted
 
 Most of `_patches/` is patches that merged upstream or were abandoned,
-dropped from their `ORDER` but left on disk: 189 of 256 `.patch` files
-as of December 2026. Deleting them would be the obvious way to shrink
+dropped from their `ORDER` but left on disk: most of the `.patch` files
+(`./tools/review-tracking.sh status` has the current figures). Deleting them would be the obvious way to shrink
 the review queue, and it would break patch numbering.
 
 `_build/get-next-patch-number.py` allocates the next number from the

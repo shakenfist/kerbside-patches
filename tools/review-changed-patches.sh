@@ -20,7 +20,7 @@
 #   --status <s>     series statuses to walk, repeatable or comma separated
 #                    (default: push, which is what repush-openstack.sh uploads)
 #   --machine-only   only patches touched by shakenfist-bot or by a commit
-#                    carrying a Claude Co-Authored-By trailer
+#                    carrying a Claude Co-Authored-By or Assisted-By trailer
 #   --no-open        report the patches without opening anything
 #
 # Named series are walked whatever their status, so a carried or held series
@@ -88,7 +88,9 @@ else
     for status in "${statuses[@]}"; do
         status_args+=(--status "${status}")
     done
-    mapfile -t series < <(tools/series.py list "${status_args[@]}" --ordered) || exit 1
+    listed=$(tools/series.py list "${status_args[@]}" --ordered) || exit 2
+    mapfile -t series <<<"${listed}"
+    [ -n "${listed}" ] || series=()
 fi
 
 if [ ${#series[@]} -eq 0 ]; then
@@ -100,11 +102,18 @@ fi
 # any session that left a Claude Co-Authored-By trailer. Collected once,
 # because the same handful of commits accounts for every patch.
 machine_commits=()
+
+# Author or trailer marking a machine: the rebase bot, a Co-Authored-By
+# Claude trailer, and the lint fixer, which commits as "Shakenfist Bot
+# <bot@shakenfist.com>" with an Assisted-By trailer.
+is_machine_text() {
+    grep -q -i -E 'shakenfist-bot|bot@shakenfist\.com|^(Co-Authored|Assisted)-By: Claude' <<<"$1"
+}
+
 if [ "${machine_only}" == "true" ]; then
     while read -r sha; do
         [ -n "${sha}" ] || continue
-        if grep -q -i -E 'shakenfist-bot|^Co-Authored-By: Claude' \
-                <<<"$(git show -s --format='%an <%ae>%n%B' "${sha}")"; then
+        if is_machine_text "$(git show -s --format='%an <%ae>%n%B' "${sha}")"; then
             machine_commits+=("${sha}")
         fi
     done < <(git log --since="${since}" --format='%H' -- _patches/)
@@ -160,7 +169,9 @@ for s in "${series[@]}"; do
 
     # The patches the series will actually push, so held ones are left out:
     # a repush does not upload them, so a repush does not need them re-read.
-    mapfile -t patches < <(tools/series.py patches "${s}")
+    listed=$(tools/series.py patches "${s}") || exit 2
+    mapfile -t patches <<<"${listed}"
+    [ -n "${listed}" ] || patches=()
 
     printed_series=false
     for patch in "${patches[@]}"; do

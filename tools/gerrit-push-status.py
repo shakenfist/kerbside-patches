@@ -265,6 +265,9 @@ def main():
             config, rows = status(os.path.join(TOPDIR, name), cache)
             to_push = report(name, config, rows) or to_push
             print()
+    except series_index.SeriesError as e:
+        print(e, file=sys.stderr)
+        return 3
     except GerritUnavailable as e:
         print(f'Gerrit is unavailable: {e}', file=sys.stderr)
         return 2

@@ -1236,7 +1236,7 @@ index 000000000..db1a9f0a0
 +proxy_host_cert_path = /etc/pki/kerbside/kerbside-cert.pem
 +proxy_host_cert_key_path = /etc/pki/kerbside/kerbside-key.pem
 +proxy_host_subject = {{ kerbside_proxy_host_subject }}
-+sql_url = mysql+pymysql://{{ kerbside_database_user }}:{{ kerbside_database_password }}@{{ kerbside_database_address }}/{{ kerbside_database_name }}{{ '?ssl_ca=' ~ openstack_cacert if kerbside_database_enable_tls_internal | bool }}
++sql_url = mysql+pymysql://{{ kerbside_database_user }}:{{ kerbside_database_password }}@{{ kerbside_database_address }}/{{ kerbside_database_name }}{{ ('?ssl_ca=' ~ openstack_cacert) if kerbside_database_enable_tls_internal | bool else '' }}
 +
 +api_port = {{ kerbside_api_listen_port }}
 +node_name = {{ inventory_hostname }}

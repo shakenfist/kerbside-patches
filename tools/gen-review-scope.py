@@ -81,7 +81,25 @@ def live_patches(root):
             for beside in (patch.path + '-message', patch.path[:-len('.patch')] + '.md'):
                 if os.path.exists(os.path.join(root, beside)):
                     paths.add(beside)
+        # The build also applies what PREPATCH and ADDITIONAL_FOR_CI name,
+        # which series.patches does not read.
+        for listing in ('PREPATCH', 'ADDITIONAL_FOR_CI'):
+            paths.update(_listed(root, entry.name, listing))
     return sorted(paths)
+
+
+def _listed(root, name, listing):
+    """Return the repository-relative patch paths a PREPATCH-style listing names."""
+    path = os.path.join(root, name, listing)
+    if not os.path.exists(path):
+        return []
+    found = []
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#'):
+                found.append(os.path.normpath(os.path.join(name, line)))
+    return found
 
 
 def render(root):

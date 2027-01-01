@@ -311,7 +311,11 @@ def main(argv=None):
         print(e, file=sys.stderr)
         return 2
 
-    names = empty_series(index, args.root)
+    try:
+        names = empty_series(index, args.root)
+    except series.SeriesError as e:
+        print(e, file=sys.stderr)
+        return 2
 
     if args.list:
         for name in names:
