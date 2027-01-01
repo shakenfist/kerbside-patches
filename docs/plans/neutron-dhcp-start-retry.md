@@ -433,10 +433,15 @@ bug reports behind it, and the survey changed what that argument is.
 Read against the series tip on branch `dhcp-agent-fixes` in this
 worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
 
-- **`enable` is now `-> bool` and resets `_start_error`.** 247
-  annotated it, 266 added the reset and the `; Error: %s`, 239 added
-  the returns; the `wait_until_true(self._enable, timeout=300)` line
-  itself is untouched since the base. Patch 267 starts from
+- **`enable` resets `_start_error` and returns a bool, but is not yet
+  annotated where 267 sits.** 266 added the reset and the `; Error:
+  %s`, 239 added the returns, and 247 adds the `-> bool` -- but 247
+  applies *after* 267, so at 267's parent the signature is still a bare
+  `def enable(self):`. Patch 267 must leave it that way: adding the
+  annotation early makes 247's hunk at `dhcp.py:311` a conflict. The
+  `wait_until_true(self._enable, timeout=300)` line itself is untouched
+  since the base, and 247's hunk there is three context lines above the
+  body 267 rewrites, so the two do not overlap. Patch 267 starts from
   `neutron/agent/linux/dhcp.py:314-346`.
 - **The 300 s budget never protected a slow dnsmasq, which is the
   whole of the bug #1849676 defence.** `spawn_process` calls
@@ -580,9 +585,14 @@ fi
 
 cls=neutron.tests.unit.agent.linux.test_dhcp.TestDhcpLocalProcess
 
-if ! tox -e py3 -- "${cls}" >/tmp/p2-class.log 2>&1; then
+# Outside the tree, so the dirty check above stays meaningful on a
+# re-run, and outside /tmp, which this machine reserves.
+log=$(mktemp -p "${CLAUDE_SCRATCHPAD:-${TMPDIR:?set a scratch directory}}" \
+      p2-class.XXXXXX.log)
+
+if ! tox -e py3 -- "${cls}" >"${log}" 2>&1; then
     echo "FAIL: TestDhcpLocalProcess does not pass"
-    tail -30 /tmp/p2-class.log
+    tail -30 "${log}"
     exit 1
 fi
 
@@ -611,7 +621,7 @@ echo "PASS"
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 2a | medium | sonnet | none | Reproduce the attempt count at the series tip, before changing anything. Work in a worktree of this repository's own `src/neutron` detached at the commit for patch 266 (`git log --oneline` on branch `dhcp-agent-fixes` identifies it by subject `dhcp: Log why the dnsmasq process failed to start`). Do not run `_build/test-apply.sh`. Write a throwaway test that counts `spawn_process` calls for a driver whose `spawn_process` always raises `exceptions.ProcessExecutionError`, modelled on `test_enable_logs_why_start_failed` at `test_dhcp.py:1277-1294`, which already has the harness: it fakes `common_utils.time` wholesale, which covers `time.time` and `time.sleep` together. **Assert a range, not equality**: `wait_until_true` evaluates the predicate before a strict `elapsed_time > timeout`, so expect 300 or 301, and treat any count of a different order as a reason to stop and report. Leave the test uncommitted and report the number. |
-| 2b | high | opus | none | Author patch 267 on top of patch 266 per Decisions 1 to 5, in a worktree detached at 266. Replace `wait_until_true(self._enable, timeout=300)` in `DhcpLocalProcess.enable` with an explicit `tenacity.Retrying` whose `retry` is `tenacity.retry_if_result` on a falsy result, `wait` is `tenacity.wait_exponential(multiplier=1, max=8)` and `stop` is `tenacity.stop_after_delay(15)`, with the multiplier, cap and budget as module constants beside `SIGTERM_TIMEOUT` at `dhcp.py:53`. Catch `tenacity.RetryError` where `common_utils.WaitTimeout` was caught, keeping the existing `LOG.error` and its `_start_error` argument exactly as 266 left them, and keeping `enable`'s `-> bool` annotation and its True/False contract from 239. Follow `neutron/agent/common/ovs_lib.py:96-109` for the idiom. **Three existing tests must be rewritten, not deleted** (the Verification script checks this): `test_enable_returns_true_when_started` (`:1262-1266`) asserts `wait_until_true` was called with `timeout=300` and must instead assert the success path returns True without retrying; `test_enable_returns_false_when_start_times_out` (`:1268-1275`) patches `wait_until_true` with a `WaitTimeout` side effect and must drive the give-up path through the new mechanism; `test_enable_logs_why_start_failed` (`:1277-1294`) bounds the loop by patching `common_utils.time`, which will no longer bound anything, so repoint it at whatever the new code sleeps through. Add one test asserting the bounded attempt count, using 2a's number as the "before" figure in the commit message. Leave `test_enable` (`:1309-1337`) passing: it needs at least two attempts. Add a release note per Decision 5. Commit message subject `dhcp: Bound the dnsmasq start retry`, body leading with Decision 4's argument, footers `Assisted-By:` with your own model and effort and `Signed-off-by: Michael Still <mikal@stillhq.com>`, `Change-Id` from this repository's `tools/commit-msg.hook`, and never `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp`, `tox -e pep8`, and this plan's Verification script. Report the sha, both tox summary lines verbatim, the attempt count before and after, and the script's output. |
+| 2b | high | opus | none | Author patch 267 on top of patch 266 per Decisions 1 to 5, in a worktree detached at 266. Replace `wait_until_true(self._enable, timeout=300)` in `DhcpLocalProcess.enable` with an explicit `tenacity.Retrying` whose `retry` is `tenacity.retry_if_result` on a falsy result, `wait` is `tenacity.wait_exponential(multiplier=1, max=8)` and `stop` is `tenacity.stop_after_delay(15)`, with the multiplier, cap and budget as module constants beside `SIGTERM_TIMEOUT` at `dhcp.py:53`. Catch `tenacity.RetryError` where `common_utils.WaitTimeout` was caught, keeping the existing `LOG.error` and its `_start_error` argument exactly as 266 left them, and keeping 239's True/False contract. Leave the signature as the bare `def enable(self):` it is at 266: patch 247 adds the `-> bool` later and adding it here makes 247 conflict. Follow `neutron/agent/common/ovs_lib.py:96-109` for the idiom. **Three existing tests must be rewritten, not deleted** (the Verification script checks this): `test_enable_returns_true_when_started` (`:1262-1266`) asserts `wait_until_true` was called with `timeout=300` and must instead assert the success path returns True without retrying; `test_enable_returns_false_when_start_times_out` (`:1268-1275`) patches `wait_until_true` with a `WaitTimeout` side effect and must drive the give-up path through the new mechanism; `test_enable_logs_why_start_failed` (`:1277-1294`) bounds the loop by patching `common_utils.time`, which will no longer bound anything, so repoint it at whatever the new code sleeps through. Add one test asserting the bounded attempt count, using 2a's number as the "before" figure in the commit message. Leave `test_enable` (`:1309-1337`) passing: it needs at least two attempts. Add a release note per Decision 5. Commit message subject `dhcp: Bound the dnsmasq start retry`, body leading with Decision 4's argument, footers `Assisted-By:` with your own model and effort and `Signed-off-by: Michael Still <mikal@stillhq.com>`, `Change-Id` from this repository's `tools/commit-msg.hook`, and never `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp`, `tox -e pep8`, and this plan's Verification script. Report the sha, both tox summary lines verbatim, the attempt count before and after, and the script's output. |
 | 2c | low | sonnet | none | Package patch 267 in this kerbside-patches worktree and write up the deferred bug. `git -C <neutron worktree> show <2b sha> > _patches/patch267-neutron-master-dhcp-bounded-start-retry.patch`, then `python3 tools/extract-commit-message` on it. Insert it into `neutron-dhcp-agent-fixes/ORDER` **after patch266 and before patch240**, so the file reads 239, 266, 267, 240, 247. Run `python3 tools/recount-patch.py --check`, `python3 tools/check-depends-on.py --offline _patches/patch267-*.patch` (it requires a patch argument) and `python3 tools/check-llm-attribution.py`. Then `./_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` under `timeout 580` -- **and first drop the stale `dhcp-agent-fixes` branch from this worktree's `src/neutron`**, because `apply-patches-and-test.sh` exits 0 without replaying anything when that branch already exists, which is a false pass that has already caught us once. Stop and report if 240 or 247 conflicts rather than resolving it. Then `tools/gerrit-pre-push-lint --stack 5` from inside `src/neutron`, `python3 tools/gen-review-scope.py` (the ORDER change requires it and `pre-commit` enforces it), and `pre-commit run --all-files` after `git add -N` on the new files. Separately, append a section to `docs/neutron-agent-bugs-findings.md` recording Decision 6's deferred bug: that `ProcessManager.enable(ensure_active=True)` waits on `wait_until_true(lambda: self.active)` with the default 60 s at `external_process.py:135-136`, that `WaitTimeout` is not a `ProcessExecutionError` and so escapes `_enable`, and that a spawned-but-slow dnsmasq is consequently treated as a hard error and never retried. Leave everything uncommitted. |
 
 ### Risks and mitigations
@@ -869,3 +879,28 @@ Patches 268 and 269, after 267.
   patch 266 added is bounded by a mock that will stop bounding
   anything; all three are 267's to rewrite, and the phase's
   verification script asserts they were rewritten rather than deleted.
+- 2027-01-01 (AEDT): Phase 2 implementation begun. The back brief's one
+  gate was put to Mikal before any step ran and he chose `tenacity`, so
+  Decision 1 stands as written and step 2b is unblocked.
+
+  Step 2a measured **301** `spawn_process` calls at the tip of patch
+  266, reproduced by the managing session
+  (`py3: OK (14.93=setup[4.67]+cmd[0.00,10.26] seconds)`, one test in
+  0.124 s). That is the 300-or-301 the row predicted, and the reason it
+  is 301 rather than 300 is that `wait_until_true` evaluates the
+  predicate before testing `elapsed_time > timeout`. The throwaway test
+  was reverted and kept as a diff in the session scratchpad for 2b to
+  build its permanent bounded-count test from, so that the same
+  measurement can be taken at 267.
+
+  Two premises of this plan were wrong and are corrected at source:
+  - The survey bullet said `enable` is annotated `-> bool`. It is, at
+    the full series tip, but patch 247 adds that annotation and 247
+    applies *after* 267. At 267's parent the signature is still a bare
+    `def enable(self):`, and 267 must leave it alone or 247's hunk at
+    `dhcp.py:311` becomes a conflict. Step 2b's brief said to keep an
+    annotation that is not there; it now says the opposite, and the
+    reason.
+  - The verification script wrote its log to `/tmp`, which this machine
+    reserves, and into a path a re-run would then see as a dirty tree.
+    It now uses `mktemp` in the scratch directory.
