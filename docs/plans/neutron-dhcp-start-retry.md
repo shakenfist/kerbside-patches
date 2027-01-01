@@ -454,7 +454,14 @@ worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
   `ProcessExecutionError`, so it is not caught by `_enable` at all. It
   escapes `enable`, and `_call_driver`'s generic `except Exception`
   catches it. A dnsmasq that is spawned but slow to become active is
-  therefore never retried today, and gives up after at most 60 s. The
+  therefore never retried *within `enable`*, and gives up after at most
+  60 s rather than 300. It is not abandoned: that same handler calls
+  `schedule_resync` unless the exception carries
+  `exc_type == 'IpAddressGenerationFailure'`, and `WaitTimeout` has no
+  `exc_type`, so the network is tried again a resync later. Step 2c
+  caught this plan, and patch 267's first commit message, claiming it is
+  never retried at all; the difference matters because a reviewer can
+  check that handler in one click. The
   300 s loop only ever re-runs `ProcessExecutionError`, which is a
   rootwrap, execute or device-setup failure and returns in well under
   a second. **Shortening the budget costs nothing the current code
@@ -554,12 +561,16 @@ worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
    retried by the resync loop that patch 239 introduced, rather than
    abandoned.
 6. **The uncaught `WaitTimeout` is recorded, not fixed.** That a
-   spawned-but-slow dnsmasq is treated as a hard error and never
-   retried is a real bug, and it is arguably the more serious one, but
-   it is not what 1012618's `-1` asks about and fixing it here would
-   make 267 a behaviour change in two directions at once. Step 2c
-   writes it up in the findings document as a candidate for its own
-   change.
+   spawned-but-slow dnsmasq skips the start retry and patch 266's
+   ERROR, and takes the exception path rather than the `rv is False`
+   one -- so its pending DHCP-ready ports are not discarded either --
+   is a real bug, and arguably the more serious one. But it is not what
+   1012618's `-1` asks about, and fixing it here would make 267 a
+   behaviour change in two directions at once. Step 2c writes it up in
+   the findings document as a candidate for its own change. Note the
+   bound on the claim: such a network is not retried *within `enable`*,
+   but `_call_driver` does schedule a resync for it, so it is not
+   abandoned.
 
 ### Verification script
 
@@ -622,7 +633,7 @@ echo "PASS"
 |------|--------|-------|-----------|---------------------|
 | 2a | medium | sonnet | none | Reproduce the attempt count at the series tip, before changing anything. Work in a worktree of this repository's own `src/neutron` detached at the commit for patch 266 (`git log --oneline` on branch `dhcp-agent-fixes` identifies it by subject `dhcp: Log why the dnsmasq process failed to start`). Do not run `_build/test-apply.sh`. Write a throwaway test that counts `spawn_process` calls for a driver whose `spawn_process` always raises `exceptions.ProcessExecutionError`, modelled on `test_enable_logs_why_start_failed` at `test_dhcp.py:1277-1294`, which already has the harness: it fakes `common_utils.time` wholesale, which covers `time.time` and `time.sleep` together. **Assert a range, not equality**: `wait_until_true` evaluates the predicate before a strict `elapsed_time > timeout`, so expect 300 or 301, and treat any count of a different order as a reason to stop and report. Leave the test uncommitted and report the number. |
 | 2b | high | opus | none | Author patch 267 on top of patch 266 per Decisions 1 to 5, in a worktree detached at 266. Replace `wait_until_true(self._enable, timeout=300)` in `DhcpLocalProcess.enable` with an explicit `tenacity.Retrying` whose `retry` is `tenacity.retry_if_result` on a falsy result, `wait` is `tenacity.wait_exponential(multiplier=1, max=8)` and `stop` is `tenacity.stop_after_delay(15)`, with the multiplier, cap and budget as module constants beside `SIGTERM_TIMEOUT` at `dhcp.py:53`. Catch `tenacity.RetryError` where `common_utils.WaitTimeout` was caught, keeping the existing `LOG.error` and its `_start_error` argument exactly as 266 left them, and keeping 239's True/False contract. Leave the signature as the bare `def enable(self):` it is at 266: patch 247 adds the `-> bool` later and adding it here makes 247 conflict. Follow `neutron/agent/common/ovs_lib.py:96-109` for the idiom. **Three existing tests must be rewritten, not deleted** (the Verification script checks this): `test_enable_returns_true_when_started` (`:1262-1266`) asserts `wait_until_true` was called with `timeout=300` and must instead assert the success path returns True without retrying; `test_enable_returns_false_when_start_times_out` (`:1268-1275`) patches `wait_until_true` with a `WaitTimeout` side effect and must drive the give-up path through the new mechanism; `test_enable_logs_why_start_failed` (`:1277-1294`) bounds the loop by patching `common_utils.time`, which will no longer bound anything, so repoint it at whatever the new code sleeps through. Add one test asserting the bounded attempt count, using 2a's number as the "before" figure in the commit message. Leave `test_enable` (`:1309-1337`) passing: it needs at least two attempts. Add a release note per Decision 5. Commit message subject `dhcp: Bound the dnsmasq start retry`, body leading with Decision 4's argument, footers `Assisted-By:` with your own model and effort and `Signed-off-by: Michael Still <mikal@stillhq.com>`, `Change-Id` from this repository's `tools/commit-msg.hook`, and never `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp`, `tox -e pep8`, and this plan's Verification script. Report the sha, both tox summary lines verbatim, the attempt count before and after, and the script's output. |
-| 2c | low | sonnet | none | Package patch 267 in this kerbside-patches worktree and write up the deferred bug. `git -C <neutron worktree> show <2b sha> > _patches/patch267-neutron-master-dhcp-bounded-start-retry.patch`, then `python3 tools/extract-commit-message` on it. Insert it into `neutron-dhcp-agent-fixes/ORDER` **after patch266 and before patch240**, so the file reads 239, 266, 267, 240, 247. Run `python3 tools/recount-patch.py --check`, `python3 tools/check-depends-on.py --offline _patches/patch267-*.patch` (it requires a patch argument) and `python3 tools/check-llm-attribution.py`. Then `./_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` under `timeout 580` -- **and first drop the stale `dhcp-agent-fixes` branch from this worktree's `src/neutron`**, because `apply-patches-and-test.sh` exits 0 without replaying anything when that branch already exists, which is a false pass that has already caught us once. Stop and report if 240 or 247 conflicts rather than resolving it. Then `tools/gerrit-pre-push-lint --stack 5` from inside `src/neutron`, `python3 tools/gen-review-scope.py` (the ORDER change requires it and `pre-commit` enforces it), and `pre-commit run --all-files` after `git add -N` on the new files. Separately, append a section to `docs/neutron-agent-bugs-findings.md` recording Decision 6's deferred bug: that `ProcessManager.enable(ensure_active=True)` waits on `wait_until_true(lambda: self.active)` with the default 60 s at `external_process.py:135-136`, that `WaitTimeout` is not a `ProcessExecutionError` and so escapes `_enable`, and that a spawned-but-slow dnsmasq is consequently treated as a hard error and never retried. Leave everything uncommitted. |
+| 2c | low | sonnet | none | Package patch 267 in this kerbside-patches worktree and write up the deferred bug. `git -C <neutron worktree> show <2b sha> > _patches/patch267-neutron-master-dhcp-bounded-start-retry.patch`, then `python3 tools/extract-commit-message` on it. Insert it into `neutron-dhcp-agent-fixes/ORDER` **after patch266 and before patch240**, so the file reads 239, 266, 267, 240, 247. Run `python3 tools/recount-patch.py --check`, `python3 tools/check-depends-on.py --offline _patches/patch267-*.patch` (it requires a patch argument) and `python3 tools/check-llm-attribution.py`. Then `./_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` under `timeout 580` -- **and first drop the stale `dhcp-agent-fixes` branch from this worktree's `src/neutron`**, because `apply-patches-and-test.sh` exits 0 without replaying anything when that branch already exists, which is a false pass that has already caught us once. Stop and report if 240 or 247 conflicts rather than resolving it. Then `tools/gerrit-pre-push-lint --stack 5` from inside `src/neutron`, `python3 tools/gen-review-scope.py` (the ORDER change requires it and `pre-commit` enforces it), and `pre-commit run --all-files` after `git add -N` on the new files. Separately, append a section to `docs/neutron-agent-bugs-findings.md` recording Decision 6's deferred bug: that `ProcessManager.enable(ensure_active=True)` waits on `wait_until_true(lambda: self.active)` with the default 60 s in `neutron/agent/linux/external_process.py`, that `WaitTimeout` is not a `ProcessExecutionError` and so escapes `_enable`, and that a spawned-but-slow dnsmasq consequently skips the start retry and patch 266's ERROR, taking the exception path instead of the `rv is False` one. Do not write that it is never retried: `_call_driver`'s handler schedules a resync for it. Follow the sections already in that file: a `**Title:**` and `**Affects:**` header then prose, named functions rather than line numbers, and no `Fix:` list because nothing fixes it yet. Put it before the closing `## Found but not addressed` section. Leave everything uncommitted. |
 
 ### Risks and mitigations
 
@@ -635,7 +646,8 @@ echo "PASS"
 - **A reviewer defends the 300 s on behalf of bug #1849676.** Answered
   by the survey rather than by argument: that bug's slow-spawn path
   raises `WaitTimeout` out of `_enable` uncaught after at most 60 s
-  and has never been retried. Mitigation: the commit message leads
+  and has never been subject to that budget, being retried a resync
+  later instead. Mitigation: the commit message leads
   with this, with the `external_process.py:135-136` reference, so the
   reviewer can check it in one click.
 - **Rewriting three tests looks like weakening them.** Two of the
@@ -661,7 +673,7 @@ echo "PASS"
 - [ ] The Verification script exits `PASS` and its output is in the execution notes.
 - [ ] `neutron-dhcp-agent-fixes/ORDER` reads 239, 266, 267, 240, 247 and `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` passes with it, having genuinely replayed rather than short-circuited on an existing branch.
 - [ ] `tools/gerrit-pre-push-lint --stack 5` reports no ERROR.
-- [ ] `docs/neutron-agent-bugs-findings.md` records the uncaught `WaitTimeout` with its `file:line`.
+- [ ] `docs/neutron-agent-bugs-findings.md` records the uncaught `WaitTimeout`, naming the file and the functions but **not** a line number: the `No source line-number references in documentation` hook scans markdown outside `plans/`, so a `file:line` there fails `pre-commit`.
 - [ ] `pre-commit run --all-files` passes in this repository.
 
 ### Back brief
@@ -872,7 +884,8 @@ Patches 268 and 269, after 267.
     `ceil(N/4)` for N failing networks, not a flat 300 s.
 
   Also found, and deliberately not fixed here: a spawned-but-slow
-  dnsmasq is treated as a hard error and never retried, which is
+  dnsmasq is treated as a hard error and not retried within `enable`,
+  which is
   arguably the more serious bug. Decision 6 records it for its own
   change and step 2c writes it up in the findings document. Two tests
   patch 239 added assert on the exact call patch 267 deletes, and one
@@ -904,3 +917,47 @@ Patches 268 and 269, after 267.
   - The verification script wrote its log to `/tmp`, which this machine
     reserves, and into a path a re-run would then see as a dirty tree.
     It now uses `mktemp` in the scratch directory.
+- 2027-01-01 (AEDT): Steps 2b and 2c run, patch 267 written and
+  packaged. The chain is now 239, 266, 267, 240, 247 and replays
+  cleanly: `All patches applied correctly`, with all five `Applying`
+  lines present because the stale `dhcp-agent-fixes` branch was dropped
+  first. The managing session re-ran `tox -e pep8` (`OK (73.38=...)`),
+  the class (`Ran: 21 tests in 1.275 sec.`, against 1.598 s at 266, so
+  the suite got faster rather than slower) and the verification script
+  (`PASS`), and `gerrit-pre-push-lint --stack 5` reports 0 errors, 7
+  warnings, 17 info -- three of the warnings on 267, for a four
+  paragraph body whose first two paragraphs are over the length the
+  lint prefers. Decision 4 needs those paragraphs, so they stay.
+
+  Attempts fell from 301 to 5. Two mutants confirm the new test
+  measures that rather than restating it: widening `DHCP_START_TIMEOUT`
+  back to 300 fails it with `5 != 41`, and making the retry predicate
+  never fire kills four tests including the pre-existing `test_enable`,
+  which needs two attempts. A separate check confirmed Decision 6's
+  boundary, that an exception from `_enable` still escapes `enable`
+  unchanged after one attempt.
+
+  **The phase's central claim was too strong, and step 2c caught it.**
+  The first commit message said a spawned-but-slow dnsmasq is "never
+  retried, and never has been". It is not retried within `enable`, but
+  `_call_driver`'s generic handler calls `schedule_resync` unless the
+  exception carries `exc_type == 'IpAddressGenerationFailure'`, and
+  `WaitTimeout` has no `exc_type`, so the network is tried again a
+  resync later. The argument the change rests on is unharmed -- the
+  300 s only ever re-ran `ProcessExecutionError` -- but the overclaim
+  was in the paragraph a reviewer would check first. Patch 267's second
+  paragraph was rewritten and the patch repackaged from the amended
+  commit; the tree is byte-identical, only the message changed. The
+  survey bullet, Decision 6, the risks section and step 2c's own row
+  are corrected here.
+
+  Two notes on mechanics. `tools/recount-patch.py --check` needs a
+  patch argument, like `check-depends-on.py`; bare it exits 2, and the
+  2c row said to run it bare. And this session cannot commit in the
+  neutron worktree at all: `git-commit-context.py` decides whether a
+  repository is on opendev by reading the hook event's `cwd`, which is
+  always this repository because the shell's working directory resets
+  between calls, so it demands a trailing period and a
+  `Co-Authored-By` that an upstream commit must not have. The amend
+  went back to the authoring sub-agent, whose own cwd is the neutron
+  worktree. Worth fixing in the hook; not this series' work.
