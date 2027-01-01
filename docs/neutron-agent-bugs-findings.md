@@ -326,6 +326,29 @@ Fix:
 
 * tests: Wait for the OVN agent before using a new chassis
 
+## Slow-to-activate dnsmasq bypasses the DHCP start retry
+
+**Title:** DHCP start retry skips a dnsmasq which was spawned but did not
+become active in time
+
+**Affects:** neutron master
+
+The DHCP driver's `spawn_process` calls
+`ProcessManager.enable(ensure_active=True)` in
+`neutron/agent/linux/external_process.py`, which waits on
+`wait_until_true(lambda: self.active)` with the default 60 second timeout.
+The `WaitTimeout` that raises is not a `ProcessExecutionError`, so
+`DhcpLocalProcess._enable` does not catch it. It escapes `_enable` and
+`DhcpLocalProcess.enable`, skipping both the start retry and the "Failed to
+start DHCP process" error.
+
+A spawned but slow dnsmasq is therefore treated as a hard error and never
+retried within `enable`. The generic `except Exception` handler in
+`DhcpAgent._call_driver` catches it, logs it and schedules a resync, so the
+network is attempted again only from there. It does not take the
+`rv is False` branch, which also discards the network's pending DHCP-ready
+ports.
+
 ## Found but not addressed
 
 These came from the same reading and from two read-only sweeps of the L3
