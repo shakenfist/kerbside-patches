@@ -112,6 +112,17 @@ class GenReviewScopeTestCase(unittest.TestCase):
                  '_patches/patch002-pre.patch-message', '_patches/patch003-ci.md', '_patches/patch003-ci.patch'],
                 reincluded(root))
 
+    def test_unreadable_listing_lines_and_unquotable_paths_fail_loudly(self):
+        quoted = "patch002-it's.patch"
+        for content, patches in (('not-a-patch.txt\n', ['patch001-live.patch']),
+                                 ('../_patches/%s\n' % quoted, ['patch001-live.patch', quoted])):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as root:
+                make_tree(root, {'neutron-fixes': ['../_patches/patch001-live.patch'], 'kolla-held': [],
+                                 'kolla-pin': []}, patches)
+                with open(os.path.join(root, 'neutron-fixes', 'PREPATCH'), 'w') as f:
+                    f.write(content)
+                self.assertEqual(2, generate(root))
+
     def test_held_order_lines_stay_in_scope(self):
         """A commented-out ORDER line is a patch waiting to be pushed, not one finished with."""
         with tempfile.TemporaryDirectory() as root:

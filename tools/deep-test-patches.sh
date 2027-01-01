@@ -35,8 +35,17 @@ for project in "${@}"; do
     destination_branch=$(yq -r .destination_branch "${project}/config.yaml")
     tree="src/${directory}"
 
+    # An empty or null value would make the drop below skip silently and the
+    # series be reported as a pass without ever being applied.
+    if [ -z "${directory}" ] || [ "${directory}" == 'null' ] \
+            || [ -z "${destination_branch}" ] || [ "${destination_branch}" == 'null' ]; then
+        echo "::error::${project}/config.yaml has no directory or destination_branch"
+        failed+=("${project}")
+        continue
+    fi
+
     if git -C "${tree}" show-ref --verify --quiet \
-            "refs/heads/${destination_branch}" 2>/dev/null; then
+            "refs/heads/${destination_branch}"; then
         echo "Dropping ${destination_branch} from ${tree} so ${project} is really tested"
         git -C "${tree}" checkout --detach --quiet HEAD
         git -C "${tree}" branch -D "${destination_branch}"

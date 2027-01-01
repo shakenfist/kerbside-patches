@@ -134,6 +134,22 @@ class TestDeepTestPatches(unittest.TestCase):
         self.assertIn('No such series directory: nonesuch', result.stdout)
         self.assertIn('Deep tests failed for: nonesuch', result.stdout)
 
+    def test_a_config_missing_a_key_is_an_error_not_a_pass(self):
+        for missing in ('directory', 'destination_branch'):
+            with self.subTest(missing=missing):
+                tree = self.series('bad-' + missing)
+                path = os.path.join(self.root, 'bad-' + missing, 'config.yaml')
+                with open(path) as f:
+                    kept = [line for line in f if not line.startswith(missing)]
+                with open(path, 'w') as f:
+                    f.writelines(kept)
+                result = self.run_script('bad-' + missing)
+                self.assertEqual(1, result.returncode)
+                self.assertIn('has no directory or destination_branch', result.stdout)
+                self.assertNotIn('PASS', result.stdout)
+                self.assertIn('dest', self.branches(tree))
+        self.assertEqual([], self.applied())
+
     def test_every_project_runs_after_one_fails(self):
         self.series('one', directory='a', branch='b1')
         self.series('two', directory='b', branch='b2')

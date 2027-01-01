@@ -58,10 +58,9 @@ The second is 189 of 256. Most of `_patches/` is patches that merged
 upstream or were abandoned and were dropped from their `ORDER`, and
 the obvious response -- delete them, then review what is left -- is
 unsafe. `_build/get-next-patch-number.py` allocates from the highest
-`patchNNN` on disk. The highest live patch is `patch259` and the
-highest orphan is `patch265`, so deleting the orphans would hand the
-next six allocations numbers already spent on merged work, Gerrit
-topics and `data/layers`. Archiving them to a subdirectory does the
+`patchNNN` on disk. Any orphan numbered above the highest live patch
+lowers that ceiling when deleted, handing out numbers already spent on
+merged work, Gerrit topics and `data/layers`. Archiving them to a subdirectory does the
 same until that allocator's glob is widened. Scope is therefore
 computed from the series rather than curated by deletion.
 

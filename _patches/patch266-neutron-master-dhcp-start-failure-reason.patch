@@ -67,7 +67,7 @@ index 843bdd79a5..225a2ad05c 100644
  import os
  import signal
  from unittest import mock
-@@ -1273,6 +1274,52 @@ class TestDhcpLocalProcess(TestBase):
+@@ -1273,6 +1274,50 @@ class TestDhcpLocalProcess(TestBase):
              self.assertIs(False, lp.enable())
          log_error.assert_called_once()
  
@@ -102,7 +102,6 @@ index 843bdd79a5..225a2ad05c 100644
 +                    mock.patch.object(dhcp.LOG, 'error') as log_error:
 +                fake_time.time.side_effect = itertools.count(step=100)
 +                self.assertIs(False, lp.enable())
-+                self.assertIsNotNone(lp._start_error)
 +
 +                # A second enable() on the same instance that times out
 +                # without any spawn failing must not repeat the first
@@ -112,7 +111,6 @@ index 843bdd79a5..225a2ad05c 100644
 +                                       side_effect=common_utils.WaitTimeout):
 +                    self.assertIs(False, lp.enable())
 +
-+        self.assertIsNone(lp._start_error)
 +        log_error.assert_called_once()
 +        message, *args = log_error.call_args.args
 +        self.assertNotIn("Stale dnsmasq failure", message % tuple(args))

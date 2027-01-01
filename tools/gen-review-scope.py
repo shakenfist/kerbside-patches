@@ -106,8 +106,17 @@ def _listed(root, name, listing):
         for line in f:
             line = line.strip()
             if line and not line.startswith('#'):
+                if not series.ORDER_PATCH.search(os.path.join(name, line)):
+                    raise series.SeriesError('%s/%s names no patch: %s' % (name, listing, line))
                 found.append(os.path.normpath(os.path.join(name, line)))
     return found
+
+
+def _toml_literal(value):
+    """Return *value* as an indented TOML literal string line, refusing what cannot be one."""
+    if "'" in value or '\n' in value:
+        raise series.SeriesError('%r cannot be written as a TOML literal string' % value)
+    return "    '%s',\n" % value
 
 
 def render(root):
@@ -115,7 +124,7 @@ def render(root):
     out = [HEADER]
     for pattern, why in FIXED_EXCLUDES:
         out.extend('    # %s\n' % line for line in why)
-        out.append('    %r,\n' % pattern)
+        out.append(_toml_literal(pattern))
 
     patches = live_patches(root)
     out.append(
@@ -126,7 +135,7 @@ def render(root):
         '    # its commit message and its review commentary where they exist.\n'
         % len(patches))
     for patch in patches:
-        out.append('    %r,\n' % ('!' + patch))
+        out.append(_toml_literal('!' + patch))
     out.append(']\n')
     return ''.join(out)
 
