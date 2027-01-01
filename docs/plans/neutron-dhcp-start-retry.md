@@ -81,9 +81,12 @@ master at `07b646c8bd` (the series' `source_sha`):
   `@_sync_lock` (`neutron/agent/dhcp/agent.py:343`) and holds
   `_SYNC_STATE_LOCK` across `futures.wait` on the
   `num_sync_threads`-wide pool, so the lock is held until the slowest
-  network finishes. Nine `@_wait_if_syncing` callers take the same
-  lock, among them `dhcp_ready_ports_loop`, which runs every 0.2 s and
-  is what tells the server a port's DHCP is ready. One hopeless
+  network finishes. With `num_sync_threads` at its default of 4, N
+  failing networks serialise into batches of four, so the hold is
+  about 300 s times `ceil(N/4)` rather than a flat 300 s. Nine
+  `@_wait_if_syncing` callers take the same lock, among them
+  `dhcp_ready_ports_loop`, which runs every 0.2 s and is what tells
+  the server a port's DHCP is ready. One hopeless
   network therefore stalls ready-port notifications for every healthy
   network on the agent for five minutes at a time.
 - **With patch 239 that cost recurs forever.** The failure calls
@@ -173,16 +176,19 @@ option in Brian's comment. See Open questions.
   from 300 s to seconds, which is inside the range a `sync_state` that
   does an RPC already occupies, and phase 3 stops it recurring. The
   reply to 1012618 says this in as many words.
-- **Retry shape and budget.** Default: attempts at 0, 1, 2, 4 and 8
-  seconds -- five attempts in about 15 s -- as module constants in
-  `neutron/agent/linux/dhcp.py`, with no new configuration option.
-  Five attempts over 15 s covers the unbind race of bug #1811126 with
-  room to spare, since that race resolves in the time it takes the
-  kernel to release a socket. If a reviewer defends the 300 s on
-  behalf of bug #1849676's slow systems, the fallback is to keep 300 s
-  as the budget and make the sleeps exponential, which cuts the
-  attempts from 300 to 8 and the wasted work with them, but leaves the
-  stall. Take that trade to review rather than pre-empting it.
+- **Retry shape and budget.** Settled by phase 2's survey. Sleeps of
+  1, 2, 4 and 8 seconds under a fifteen-second budget, expressed as
+  `tenacity.wait_exponential(multiplier=1, max=8)` and
+  `tenacity.stop_after_delay(15)` with the figures as module constants
+  in `neutron/agent/linux/dhcp.py` and no new configuration option.
+  Five attempts land at roughly t=0, 1, 3, 7 and 15, which covers the
+  unbind race of bug #1811126 with room to spare, since that race
+  resolves in the time it takes the kernel to release a socket. An
+  earlier draft said "attempts at 0, 1, 2, 4 and 8 seconds -- five
+  attempts in about 15 s", which conflated attempt offsets with the
+  sleeps between them and could not be built as written. The reviewer
+  objection this anticipated -- that bug #1849676's slow systems need
+  the 300 s -- turns out not to apply at all: see phase 2's survey.
 - **Backoff cap.** Default: the resync backoff starts at
   `resync_interval`, doubles on each consecutive failure, and caps at
   a `DHCP_START_BACKOFF_MAX = 600` module constant. No configuration
@@ -416,45 +422,248 @@ phase rather than changing it.
 
 ## Phase 2 --- bound the start retry
 
-Patch 267, `dhcp: Bound the dnsmasq start retry`, after 266.
+Patch 267, `dhcp: Bound the dnsmasq start retry`, inserted after 266
+and **before** 240, so the chain becomes 239, 266, 267, 240, 247 and
+grows towards the Mission section's target order. Planned at high
+effort: the code is small but the budget is an argument with two 2019
+bug reports behind it, and the survey changed what that argument is.
+
+### What the survey found
+
+Read against the series tip on branch `dhcp-agent-fixes` in this
+worktree's own `src/neutron`, which is 239, 266, 240, 247 applied:
+
+- **`enable` is now `-> bool` and resets `_start_error`.** 247
+  annotated it, 266 added the reset and the `; Error: %s`, 239 added
+  the returns; the `wait_until_true(self._enable, timeout=300)` line
+  itself is untouched since the base. Patch 267 starts from
+  `neutron/agent/linux/dhcp.py:314-346`.
+- **The 300 s budget never protected a slow dnsmasq, which is the
+  whole of the bug #1849676 defence.** `spawn_process` calls
+  `pm.enable(reload_cfg=..., ensure_active=True)`, and
+  `ProcessManager.enable` ends in
+  `common_utils.wait_until_true(lambda: self.active)` at
+  `neutron/agent/linux/external_process.py:135-136` -- with the
+  **default 60 s**, not 300. That raises `WaitTimeout`, which is a
+  plain `Exception` subclass (`neutron/common/utils.py:80`) and not a
+  `ProcessExecutionError`, so it is not caught by `_enable` at all. It
+  escapes `enable`, and `_call_driver`'s generic `except Exception`
+  catches it. A dnsmasq that is spawned but slow to become active is
+  therefore never retried today, and gives up after at most 60 s. The
+  300 s loop only ever re-runs `ProcessExecutionError`, which is a
+  rootwrap, execute or device-setup failure and returns in well under
+  a second. **Shortening the budget costs nothing the current code
+  actually provides**, and that is a far stronger answer to "slow
+  systems need 300 s" than the one Decision 4 was written to give.
+- **tenacity is a hard requirement and is the in-tree idiom for this
+  exact shape.** `requirements.txt:18` carries
+  `tenacity>=6.0.0`, fourteen modules import it, and
+  `neutron/agent/common/ovs_lib.py:96-109` retries on a *result*
+  rather than an exception --
+  `retry=tenacity.retry_if_result(...)`, `wait=wait_exponential(...)`,
+  `stop=stop_after_delay(...)` -- which is structurally the same
+  problem as an `_enable` that returns `False` instead of raising.
+  Agent code splits by shape rather than taste: `wait_until_true` is
+  used thirteen times under `neutron/agent/` and every one polls for a
+  state, while tenacity is used wherever a *call* has to be retried.
+- **A hand-rolled counter-precedent exists in the same file** --
+  `DHCP_RELEASE_TRIES = 3` and `DHCP_RELEASE_TRIES_SLEEP = 0.3` at
+  `dhcp.py:58-59`, with an explicit loop -- so either choice is
+  locally defensible. Decision 1 picks between them rather than
+  pretending there is no choice.
+- **`SIGTERM_TIMEOUT = 5` at `dhcp.py:53` is a bare literal,** and
+  nothing in that file reads a timeout from configuration, so module
+  constants with no new option match local style.
+- **Two tests patch 239 added assert on the exact call 267 deletes,
+  and will break.** `test_enable_returns_true_when_started`
+  (`test_dhcp.py:1262-1266`) asserts
+  `mock_wait_until.assert_called_once_with(lp._enable, timeout=300)`.
+  `test_enable_returns_false_when_start_times_out` (`:1268-1275`)
+  drives `wait_until_true` with `side_effect=WaitTimeout`; with the
+  call gone the mock is never reached, `_enable` runs for real against
+  `LocalChild` and returns True, so the assertion fails. Both are 267's
+  to rewrite.
+- **266's test is coupled to the mock target too.** `test_enable_logs_
+  why_start_failed` (`:1277-1294`) bounds the loop with
+  `mock.patch.object(common_utils, 'time')`. Once `enable` no longer
+  calls `wait_until_true`, that patch bounds nothing and the test
+  sleeps the whole new budget while still passing. 267 repoints it.
+- **`test_enable` (`:1309-1337`) is the one test that exercises the
+  retry** and is pre-existing upstream: one `ProcessExecutionError`
+  then success, asserting two `setup` and two `ensure_tree` calls. Any
+  schedule with two or more attempts keeps it passing. It mocks
+  neither clock nor sleep, so it already costs one real second today.
+- **Only two production callers**, both known: `DhcpBase.restart`
+  (`dhcp.py:198`) and `_call_driver` (`agent.py:318`). Nothing is
+  harmed by failing faster.
+- **The lock hold is worse than the Situation says, in our favour.**
+  `sync_state` holds `_SYNC_STATE_LOCK` across `futures.wait` over a
+  pool of `num_sync_threads`, so with the default 4 the worst case is
+  about 300 s times `ceil(N/4)` for N failing networks, not a flat
+  300 s.
+- **No functional test provokes a start failure.** The real-dnsmasq
+  tests are in `neutron/tests/functional/agent/test_dhcp_agent.py` and
+  none asserts that `enable` returns `False` or depends on 300 s, so
+  cutting the budget cannot break a functional assertion.
 
 ### Decisions
 
-1. **Reproduce first.** Step 2a writes a test at the series tip that
-   counts `spawn_process` calls for a driver that always raises.
-   Expect about 300 -- `wait_until_true` evaluates the predicate
-   before testing a strict `elapsed_time > timeout`, so 301 is the
-   likely figure and the assertion must be a range, not equality. If
-   the count is of a different order, stop and report: the premise of
-   the phase is wrong. Patch both `time.time` and `time.sleep` in
-   `neutron.common.utils`, per phase 1's survey; patching the sleep
-   alone makes the test spin for 300 real seconds.
-2. **Replace `wait_until_true` with an explicit loop** over the
-   backoff constants of the Open questions, rather than passing a
-   larger `sleep` to `wait_until_true`, whose interval is fixed. Keep
-   `enable`'s contract from patch 239 exactly: `True` when the process
-   started, `False` when it did not.
-3. **The release note is the argument.** It says what the old
-   behaviour cost (a resync blocked up to 300 s while holding the sync
-   lock), why a short budget is safe now (patch 239 retries instead of
-   caching a dead network), and that a network needing longer than the
-   budget is retried on the next resync rather than abandoned.
-4. The commit message cites 157e09e6af and aedc099176 and says the
-   unbind race they fixed is still covered. A reviewer who remembers
-   bug #1849676 must be able to see it was considered.
+1. **Use `tenacity`, not a hand-rolled loop.** The survey makes the
+   reviewer's likely objection the correct design: `_enable` returning
+   `False` is exactly `retry_if_result`, `ovs_lib._ovsdb_retry` is the
+   in-tree precedent for retrying on a result, and tenacity is already
+   a hard runtime requirement so nothing new is added. It also avoids
+   introducing an `import time` and a sleep loop into `dhcp.py`, which
+   has neither today. This is the decision most likely to be argued
+   with -- the counter-case is `DHCP_RELEASE_TRIES` in the same file --
+   so the commit message names that precedent and says why this is the
+   other shape.
+2. **Express the schedule as tenacity parameters, which removes the
+   ambiguity the Open questions had.** `wait=wait_exponential(
+   multiplier=1, max=8)` and `stop=stop_after_delay(15)`, as module
+   constants beside `SIGTERM_TIMEOUT`. That is sleeps of 1, 2, 4 and
+   8 seconds, so attempts land at roughly t=0, 1, 3, 7 and 15: five
+   attempts in about fifteen seconds, down from about 301 in three
+   hundred. The earlier prose list ("attempts at 0, 1, 2, 4 and 8
+   seconds -- five attempts in about 15 s") conflated offsets with
+   intervals and could not be implemented as written; it is corrected
+   in the Open questions.
+3. **Use an explicit `tenacity.Retrying` inside `enable`, not a
+   decorator on `_enable`.** `enable` has to distinguish "started"
+   from "gave up" and return a bool, so it catches
+   `tenacity.RetryError` where it used to catch
+   `common_utils.WaitTimeout` -- a one-for-one swap that keeps 239's
+   contract and 266's error reporting untouched. An explicit object is
+   also mockable without patching module globals, which is what the
+   three affected tests need.
+4. **The commit message leads with the survey's finding, not with the
+   backoff.** The argument is that the 300 s budget never covered a
+   slow dnsmasq, because that path raises `WaitTimeout` out of
+   `_enable` uncaught after at most 60 s, so the budget only ever
+   retried sub-second `ProcessExecutionError`s. It cites 157e09e6af
+   and aedc099176 and says the unbind race they fixed is still
+   covered, with room to spare, by five attempts over fifteen seconds.
+5. **The release note states the behaviour change** -- a resync no
+   longer blocks up to five minutes per failing network while holding
+   the agent's sync lock -- and says that a network needing longer is
+   retried by the resync loop that patch 239 introduced, rather than
+   abandoned.
+6. **The uncaught `WaitTimeout` is recorded, not fixed.** That a
+   spawned-but-slow dnsmasq is treated as a hard error and never
+   retried is a real bug, and it is arguably the more serious one, but
+   it is not what 1012618's `-1` asks about and fixing it here would
+   make 267 a behaviour change in two directions at once. Step 2c
+   writes it up in the findings document as a candidate for its own
+   change.
+
+### Verification script
+
+Run from inside the neutron worktree, after committing. It fails on a
+dirty tree by design.
+
+```bash
+#!/bin/bash
+# Phase 2 verification for neutron-dhcp-start-retry.
+#
+# 1. The attempt count is bounded: a driver that always fails must
+#    call spawn_process a handful of times, not hundreds.
+# 2. The whole class still passes, so the three tests 267 rewrites
+#    were rewritten rather than deleted.
+# 3. enable() still returns a bool on both paths: 239's contract.
+
+set -uo pipefail
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "FAIL: working tree is dirty"
+    exit 1
+fi
+
+cls=neutron.tests.unit.agent.linux.test_dhcp.TestDhcpLocalProcess
+
+if ! tox -e py3 -- "${cls}" >/tmp/p2-class.log 2>&1; then
+    echo "FAIL: TestDhcpLocalProcess does not pass"
+    tail -30 /tmp/p2-class.log
+    exit 1
+fi
+
+# The budget must not be reachable by a three-hundred-attempt loop.
+if grep -q 'timeout=300' neutron/agent/linux/dhcp.py; then
+    echo "FAIL: a 300 second budget is still in dhcp.py"
+    exit 1
+fi
+
+# The three tests that had to be rewritten must still exist.
+for t in test_enable_returns_true_when_started \
+         test_enable_returns_false_when_start_times_out \
+         test_enable_logs_why_start_failed; do
+    if ! grep -q "def ${t}" neutron/tests/unit/agent/linux/test_dhcp.py
+    then
+        echo "FAIL: ${t} was deleted rather than rewritten"
+        exit 1
+    fi
+done
+
+echo "PASS"
+```
 
 ### Steps
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | medium | sonnet | none | Reproduce per Decision 1. Report the attempt count and the wall time with and without mocked sleep; leave the test uncommitted. |
-| 2b | high | opus | none | Patch 267 per Decisions 2 to 4, on top of 239, including 2a's test turned into a regression test for the new attempt count. Tests in `test_dhcp.py`. Release note. |
+| 2a | medium | sonnet | none | Reproduce the attempt count at the series tip, before changing anything. Work in a worktree of this repository's own `src/neutron` detached at the commit for patch 266 (`git log --oneline` on branch `dhcp-agent-fixes` identifies it by subject `dhcp: Log why the dnsmasq process failed to start`). Do not run `_build/test-apply.sh`. Write a throwaway test that counts `spawn_process` calls for a driver whose `spawn_process` always raises `exceptions.ProcessExecutionError`, modelled on `test_enable_logs_why_start_failed` at `test_dhcp.py:1277-1294`, which already has the harness: it fakes `common_utils.time` wholesale, which covers `time.time` and `time.sleep` together. **Assert a range, not equality**: `wait_until_true` evaluates the predicate before a strict `elapsed_time > timeout`, so expect 300 or 301, and treat any count of a different order as a reason to stop and report. Leave the test uncommitted and report the number. |
+| 2b | high | opus | none | Author patch 267 on top of patch 266 per Decisions 1 to 5, in a worktree detached at 266. Replace `wait_until_true(self._enable, timeout=300)` in `DhcpLocalProcess.enable` with an explicit `tenacity.Retrying` whose `retry` is `tenacity.retry_if_result` on a falsy result, `wait` is `tenacity.wait_exponential(multiplier=1, max=8)` and `stop` is `tenacity.stop_after_delay(15)`, with the multiplier, cap and budget as module constants beside `SIGTERM_TIMEOUT` at `dhcp.py:53`. Catch `tenacity.RetryError` where `common_utils.WaitTimeout` was caught, keeping the existing `LOG.error` and its `_start_error` argument exactly as 266 left them, and keeping `enable`'s `-> bool` annotation and its True/False contract from 239. Follow `neutron/agent/common/ovs_lib.py:96-109` for the idiom. **Three existing tests must be rewritten, not deleted** (the Verification script checks this): `test_enable_returns_true_when_started` (`:1262-1266`) asserts `wait_until_true` was called with `timeout=300` and must instead assert the success path returns True without retrying; `test_enable_returns_false_when_start_times_out` (`:1268-1275`) patches `wait_until_true` with a `WaitTimeout` side effect and must drive the give-up path through the new mechanism; `test_enable_logs_why_start_failed` (`:1277-1294`) bounds the loop by patching `common_utils.time`, which will no longer bound anything, so repoint it at whatever the new code sleeps through. Add one test asserting the bounded attempt count, using 2a's number as the "before" figure in the commit message. Leave `test_enable` (`:1309-1337`) passing: it needs at least two attempts. Add a release note per Decision 5. Commit message subject `dhcp: Bound the dnsmasq start retry`, body leading with Decision 4's argument, footers `Assisted-By:` with your own model and effort and `Signed-off-by: Michael Still <mikal@stillhq.com>`, `Change-Id` from this repository's `tools/commit-msg.hook`, and never `Co-Authored-By`. Run `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp`, `tox -e pep8`, and this plan's Verification script. Report the sha, both tox summary lines verbatim, the attempt count before and after, and the script's output. |
+| 2c | low | sonnet | none | Package patch 267 in this kerbside-patches worktree and write up the deferred bug. `git -C <neutron worktree> show <2b sha> > _patches/patch267-neutron-master-dhcp-bounded-start-retry.patch`, then `python3 tools/extract-commit-message` on it. Insert it into `neutron-dhcp-agent-fixes/ORDER` **after patch266 and before patch240**, so the file reads 239, 266, 267, 240, 247. Run `python3 tools/recount-patch.py --check`, `python3 tools/check-depends-on.py --offline _patches/patch267-*.patch` (it requires a patch argument) and `python3 tools/check-llm-attribution.py`. Then `./_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` under `timeout 580` -- **and first drop the stale `dhcp-agent-fixes` branch from this worktree's `src/neutron`**, because `apply-patches-and-test.sh` exits 0 without replaying anything when that branch already exists, which is a false pass that has already caught us once. Stop and report if 240 or 247 conflicts rather than resolving it. Then `tools/gerrit-pre-push-lint --stack 5` from inside `src/neutron`, `python3 tools/gen-review-scope.py` (the ORDER change requires it and `pre-commit` enforces it), and `pre-commit run --all-files` after `git add -N` on the new files. Separately, append a section to `docs/neutron-agent-bugs-findings.md` recording Decision 6's deferred bug: that `ProcessManager.enable(ensure_active=True)` waits on `wait_until_true(lambda: self.active)` with the default 60 s at `external_process.py:135-136`, that `WaitTimeout` is not a `ProcessExecutionError` and so escapes `_enable`, and that a spawned-but-slow dnsmasq is consequently treated as a hard error and never retried. Leave everything uncommitted. |
+
+### Risks and mitigations
+
+- **A reviewer wants the hand-rolled loop instead of tenacity.** The
+  likeliest objection, and the reason Decision 1 states both
+  precedents. Mitigation: the commit message names
+  `DHCP_RELEASE_TRIES` and says why this is the `retry_if_result`
+  shape instead; switching back is a contained rewrite of one method
+  and three tests, and the constants and the schedule do not change.
+- **A reviewer defends the 300 s on behalf of bug #1849676.** Answered
+  by the survey rather than by argument: that bug's slow-spawn path
+  raises `WaitTimeout` out of `_enable` uncaught after at most 60 s
+  and has never been retried. Mitigation: the commit message leads
+  with this, with the `external_process.py:135-136` reference, so the
+  reviewer can check it in one click.
+- **Rewriting three tests looks like weakening them.** Two of the
+  three were added by 239, which is the change under review, so a
+  reviewer may read the rewrite as sanding off 239's guarantees.
+  Mitigation: the Verification script asserts all three still exist by
+  name, and 2b must keep each test's original assertion about
+  behaviour -- returns True on success, False on give-up, ERROR
+  carries the reason -- changing only how the loop is bounded.
+- **tenacity's sleep is harder to mock than `time.sleep`.** If 2b
+  cannot bound the new tests cleanly, the fallback is to inject the
+  `Retrying` object, which Decision 3 already makes possible.
+  Mitigation: 2b reports the mock target it used, and a test suite
+  that grows by more than a second or two is a failed criterion below.
 
 ### Definition of done
 
-- [ ] 2a's test shows 300 attempts at the tip of 239 and the new count at the tip of 267.
-- [ ] `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp neutron.tests.unit.agent.dhcp` passes at 267.
+- [ ] 2a reports an attempt count of 300 or 301 at the tip of 266, and the same test reports five or fewer at the tip of 267.
+- [ ] `tox -e py3 -- neutron.tests.unit.agent.linux.test_dhcp` passes at 267, and `TestDhcpLocalProcess` runs no more than two seconds slower than at 266.
+- [ ] All three of `test_enable_returns_true_when_started`, `test_enable_returns_false_when_start_times_out` and `test_enable_logs_why_start_failed` still exist and still assert, respectively, True on success, False on give-up, and that the ERROR carries the dnsmasq reason.
+- [ ] `grep -c 'timeout=300' neutron/agent/linux/dhcp.py` is 0 at 267.
 - [ ] `tox -e pep8` passes at 267.
+- [ ] The Verification script exits `PASS` and its output is in the execution notes.
+- [ ] `neutron-dhcp-agent-fixes/ORDER` reads 239, 266, 267, 240, 247 and `_build/test-apply.sh --skip-tests neutron-dhcp-agent-fixes` passes with it, having genuinely replayed rather than short-circuited on an existing branch.
+- [ ] `tools/gerrit-pre-push-lint --stack 5` reports no ERROR.
+- [ ] `docs/neutron-agent-bugs-findings.md` records the uncaught `WaitTimeout` with its `file:line`.
+- [ ] `pre-commit run --all-files` passes in this repository.
+
+### Back brief
+
+**One gate, before step 2b runs: tenacity or the hand-rolled loop.**
+Decision 1 chooses tenacity and the survey supports it, but it is the
+call a reviewer is most likely to contest and it is cheap to settle now
+and expensive to redo after the tests are written. Everything else in
+this phase -- the schedule, the constants, which tests are rewritten,
+what the commit message argues -- is fixed above and follows from that
+one choice. Step 2a is read-only and can run either way, so it does not
+wait on the answer.
 
 ## Phase 3 --- back off the resync and report the failure
 
@@ -619,3 +828,44 @@ Patches 268 and 269, after 267.
     `tools/gen-review-scope.py` for it, beyond its brief; kept.
   - `tools/check-depends-on.py` takes a patch argument; the brief said
     to run it bare and it refused until given one.
+- 2027-01-01 (AEDT): Phase 2 brought up to the fuller form, over an
+  unmerged phase 1: its commits are on `repush` in pull request 2260,
+  which was open with checks running, so phase 1's close-out and its
+  `Merged` cell are still owed and the `Status` table still reads
+  `Not started` for it. Mikal chose to plan forward anyway rather than
+  wait, on the grounds that phase 2's decisions do not depend on
+  patch 266 having merged, only on its existing.
+
+  The survey changed phase 2's central argument. The 300 s budget
+  never protected a slow dnsmasq: `spawn_process` reaches
+  `ProcessManager.enable(ensure_active=True)`, which waits on
+  `wait_until_true(lambda: self.active)` at
+  `external_process.py:135-136` with the default 60 s, and the
+  `WaitTimeout` that raises is not a `ProcessExecutionError`, so it
+  escapes `_enable` uncaught and lands in `_call_driver`'s generic
+  handler. The budget therefore only ever retried sub-second
+  `ProcessExecutionError`s, and shortening it costs nothing the code
+  actually provides. That is the answer to the bug #1849676 objection
+  the plan had been preparing to argue about, and it is now what the
+  commit message leads with.
+
+  Three further corrections, made at source:
+  - The retry shape moves from a hand-rolled loop to `tenacity`, which
+    `requirements.txt:18` already makes a hard requirement and which
+    `ovs_lib.py:96-109` already uses to retry on a result rather than
+    an exception -- structurally the same problem as an `_enable` that
+    returns `False`. The counter-precedent, `DHCP_RELEASE_TRIES` in
+    the same file, is named in the commit message rather than ignored.
+  - The Open questions' attempt schedule conflated offsets with
+    intervals and could not be implemented as written.
+  - The Situation understated the lock hold: it is about 300 s times
+    `ceil(N/4)` for N failing networks, not a flat 300 s.
+
+  Also found, and deliberately not fixed here: a spawned-but-slow
+  dnsmasq is treated as a hard error and never retried, which is
+  arguably the more serious bug. Decision 6 records it for its own
+  change and step 2c writes it up in the findings document. Two tests
+  patch 239 added assert on the exact call patch 267 deletes, and one
+  patch 266 added is bounded by a mock that will stop bounding
+  anything; all three are 267's to rewrite, and the phase's
+  verification script asserts they were rewritten rather than deleted.
