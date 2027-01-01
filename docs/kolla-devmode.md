@@ -82,6 +82,10 @@ edits, so a working copy with uncommitted changes in `/opt/stack/kerbside`
 stops a deploy that pulls. Leave `kolla_dev_repos_pull` false on a host where
 you are editing kerbside, or commit or stash first.
 
+The automatic clone runs as root, so the checkout is not writable by you. On a
+host where you will edit kerbside, clone it by hand first as your own user, or
+`chown -R $USER:$USER /opt/stack/kerbside` afterwards.
+
 ## Development Workflow
 
 ### Initial Setup

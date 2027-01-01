@@ -443,6 +443,9 @@ def main(argv=None):
         except OSError as e:
             print(f'{name} has no ORDER: is it a series? ({e.strerror})', file=sys.stderr)
             return 1
+        except SeriesError as e:
+            print(e, file=sys.stderr)
+            return 1
         for patch in found:
             print(patch.path)
         return 0

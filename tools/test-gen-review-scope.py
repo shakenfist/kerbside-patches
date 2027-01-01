@@ -107,6 +107,8 @@ class GenReviewScopeTestCase(unittest.TestCase):
             for listing, patch in (('PREPATCH', 'patch002-pre.patch'), ('ADDITIONAL_FOR_CI', 'patch003-ci.patch')):
                 with open(os.path.join(root, 'neutron-fixes', listing), 'w') as f:
                     f.write('../_patches/%s\n' % patch)
+            with open(os.path.join(root, 'neutron-fixes', 'PREPATCH'), 'w') as f:
+                f.write('_patches/patch002-pre.patch\n')
             self.assertEqual(
                 ['_patches/patch001-live.patch', '_patches/patch002-pre.patch',
                  '_patches/patch002-pre.patch-message', '_patches/patch003-ci.md', '_patches/patch003-ci.patch'],

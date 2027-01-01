@@ -37,7 +37,7 @@ open_them=true
 named=()
 
 usage() {
-    sed -n '3,27p' "$0" | sed 's/^# \?//'
+    sed -n '3,/^$/p' "$0" | sed 's/^# \?//'
     exit "${1:-1}"
 }
 

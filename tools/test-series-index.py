@@ -536,6 +536,14 @@ class TestPatches(Repository):
         self.assertEqual((result.returncode, result.stdout), (1, ''))
         self.assertIn('nova-nothing has no ORDER', result.stderr)
 
+    def test_cli_reports_an_unparseable_active_line_without_a_traceback(self):
+        with open(os.path.join(self.root, 'kolla', 'ORDER'), 'a') as f:
+            f.write('not-a-patch-path\n')
+        result = subprocess.run([sys.executable, os.path.join(HERE, 'series.py'), '--root', self.root,
+                                 'patches', 'kolla'], capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout), (1, ''))
+        self.assertNotIn('Traceback', result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

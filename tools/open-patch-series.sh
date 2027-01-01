@@ -10,6 +10,8 @@
 # from applying and repushing) are opened too, so they can be reviewed
 # without editing ORDER.
 
+cd "$(dirname "$0")/.." || exit 1
+
 usage() {
     echo "Usage: $0 [-a|--all] <series>" >&2
     exit 1

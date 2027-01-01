@@ -106,9 +106,10 @@ def _listed(root, name, listing):
         for line in f:
             line = line.strip()
             if line and not line.startswith('#'):
-                if not series.ORDER_PATCH.search(os.path.join(name, line)):
+                match = series.ORDER_PATCH.search(os.path.join(name, line))
+                if not match:
                     raise series.SeriesError('%s/%s names no patch: %s' % (name, listing, line))
-                found.append(os.path.normpath(os.path.join(name, line)))
+                found.append(match.group(1))
     return found
 
 
