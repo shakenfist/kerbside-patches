@@ -5,5 +5,5 @@ shallow_clone: true
 directory: neutron
 release: master-neutron-test-switch-interval
 depends_on: ''
-source_sha: 07b646c8bd468d5c8a6feb891bbe77aeb6b47c16
-previous_source_sha: 8b7193b8b7d88f216b6ab89814750d9e8a2ed779
+source_sha: c7b037f07711ecd1b56cc201dc99d078e9ec683f
+previous_source_sha: 07b646c8bd468d5c8a6feb891bbe77aeb6b47c16
