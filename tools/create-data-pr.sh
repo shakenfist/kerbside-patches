@@ -1,51 +1,26 @@
 #!/bin/bash
 
-# Create the pull request for an automated branch, tolerating a GitHub
-# GraphQL timeout.
+# Create the pull request for an automated branch, retrying a create that
+# only looks as though it failed. Despite the "data" in this name and in
+# data-pr-auto-merge.sh, it serves any automated branch.
 #
-# "gh pr create" issues the createPullRequest GraphQL mutation. GitHub
-# terminates any GraphQL request that takes longer than ten seconds and
-# returns "HTTP 502: 502 Bad Gateway" -- but the mutation has already
-# taken effect by then, so the pull request exists and only the response
-# was lost. Comparing the PR's createdAt against the 502 in the job log
-# shows exactly ten seconds every time.
+# GitHub cuts the createPullRequest mutation off at ten seconds with a 502
+# once the branch touches enough files, having already created the pull
+# request, so a failed create is inconclusive. Every path here asks GitHub
+# what exists for the head branch instead of trusting the client. See
+# docs/ci-data.md, "Automated pull requests", for the measurements and for
+# why a caller counts merged pull requests or not.
 #
-# Data PRs are close to that limit because each one appends a record to
-# every per-image time series file at once: a few hundred files whose
-# added lines are tens of kilobytes each. As the series grow, the
-# mutation crosses ten seconds and the job fails even though the PR is
-# fine, which is what happened to every layer data run from
-# 2026-08-28 onwards.
+# Do not call this for a branch with no commits beyond its base: "gh pr
+# create" rejects it, and there is nothing for the retry to find.
 #
-# So a create that reports failure is not conclusive. This script asks
-# GitHub what actually happened: if a pull request now exists for the
-# head branch, that is a success no matter what the client was told, and
-# only a branch with no pull request is worth retrying.
-#
-# Once the pull request exists, however it came to, it is handed to
-# data-pr-auto-merge.sh, which puts it in the merge queue if that is safe.
-# The helper is found beside this script rather than in tools/: the layer
-# data job runs a copy of this script from $RUNNER_TEMP, after switching the
-# working tree to develop, and copies the helper alongside it.
-#
-# --no-queue suppresses that hand-off, for a branch whose pull request must
-# reach a person rather than the queue. The daily rebase passes it: a rebase
-# changes carried patches, which are reviewed before they land. The caller
-# states that itself instead of relying on the queue helper's own file-path
-# refusals.
-#
-# The "data" in this name and in data-pr-auto-merge.sh is historical: the
-# script serves any automated branch. Callers must not call it for a branch
-# with no commits beyond the base, which "gh pr create" rejects and which
-# would be retried to no purpose. Every caller exits earlier in that case: the
-# two data callers return 0 when nothing changed, and the daily rebase's
-# commit step fails before this one runs.
-#
-# --head-reused is for a head branch name that outlives its pull request (the
-# daily rebase's is named for the date). Only an open pull request then counts
-# as the answer. Without it any pull request does, merged ones included, so a
-# re-run of a job whose data PR already merged does not append its record to
-# develop a second time.
+# --head-reused counts only an open pull request, for a head branch whose
+# name outlives it (the daily rebase's is named for the date). --no-queue
+# suppresses the hand-off to data-pr-auto-merge.sh, for a pull request that
+# must reach a person; docs/ci.md, "Data pull requests and the queue", has
+# the rest. That helper is looked up beside this script rather than in
+# tools/, because the layer data job copies both to $RUNNER_TEMP and runs
+# them there after switching the working tree to develop.
 #
 # Usage: tools/create-data-pr.sh --head BRANCH --title TITLE \
 #            --body-file FILE [--assignee USER] [--reviewer USER]

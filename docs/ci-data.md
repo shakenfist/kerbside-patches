@@ -126,6 +126,8 @@ git add data/
 git diff --cached origin/develop -- data/   # expect no output
 ```
 
+### Automated pull requests
+
 The layer data job, `tools/ci-report-propose-pr.sh` and the daily
 rebase (with `--no-queue`) create their pull request through
 `tools/create-data-pr.sh` rather than calling `gh pr create` directly.
