@@ -45,8 +45,9 @@ Start here. Everything else assumes it.
 * `series.yaml`, then `tools/series.py`. The series index: one entry
   per series directory, with its project, status and `after`
   ordering. `series.py` is both a module and a command, and `list`,
-  `after` and `order_patches` are the three things every other script
-  asks it. Read the module docstring for the file format.
+  `after`, `patches` and `carrying` are the four things every other script
+  asks it; `patches` and `carrying` take `held` because a commented-out
+  ORDER line is not applied but has not merged either. Read the module docstring for the file format.
 * `tools/patch_message.py`. What a patch file carries besides a diff:
   the commit message and `Author:` header embedded in it.
   `extract-commit-message`, `extract-commit-author.py`,

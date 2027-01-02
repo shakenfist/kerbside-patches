@@ -52,6 +52,8 @@ A patch may be shared by several project directories. Check before editing:
 ```
 
 - Used by one project: edit the patch in place.
+- Listed under `held_by`: that series has the patch commented out of its
+  `ORDER`, so it is not applied today but will be. Treat it as a user.
 - Shared, and only one release needs different code: make a
   release-specific copy rather than breaking the other releases. Get the
   next free number with `./_build/get-next-patch-number.py` (it also checks

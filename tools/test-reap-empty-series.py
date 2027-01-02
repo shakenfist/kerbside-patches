@@ -148,8 +148,23 @@ class TestEmptySeries(Repository):
         self.assertEqual(self.found(), ['devstack-privsep-memory-001'])
 
     def test_a_pinned_series_is_never_reaped(self):
-        self.assertEqual(series.order_patches(self.root, 'ansible-collection-kolla'), [])
+        self.assertEqual(series.patches(self.root, 'ansible-collection-kolla', held=True), [])
         self.assertEqual(self.found(), [])
+
+    def test_a_series_holding_its_last_patch_is_not_reaped(self):
+        # Reaping deletes the directory, the config.yaml with its source_sha
+        # and the series.yaml entry, and _build/rebase-with-claude.sh runs
+        # --apply unattended. A held patch has not merged: it is waiting to
+        # be pushed, so the series is mid-decision rather than finished.
+        with open(os.path.join(self.root, 'devstack-privsep-memory-001', 'ORDER'), 'w') as f:
+            f.write('# ../_patches/patch001-devstack-privsep-memory-001.patch\n')
+        self.assertEqual(self.found(), [])
+
+    def test_a_series_whose_order_only_names_a_patch_in_prose_is_reaped(self):
+        # The counterpart: prose explaining what went is not a held patch.
+        with open(os.path.join(self.root, 'devstack-privsep-memory-001', 'ORDER'), 'w') as f:
+            f.write('# patch001-devstack-privsep-memory-001.patch merged upstream\n')
+        self.assertEqual(self.found(), ['devstack-privsep-memory-001'])
 
     def test_a_series_with_no_directory_is_left_to_the_index_check(self):
         for name in ('ORDER', 'config.yaml'):

@@ -1,0 +1,11 @@
+dhcp: Log why the dnsmasq process failed to start
+
+When dnsmasq could not be spawned, the reason was only logged at debug
+level, once per attempt. The ERROR that an operator actually sees when
+DhcpLocalProcess.enable gives up said which network failed but not why.
+
+That ERROR now carries the error from the last failed attempt.
+
+Assisted-By: Claude Sonnet 5.6 (medium effort)
+Change-Id: Ib3e821101481b13a5826b5b41d836febb3614a34
+Signed-off-by: Michael Still <mikal@stillhq.com>

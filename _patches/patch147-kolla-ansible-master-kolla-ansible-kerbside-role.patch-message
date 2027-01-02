@@ -1,4 +1,4 @@
-Deploy Kerbside with Kolla-Ansible.
+Facilitate rich VDI sessions hosted by Nova.
 
 This change implements the Kerbside Kolla-Ansible deployment role. While
 Nova can now support protocol-native SPICE consoles, you need a proxy of

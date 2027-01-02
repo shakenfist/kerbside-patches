@@ -72,12 +72,17 @@ def empty_series(index, root):
 
     A series with `pin: true` is meant to have none. A series with no
     directory at all is left to tools/check-series-index.py to report.
+
+    Held patches count, because reaping deletes the series directory and its
+    series.yaml entry and `--apply` runs unattended from the daily rebase. A
+    series holding its last patch back is mid-decision, not finished, and
+    retiring it would throw away the patch and the source_sha it applies to.
     """
     found = []
     for name, entry in sorted(index.items()):
         if entry.pin or not os.path.isfile(os.path.join(root, name, 'ORDER')):
             continue
-        if not series.order_patches(root, name):
+        if not series.patches(root, name, held=True):
             found.append(name)
     return found
 
@@ -306,7 +311,11 @@ def main(argv=None):
         print(e, file=sys.stderr)
         return 2
 
-    names = empty_series(index, args.root)
+    try:
+        names = empty_series(index, args.root)
+    except series.SeriesError as e:
+        print(e, file=sys.stderr)
+        return 2
 
     if args.list:
         for name in names:

@@ -206,6 +206,12 @@ class TestCheck(Repository):
             f.write('# patch001 merged upstream\n\n')
         self.assertProblem('kolla-deployer: its ORDER lists no patches; run tools/reap-empty-series.py')
 
+    def test_a_series_holding_its_last_patch_is_not_a_series_to_retire(self):
+        self.make_tree()
+        with open(os.path.join(self.root, 'kolla-deployer', 'ORDER'), 'w') as f:
+            f.write('# ../_patches/patch001-kolla-deployer.patch\n')
+        self.assertEqual(check.problems(self.root), [])
+
     def test_a_pinned_series_may_have_an_empty_order(self):
         self.make_tree(CLEAN.replace('  kolla:\n    status: carry\n', '  kolla:\n    status: carry\n    pin: true\n'))
         with open(os.path.join(self.root, 'kolla', 'ORDER'), 'w') as f:
@@ -413,6 +419,130 @@ class TestSeries(Repository):
         result = subprocess.run([sys.executable, os.path.join(HERE, 'series.py'), '--root', self.root,
                                  'list', '--status', 'hold'], capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, 'kolla-deployer\n', ''))
+
+
+##############################################################################
+# Reading ORDER files                                                        #
+##############################################################################
+
+class TestPatches(Repository):
+    """series.patches() and series.carrying(), the one reader of ORDER files.
+
+    Every caller used to answer these questions itself, and they disagreed
+    about held patches, about comments that merely name a patch, and about
+    directories series.yaml does not list.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.make_tree()
+
+    def write_order(self, name, *lines):
+        with open(os.path.join(self.root, name, 'ORDER'), 'w') as f:
+            f.write(''.join(line + '\n' for line in lines))
+
+    def paths(self, name, held=False):
+        return [p.path for p in series.patches(self.root, name, held=held)]
+
+    def test_paths_are_relative_to_the_repository(self):
+        self.write_order('kolla', '../_patches/patch001-one.patch')
+        self.assertEqual(self.paths('kolla'), ['_patches/patch001-one.patch'])
+
+    def test_apply_order_is_kept(self):
+        self.write_order('kolla', '../_patches/patch003-c.patch', '../_patches/patch001-a.patch',
+                         '../_patches/patch002-b.patch')
+        self.assertEqual(self.paths('kolla'), ['_patches/patch003-c.patch', '_patches/patch001-a.patch',
+                                               '_patches/patch002-b.patch'])
+
+    def test_held_patches_are_left_out_unless_asked_for(self):
+        self.write_order('kolla', '../_patches/patch001-applied.patch', '# ../_patches/patch002-held.patch')
+        self.assertEqual(self.paths('kolla'), ['_patches/patch001-applied.patch'])
+        self.assertEqual(self.paths('kolla', held=True),
+                         ['_patches/patch001-applied.patch', '_patches/patch002-held.patch'])
+        self.assertEqual([p.held for p in series.patches(self.root, 'kolla', held=True)], [False, True])
+
+    def test_a_comment_that_only_mentions_a_patch_is_prose(self):
+        self.write_order('kolla', '# patch002-gone.patch merged upstream, so it is dropped',
+                         '# the mypy enablement lands last',
+                         '../_patches/patch001-one.patch')
+        self.assertEqual(self.paths('kolla', held=True), ['_patches/patch001-one.patch'])
+
+    def test_an_active_line_that_is_not_a_patch_path_is_an_error(self):
+        for line in ('../_patches/patch001-one.patch  # trailing comment', 'patch001-one.patch'):
+            self.write_order('kolla', line)
+            with self.assertRaises(series.SeriesError):
+                self.paths('kolla', held=True)
+
+    def test_blank_lines_and_indentation_are_ignored(self):
+        self.write_order('kolla', '', '   ../_patches/patch001-one.patch   ', '',
+                         '  #  ../_patches/patch002-held.patch')
+        self.assertEqual(self.paths('kolla', held=True),
+                         ['_patches/patch001-one.patch', '_patches/patch002-held.patch'])
+
+    def test_an_order_of_only_held_patches_is_not_empty(self):
+        # reap-empty-series.py deletes a series whose ORDER lists nothing, and
+        # --apply runs unattended from the daily rebase, so reading this as
+        # empty would throw away a patch that is merely waiting.
+        self.write_order('kolla', '# ../_patches/patch001-held.patch')
+        self.assertEqual(self.paths('kolla'), [])
+        self.assertEqual(self.paths('kolla', held=True), ['_patches/patch001-held.patch'])
+
+    def test_a_directory_the_index_forgot_still_answers(self):
+        # check-series-index.py reports exactly this state, so it has to be
+        # able to ask what the stray directory carries.
+        self.make_series('nova-stray', 'nova')
+        self.assertEqual(self.paths('nova-stray'), ['_patches/patch001-nova-stray.patch'])
+
+    def test_carrying_finds_the_series_that_apply_a_patch(self):
+        self.write_order('kolla', '../_patches/patch001-shared.patch')
+        self.write_order('neutron-opts-014', '../_patches/patch001-shared.patch')
+        self.assertEqual(series.carrying(self.root, '_patches/patch001-shared.patch'),
+                         ['kolla', 'neutron-opts-014'])
+        self.assertEqual(series.carrying(self.root, 'patch001-shared.patch'), ['kolla', 'neutron-opts-014'])
+
+    def test_carrying_counts_a_held_patch_only_when_asked(self):
+        self.write_order('kolla', '../_patches/patch001-shared.patch')
+        self.write_order('neutron-opts-014', '# ../_patches/patch001-shared.patch')
+        self.assertEqual(series.carrying(self.root, '_patches/patch001-shared.patch'), ['kolla'])
+        self.assertEqual(series.carrying(self.root, '_patches/patch001-shared.patch', held=True),
+                         ['kolla', 'neutron-opts-014'])
+
+    def test_carrying_ignores_a_directory_the_index_does_not_list(self):
+        self.write_order('kolla', '../_patches/patch001-shared.patch')
+        self.make_series('nova-stray', 'nova')
+        self.write_order('nova-stray', '../_patches/patch001-shared.patch')
+        self.assertEqual(series.carrying(self.root, '_patches/patch001-shared.patch'), ['kolla'])
+
+    def test_carrying_ignores_a_prose_mention(self):
+        self.write_order('kolla', '../_patches/patch001-shared.patch')
+        self.write_order('neutron-opts-014', '# dropped ../_patches/patch001-shared.patch when it merged, see'
+                                             ' the note in config.yaml')
+        self.assertEqual(series.carrying(self.root, '_patches/patch001-shared.patch', held=True), ['kolla'])
+
+    def test_cli_prints_one_path_per_line(self):
+        self.write_order('kolla', '../_patches/patch001-applied.patch', '# ../_patches/patch002-held.patch')
+        script = os.path.join(HERE, 'series.py')
+        plain = subprocess.run([sys.executable, script, '--root', self.root, 'patches', 'kolla'],
+                               capture_output=True, text=True)
+        self.assertEqual((plain.returncode, plain.stdout), (0, '_patches/patch001-applied.patch\n'))
+        with_held = subprocess.run([sys.executable, script, '--root', self.root, 'patches', 'kolla/', '--held'],
+                                   capture_output=True, text=True)
+        self.assertEqual((with_held.returncode, with_held.stdout),
+                         (0, '_patches/patch001-applied.patch\n_patches/patch002-held.patch\n'))
+
+    def test_cli_rejects_a_directory_that_is_not_a_series(self):
+        result = subprocess.run([sys.executable, os.path.join(HERE, 'series.py'), '--root', self.root,
+                                 'patches', 'nova-nothing'], capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout), (1, ''))
+        self.assertIn('nova-nothing has no ORDER', result.stderr)
+
+    def test_cli_reports_an_unparseable_active_line_without_a_traceback(self):
+        with open(os.path.join(self.root, 'kolla', 'ORDER'), 'a') as f:
+            f.write('not-a-patch-path\n')
+        result = subprocess.run([sys.executable, os.path.join(HERE, 'series.py'), '--root', self.root,
+                                 'patches', 'kolla'], capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout), (1, ''))
+        self.assertNotIn('Traceback', result.stderr)
 
 
 if __name__ == '__main__':

@@ -177,8 +177,11 @@ CI free of an apt dependency.
 
 The same patch is often listed in several `ORDER` files, for example
 `kolla-ansible`, `kolla-ansible-2024.1` and `kolla-ansible-2025.1`.
-`_build/find-patch-usage.py <patch>` lists them. When a patch fails in
-one release, there are two ways to fix it:
+`_build/find-patch-usage.py <patch>` lists them: `used_by` are the series
+that apply it and `held_by` those whose `ORDER` line is commented out, which
+still intend to push it. Only series `series.yaml` names are counted, and a
+patch named in an `ORDER` comment that is prose rather than a held line is
+not a use. When a patch fails in one release, there are two ways to fix it:
 
 * **Modify in place** when the patch is used by only one project, or
   every project using it tracks the same upstream branch (the same
@@ -331,7 +334,21 @@ These files are Markdown outside `docs/plans/`, so the
 function name, or by a link pinned to a commit, not by file and line number.
 `tools/open-patch-series.sh` opens the comment next to its patch, and the
 patch tools ignore it, because they only read `.patch` and `.patch-message`
-files.
+files. `tools/review-changed-patches.sh` opens it too, for the narrower job
+of re-reading what moved since the last repush.
+
+## Re-reading before a repush
+
+A repush uploads each patch as it stands now. Between repushes the daily
+rebase refreshes patches that stopped applying, and a session may have
+edited one while addressing review, so the patch going to Gerrit is not
+always the patch that was last read.
+`tools/review-changed-patches.sh --machine-only` lists the patches of the
+active series that a machine-assisted commit touched and opens each one, so
+they can be re-read before `repush-openstack.sh` runs. Without
+`--machine-only` the window catches every patch
+`repush-openstack.sh --update-patches` rewrote last time as well, which on a
+busy fortnight is most of them.
 
 ## Linter issues
 

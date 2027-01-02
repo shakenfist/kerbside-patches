@@ -10,6 +10,8 @@
 # from applying and repushing) are opened too, so they can be reviewed
 # without editing ORDER.
 
+cd "$(dirname "$0")/.." || exit 1
+
 usage() {
     echo "Usage: $0 [-a|--all] <series>" >&2
     exit 1
@@ -39,12 +41,9 @@ fi
 echo "${series}"
 
 if [ "${all}" == "true" ]; then
-    # Commented-out lines too, but only those naming a patch, so that prose
-    # comments in ORDER are skipped.
-    patches=$(sed -n -E 's/^#?[[:space:]]*.*_patches/_patches/p' \
-        "${series}/ORDER" | grep -E '\.patch$')
+    patches=$(tools/series.py patches "${series}" --held) || exit 2
 else
-    patches=$(grep -v -E "^#" "${series}/ORDER" | sed 's/.*_patches/_patches/')
+    patches=$(tools/series.py patches "${series}") || exit 2
 fi
 
 for patch in ${patches}

@@ -122,7 +122,7 @@ fi
 cd "${topsrcdir}/${directory}"
 
 # If we already have the branch, then this is a reused dependency
-if [ $(git branch | grep -c ${destination_branch} || true) -gt 0 ]; then
+if git show-ref --verify --quiet "refs/heads/${destination_branch}"; then
     echo "We already have a branch called ${destination_branch}, assuming this is a reused dependency."
     trap - EXIT
     exit 0

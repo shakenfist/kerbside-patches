@@ -35,7 +35,7 @@ Exit status:
     0   a repush would upload nothing
     1   at least one series has a patch to push
     2   review.opendev.org or opendev.org could not be reached
-    3   --all was given and series.yaml is missing or invalid
+    3   series.yaml or an ORDER file could not be read
 """
 
 import argparse
@@ -60,7 +60,6 @@ TIMEOUT = 30
 TOPDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CHANGE_ID = re.compile(r'^Change-Id:\s*(I[0-9a-f]{40})\s*$', re.MULTILINE)
-HELD = re.compile(r'^#\s*')
 
 # The states that mean a repush would upload a new patchset.
 TO_PUSH = ('new', 'changed', 'rebase')
@@ -155,20 +154,13 @@ class Cache:
         return tree == _git(repo, 'rev-parse', f'{revision}^{{tree}}').stdout.strip()
 
 
-def series_patches(series_dir):
-    """Yield (patch path, held) for each patch the series' ORDER file lists."""
-    with open(os.path.join(series_dir, 'ORDER')) as f:
-        for line in f:
-            line = line.strip()
-            held = bool(HELD.match(line))
-            line = HELD.sub('', line)
-            if not line.endswith('.patch'):
-                continue
-            yield os.path.normpath(os.path.join(series_dir, line)), held
-
-
 def status(series_dir, cache):
-    """Return the series' config and one dict per patch describing its push state."""
+    """Return the series' config and one dict per patch describing its push state.
+
+    Patches are resolved against the repository *series_dir* sits in, not
+    this script's own, so a test can point it at a tree of its own.
+    """
+    root, name = os.path.split(series_dir.rstrip('/'))
     with open(os.path.join(series_dir, 'config.yaml')) as f:
         config = yaml.safe_load(f)
     project = urllib.parse.urlparse(config['repo']).path.strip('/')
@@ -176,7 +168,9 @@ def status(series_dir, cache):
     expected_parent = config.get('source_sha') or None
 
     rows = []
-    for path, held in series_patches(series_dir):
+    for patch in series_index.patches(root, name, held=True):
+        path = os.path.join(root, patch.path)
+        held = patch.held
         message = extract(path)
         row = {'patch': os.path.basename(path), 'held': held, 'change': None,
                'patchset': None, 'why': ''}
@@ -271,6 +265,9 @@ def main():
             config, rows = status(os.path.join(TOPDIR, name), cache)
             to_push = report(name, config, rows) or to_push
             print()
+    except series_index.SeriesError as e:
+        print(e, file=sys.stderr)
+        return 3
     except GerritUnavailable as e:
         print(f'Gerrit is unavailable: {e}', file=sys.stderr)
         return 2

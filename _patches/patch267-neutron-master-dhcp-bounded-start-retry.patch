@@ -1,0 +1,276 @@
+commit 8d527810efea3d963767df0fb6cccf0dc3227e01
+Author: Michael Still <mikal@stillhq.com>
+Date:   Fri Jan 1 14:36:11 2027 +1100
+
+    dhcp: Bound the dnsmasq start retry
+    
+    DhcpLocalProcess.enable retried _enable once a second for 300 seconds,
+    so a dnsmasq that cannot start -- a bad config, a bind conflict -- cost
+    301 attempts and five minutes of the DHCP agent's sync lock, stalling
+    every other network's DHCP-ready port reports for that whole time. The
+    only failure that budget ever re-ran is ProcessExecutionError, which
+    _enable catches and turns into a False return: a rootwrap, execute or
+    device setup failure that comes back in well under a second. Shortening
+    the budget therefore costs none of the retrying the code actually does.
+    
+    enable now retries with tenacity instead: sleeps of 1, 2, 4 and 8
+    seconds under a fifteen second budget, so five attempts land at about
+    t=0, 1, 3, 7 and 15, down from about 301 over three hundred seconds.
+    
+    157e09e6af added the retry for a dnsmasq that cannot bind because its
+    predecessor has not yet released the address, and aedc099176 widened
+    the budget from 60 to 300 seconds after a report of slow spawns.
+    Neither chose an attempt count. Five attempts over fifteen seconds
+    leave that unbind race far more room than the kernel needs to release a
+    socket, and a network that needs longer is not abandoned: the resync a
+    failed start schedules retries it.
+    
+    tenacity rather than a counting loop because _enable reports failure by
+    returning False, which is what tenacity.retry_if_result is for, and
+    ovs_lib._ovsdb_retry already retries on a result that way. The
+    DHCP_RELEASE_TRIES loop in this file is the other shape -- a fixed
+    count with a fixed sleep and no budget -- and it would mean giving
+    dhcp.py the import of time and the sleep loop it does not have today.
+    
+    A dnsmasq that spawns but never becomes active is unchanged. That wait
+    is bounded by ProcessManager.enable(ensure_active=True) in
+    neutron/agent/linux/external_process.py at its own default of 60
+    seconds, and it raises WaitTimeout rather than ProcessExecutionError,
+    so _enable does not catch it and the retry above does not apply to it.
+    enable catches it alongside tenacity.RetryError, as it caught it
+    before, so that start still logs its error and still returns False and
+    the agent still discards the network's pending DHCP-ready ports.
+    
+    Assisted-By: Claude Opus 5 (high effort)
+    Change-Id: I8040b11c65e96f7decd49ab8e4ac19c09c45d4a7
+    Signed-off-by: Michael Still <mikal@stillhq.com>
+
+diff --git a/neutron/agent/linux/dhcp.py b/neutron/agent/linux/dhcp.py
+index 78f1f38c5b..1f65f26247 100644
+--- a/neutron/agent/linux/dhcp.py
++++ b/neutron/agent/linux/dhcp.py
+@@ -36,6 +36,7 @@ from oslo_utils import excutils
+ from oslo_utils import fileutils
+ from oslo_utils import netutils
+ from oslo_utils import uuidutils
++import tenacity
+ 
+ from neutron._i18n import _
+ from neutron.agent.common import utils as agent_common_utils
+@@ -57,6 +58,9 @@ NS_PREFIX = 'qdhcp-'
+ DNSMASQ_SERVICE_NAME = 'dnsmasq'
+ DHCP_RELEASE_TRIES = 3
+ DHCP_RELEASE_TRIES_SLEEP = 0.3
++DHCP_START_RETRY_MULTIPLIER = 1
++DHCP_START_RETRY_MAX_WAIT = 8
++DHCP_START_TIMEOUT = 15
+ HOST_DHCPV6_TAG = 'tag:dhcpv6,'
+ 
+ # this variable will be removed when neutron-lib is updated with this value
+@@ -317,12 +321,21 @@ class DhcpLocalProcess(DhcpBase, metaclass=abc.ABCMeta):
+         Returns True if the process was started and False if it was not.
+         """
+         self._start_error = None
++        retry = tenacity.Retrying(
++            retry=tenacity.retry_if_result(lambda started: not started),
++            wait=tenacity.wait_exponential(
++                multiplier=DHCP_START_RETRY_MULTIPLIER,
++                max=DHCP_START_RETRY_MAX_WAIT),
++            stop=tenacity.stop_after_delay(DHCP_START_TIMEOUT))
+         try:
+-            common_utils.wait_until_true(self._enable, timeout=300)
+-        except common_utils.WaitTimeout:
++            retry(self._enable)
++        except (tenacity.RetryError, common_utils.WaitTimeout):
++            # A dnsmasq that spawns but never becomes active fails with
++            # WaitTimeout, which ProcessManager.enable() bounds itself and
++            # _enable() does not catch, so the retry above never applies to
++            # it. Catching it here keeps that failure a failed start rather
++            # than an exception the agent has to interpret.
+             if self._start_error is None:
+-                # Timed out without a spawn ever failing, e.g. one slow
+-                # attempt that used the whole budget.
+                 LOG.error("Failed to start DHCP process for network %s",
+                           self.network.id)
+             else:
+diff --git a/neutron/tests/unit/agent/linux/test_dhcp.py b/neutron/tests/unit/agent/linux/test_dhcp.py
+index cb321b3efb..971313802e 100644
+--- a/neutron/tests/unit/agent/linux/test_dhcp.py
++++ b/neutron/tests/unit/agent/linux/test_dhcp.py
+@@ -15,7 +15,6 @@
+ 
+ import collections
+ import copy
+-import itertools
+ import os
+ import signal
+ from unittest import mock
+@@ -30,6 +29,8 @@ import oslo_messaging
+ from oslo_utils import fileutils
+ from oslo_utils import netutils
+ from oslo_utils import uuidutils
++import tenacity
++from tenacity import nap
+ import testtools
+ 
+ from neutron.agent.linux import dhcp
+@@ -1102,6 +1103,25 @@ class FakeSegment:
+         self.segmentation_id = 1212
+ 
+ 
++class FakeRetryClock:
++    """A clock for tenacity that advances only when the retry sleeps.
++
++    tenacity decides that stop_after_delay has been reached by reading
++    time.monotonic(), so faking the sleep alone leaves a retry whose
++    attempts all fail spinning against the real clock for the whole
++    budget.
++    """
++
++    def __init__(self):
++        self.now = 0.0
++
++    def monotonic(self):
++        return self.now
++
++    def sleep(self, seconds):
++        self.now += seconds
++
++
+ class LocalChild(dhcp.DhcpLocalProcess):
+     _SERVICE_NAME = 'mock-service'
+ 
+@@ -1259,59 +1279,97 @@ class TestDhcpLocalProcess(TestBase):
+             self.assertEqual(lp.called, ['spawn'])
+             self.assertTrue(self.mock_mgr.return_value.setup.called)
+ 
+-    @mock.patch.object(common_utils, 'wait_until_true')
+-    def test_enable_returns_true_when_started(self, mock_wait_until):
++    def _fake_retry_clock(self):
++        clock = FakeRetryClock()
++        for module in (tenacity, nap):
++            patcher = mock.patch.object(module, 'time', clock)
++            patcher.start()
++            self.addCleanup(patcher.stop)
++        return clock
++
++    def test_enable_returns_true_when_started(self):
+         lp = LocalChild(self.conf, FakeV4Network())
+-        self.assertIs(True, lp.enable())
+-        mock_wait_until.assert_called_once_with(lp._enable, timeout=300)
++        with mock.patch.object(lp, '_enable', return_value=True) as enable:
++            self.assertIs(True, lp.enable())
++        enable.assert_called_once_with()
+ 
+-    @mock.patch.object(common_utils, 'wait_until_true',
+-                       side_effect=common_utils.WaitTimeout)
+-    def test_enable_returns_false_when_start_times_out(self,
+-                                                       mock_wait_until):
++    def test_enable_returns_false_when_start_times_out(self):
++        self._fake_retry_clock()
+         lp = LocalChild(self.conf, FakeV4Network())
+-        with mock.patch.object(dhcp.LOG, 'error') as log_error:
++        with mock.patch.object(lp, '_enable', return_value=False), \
++                mock.patch.object(dhcp.LOG, 'error') as log_error:
+             self.assertIs(False, lp.enable())
+         log_error.assert_called_once()
+ 
+     def test_enable_logs_why_start_failed(self):
+         error = exceptions.ProcessExecutionError(
+             returncode=2, message="Test dnsmasq start failed")
++        self._fake_retry_clock()
+         with mock.patch.multiple(LocalChild,
+                                  active=mock.PropertyMock(return_value=False),
+                                  interface_name=mock.PropertyMock(),
+                                  spawn_process=mock.Mock(side_effect=error)):
+             lp = LocalChild(self.conf, FakeDualNetwork())
+-            # wait_until_true() reads the clock as well as sleeping, so
+-            # fake both or it spins for the whole timeout.
+-            with mock.patch.object(common_utils, 'time') as fake_time, \
+-                    mock.patch.object(dhcp.LOG, 'error') as log_error:
+-                fake_time.time.side_effect = itertools.count(step=100)
++            with mock.patch.object(dhcp.LOG, 'error') as log_error:
+                 self.assertIs(False, lp.enable())
+ 
+         log_error.assert_called_once()
+         message, *args = log_error.call_args.args
+         self.assertIn("Test dnsmasq start failed", message % tuple(args))
+ 
++    def test_enable_bounds_start_attempts(self):
++        error = exceptions.ProcessExecutionError(
++            returncode=2, message="Test dnsmasq start failed")
++        spawn_process = mock.Mock(side_effect=error)
++        clock = self._fake_retry_clock()
++        with mock.patch.multiple(LocalChild,
++                                 active=mock.PropertyMock(return_value=False),
++                                 interface_name=mock.PropertyMock(),
++                                 spawn_process=spawn_process):
++            lp = LocalChild(self.conf, FakeDualNetwork())
++            self.assertIs(False, lp.enable())
++
++        self.assertEqual(5, spawn_process.call_count)
++        self.assertEqual(dhcp.DHCP_START_TIMEOUT, clock.now)
++
++    def test_enable_returns_false_when_the_process_never_activates(self):
++        # ProcessManager.enable(ensure_active=True) bounds its own wait and
++        # raises WaitTimeout, which _enable() does not catch. That failure
++        # is not retried here and never has been, and it must stay a failed
++        # start -- the agent discards the network's pending DHCP-ready
++        # ports only on the False return, not on an exception.
++        spawn_process = mock.Mock(
++            side_effect=common_utils.WaitTimeout('Timed out after 60 seconds'))
++        clock = self._fake_retry_clock()
++        with mock.patch.multiple(LocalChild,
++                                 active=mock.PropertyMock(return_value=False),
++                                 interface_name=mock.PropertyMock(),
++                                 spawn_process=spawn_process):
++            lp = LocalChild(self.conf, FakeDualNetwork())
++            with mock.patch.object(dhcp.LOG, 'error') as log_error:
++                self.assertIs(False, lp.enable())
++
++        self.assertEqual(1, spawn_process.call_count)
++        self.assertEqual(0, clock.now)
++        log_error.assert_called_once()
++
+     def test_enable_does_not_report_a_previous_attempts_error(self):
+         error = exceptions.ProcessExecutionError(
+             returncode=2, message="Stale dnsmasq failure")
++        self._fake_retry_clock()
+         with mock.patch.multiple(LocalChild,
+                                  active=mock.PropertyMock(return_value=False),
+                                  interface_name=mock.PropertyMock(),
+                                  spawn_process=mock.Mock(side_effect=error)):
+             lp = LocalChild(self.conf, FakeDualNetwork())
+-            with mock.patch.object(common_utils, 'time') as fake_time, \
+-                    mock.patch.object(dhcp.LOG, 'error') as log_error:
+-                fake_time.time.side_effect = itertools.count(step=100)
++            with mock.patch.object(dhcp.LOG, 'error') as log_error:
+                 self.assertIs(False, lp.enable())
+ 
+-                # A second enable() on the same instance that times out
++                # A second enable() on the same instance that gives up
+                 # without any spawn failing must not repeat the first
+                 # one's reason.
+                 log_error.reset_mock()
+-                with mock.patch.object(common_utils, 'wait_until_true',
+-                                       side_effect=common_utils.WaitTimeout):
++                with mock.patch.object(lp, '_enable', return_value=False):
+                     self.assertIs(False, lp.enable())
+ 
+         log_error.assert_called_once()
+diff --git a/releasenotes/notes/dhcp-bounded-start-retry-73f52927b004a3d6.yaml b/releasenotes/notes/dhcp-bounded-start-retry-73f52927b004a3d6.yaml
+new file mode 100644
+index 0000000000..ef31177248
+--- /dev/null
++++ b/releasenotes/notes/dhcp-bounded-start-retry-73f52927b004a3d6.yaml
+@@ -0,0 +1,10 @@
++---
++fixes:
++  - |
++    The DHCP agent no longer spends five minutes retrying a dnsmasq process
++    that cannot start, once for every such network and while holding its sync
++    lock, which stalled the DHCP-ready port reports of every other network on
++    the agent. The start is now retried five times over about fifteen seconds
++    before the agent gives up on that pass. A network whose dnsmasq needs
++    longer is not abandoned: the resync that a failed start schedules retries
++    it.

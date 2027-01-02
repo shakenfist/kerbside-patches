@@ -107,7 +107,7 @@ file described below, not in the workflow.
 | Kind | Smoke | Merge | Weekly |
 |------|-------|-------|--------|
 | Lint | The pre-commit run, and the `Ansible lint check` inside the patch tests | The same | The same |
-| Patch tests | Debian 13 (kolla, kolla-ansible and both deployer series) | The same | Adds Rocky 9 (kolla and kolla-ansible) |
+| Patch tests | Debian 13 (the eight series listed below) | The same | Adds Rocky 9 (kolla and kolla-ansible) |
 | Image builds | Debian trixie, Kerbside images and their parents only | Debian trixie, Ubuntu noble and Rocky 10, the full CI selection | The same |
 | Test clouds | None, except on a source SHA bump (below) | Debian images on a Debian 13 host: the all-in-one install and the containerised deployer | All eight: adds Ubuntu images on a Debian 13 host, an install without Kerbside, a multinode install, and Debian images, Rocky images and the containerised deployer on a Rocky 10 host |
 | Local build | Not run | `Local build` builds every image the way a user would on their own machine, without the CI registry | The same |
@@ -289,6 +289,45 @@ To change the lanes, edit the file and nothing else:
 small fixtures, and also runs the real lane file through every event
 and tier, so an edit that breaks a tier fails in pre-commit rather than
 in a run. Run `pre-commit run --all-files` after editing.
+
+### Which series are deep tested
+
+A `patch_tests` entry's `projects` list is the whole control over which
+series directories are built and linted. A directory that is not named
+in one is checked with `git apply` and nothing else, by the daily
+rebase and by pull requests alike: `test-patches-for-ci.sh` passes
+`--skip-tests`, and no lane picks it up. A patch can therefore apply
+cleanly and still not import: patch235 moves an import into the
+functions that use it, upstream later added a use of that name in
+`sync_ha_chassis_group_network`, and every hunk went on applying while
+the result raised `NameError`. Zuul found it, we did not.
+
+Debian 13 tests these eight:
+
+| Series | Covers |
+|--------|--------|
+| `kolla`, `kolla-ansible` | the deployed trees, and through their `ORDER` files the `kolla-kerbside` and `kolla-ansible-kerbside` patches |
+| `kolla-deployer`, `kolla-ansible-deployer` | the containerised deployer |
+| `kolla-virtlogd-fail-loudly`, `kolla-ansible-host-virtlogd-precheck`, `kolla-ansible-fluentd-virtlogd` | virtlogd |
+| `kolla-ansible-json-logging` | patch182-192 |
+
+A series whose every patch is also listed in a tested directory's
+`ORDER` is covered through that directory and does not need its own
+entry; check with `_build/find-patch-usage.py` before adding one. The
+upstream OpenStack series -- neutron, oslo, keystone and placement --
+have no entry yet and are apply-only.
+
+`tools/deep-test-patches.sh` runs the list, and deletes each project's
+`destination_branch` from the shared clone before testing it.
+`_build/apply-patches-and-test.sh` exits 0 without applying anything
+when that branch already exists, which is how `assemble-source.sh`
+stacks a series onto a dependency it has already built; two series
+sharing both `directory` and `destination_branch` would otherwise test
+only whichever ran first, and
+`kolla-ansible-host-virtlogd-precheck` and
+`kolla-ansible-fluentd-virtlogd` are such a pair. The clone itself is
+kept, because kolla-ansible is not a shallow clone and re-fetching it
+per project costs more than the tests do.
 
 ## Can enqueue and Can merge
 

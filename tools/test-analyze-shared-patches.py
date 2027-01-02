@@ -56,6 +56,8 @@ class Tree:
     def __init__(self):
         self.root = tempfile.mkdtemp(prefix='analyze-shared-patches-')
         os.makedirs(os.path.join(self.root, '_patches'))
+        self.index = {}
+        self._write_index()
 
     def cleanup(self):
         shutil.rmtree(self.root)
@@ -66,8 +68,22 @@ class Tree:
             f.write('--- a/x\n+++ b/x\n')
         return f'_patches/{name}'
 
+    def _write_index(self):
+        """Write series.yaml, which says which directories are series.
+
+        The analyzer asks series.carrying which series list a patch, and that
+        reads the index rather than globbing for ORDER files, so a tree
+        without one is not a repository and answers nothing.
+        """
+        with open(os.path.join(self.root, 'series.yaml'), 'w') as f:
+            f.write('{}\n' if not self.index else '')
+            for project, names in sorted(self.index.items()):
+                f.write(f'{project}:\n')
+                for name in sorted(names):
+                    f.write(f'  {name}:\n    status: push\n')
+
     def series(self, name, patches, repo='https://opendev.org/openstack/kolla-ansible', source_branch='master',
-               config=True):
+               config=True, held=()):
         os.makedirs(os.path.join(self.root, name))
         if config:
             with open(os.path.join(self.root, name, 'config.yaml'), 'w') as f:
@@ -75,6 +91,10 @@ class Tree:
         with open(os.path.join(self.root, name, 'ORDER'), 'w') as f:
             for patch in patches:
                 f.write(f'../{patch}\n')
+            for patch in held:
+                f.write(f'# ../{patch}\n')
+        self.index.setdefault(repo.rsplit('/', 1)[-1], []).append(name)
+        self._write_index()
 
     def analyze(self, project, patch):
         results = {'failures': [{'project': project, 'patch': patch, 'error': 'patch failed: x:1'}]}
@@ -149,6 +169,44 @@ def test_other_release_user_gets_a_copy():
         check(result['same_source_users'] == [], result)
         check(result['copy_for'] == ['kolla-ansible-2025.1'], result)
         check(result['suggested_name'] == '_patches/patch300-kolla-ansible-epoxy-use-routable-ip.patch', result)
+    finally:
+        tree.cleanup()
+
+
+def test_a_held_user_on_another_release_still_gets_a_copy():
+    """A series holding the patch back will apply it again, so it needs the copy.
+
+    Reading the ORDER file for applied patches only would miss it and edit
+    the shared patch in place, breaking the held series the day it unholds.
+    """
+    tree = Tree()
+    try:
+        patch = tree.patch('patch008-use-routable-ip.patch')
+        tree.series('kolla-ansible', [patch])
+        tree.series('kolla-ansible-2025.1', [], source_branch='stable/2025.1', held=[patch])
+        result = tree.analyze('kolla-ansible', patch)
+        check(result['strategy'] == 'create_copy', result)
+        check(result['other_release_users'] == ['kolla-ansible-2025.1'], result)
+        check(result['copy_for'] == ['kolla-ansible'], result)
+    finally:
+        tree.cleanup()
+
+
+def test_a_series_the_index_does_not_list_is_not_a_user():
+    """A directory with an ORDER but no series.yaml entry is not part of the repository."""
+    tree = Tree()
+    try:
+        patch = tree.patch('patch008-use-routable-ip.patch')
+        tree.series('kolla-ansible', [patch])
+        # Straight to disk, so it is a directory the index has never heard of.
+        os.makedirs(os.path.join(tree.root, 'kolla-ansible-2025.1'))
+        with open(os.path.join(tree.root, 'kolla-ansible-2025.1', 'ORDER'), 'w') as f:
+            f.write(f'../{patch}\n')
+        with open(os.path.join(tree.root, 'kolla-ansible-2025.1', 'config.yaml'), 'w') as f:
+            f.write('repo: https://opendev.org/openstack/kolla-ansible\nsource_branch: stable/2025.1\n')
+        result = tree.analyze('kolla-ansible', patch)
+        check(result['strategy'] == 'modify_in_place', result)
+        check(result['also_used_by'] == [], result)
     finally:
         tree.cleanup()
 
@@ -268,6 +326,8 @@ TESTS = [
     test_same_branch_users_are_modified_in_place,
     test_failure_in_a_side_series_is_modified_in_place_too,
     test_other_release_user_gets_a_copy,
+    test_a_held_user_on_another_release_still_gets_a_copy,
+    test_a_series_the_index_does_not_list_is_not_a_user,
     test_copy_covers_every_series_on_the_failing_branch,
     test_same_branch_of_a_different_repo_is_a_different_source,
     test_series_without_config_falls_back_to_its_name,

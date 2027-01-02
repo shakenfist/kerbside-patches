@@ -35,6 +35,10 @@ import sys
 
 import yaml
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
+
+import series  # noqa: E402
+
 
 def load_release_mappings():
     """Load release name mappings from YAML file."""
@@ -56,32 +60,6 @@ def load_release_mappings():
             '2026.1': 'gazpacho',
             'master': 'master',
         }
-
-
-def find_patch_usage(patch_path):
-    """Find all projects that use a given patch in their ORDER file."""
-    patch_filename = os.path.basename(patch_path)
-
-    patch_ref_patterns = [
-        patch_filename,
-        f'../_patches/{patch_filename}',
-        f'_patches/{patch_filename}',
-    ]
-
-    used_by = []
-
-    for order_file in glob.glob('*/ORDER'):
-        project = os.path.dirname(order_file)
-
-        with open(order_file, 'r') as f:
-            content = f.read()
-
-        for pattern in patch_ref_patterns:
-            if pattern in content:
-                used_by.append(project)
-                break
-
-    return sorted(used_by)
 
 
 def load_series_source(project):
@@ -220,8 +198,10 @@ def analyze_failures(test_results):
 
         # Find all projects using this patch, and split them by the
         # upstream they track. Series on the same upstream branch see the
-        # same failure and want the same edit.
-        all_users = find_patch_usage(patch)
+        # same failure and want the same edit. A series holding the patch
+        # back counts: it will apply the patch again, so a copy it needs is
+        # a copy that must exist before then.
+        all_users = series.carrying('.', patch, held=True)
         other_users = [p for p in all_users if p != project]
 
         source = load_series_source(project)
@@ -280,7 +260,11 @@ def main():
         print(f'Error reading {results_file}: {e}', file=sys.stderr)
         sys.exit(1)
 
-    analysis = analyze_failures(test_results)
+    try:
+        analysis = analyze_failures(test_results)
+    except series.SeriesError as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
     print(json.dumps(analysis, indent=2))
 
 

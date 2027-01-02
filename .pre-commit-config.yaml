@@ -105,6 +105,23 @@ repos:
         additional_dependencies: [pyyaml]
         pass_filenames: false
         files: ^tools/(series\.py|check-series-index\.py|test-series-index\.py)$
+      # Which patches are under review is computed from the series, so the
+      # generated scope config goes stale whenever an ORDER or series.yaml
+      # moves. The generator is the fix; this only says it needs running.
+      - id: review-scope
+        name: review scope matches the series
+        entry: python tools/gen-review-scope.py --check
+        language: python
+        additional_dependencies: [pyyaml]
+        pass_filenames: false
+        files: ^(series\.yaml|\.vscode/review-scope\.toml|[^/]+/(ORDER|PREPATCH|ADDITIONAL_FOR_CI)|_patches/[^/]+\.(patch-message|md)|tools/(gen-review-scope|series)\.py)$
+      - id: gen-review-scope-tests
+        name: gen-review-scope unit tests
+        entry: python tools/test-gen-review-scope.py
+        language: python
+        additional_dependencies: [pyyaml]
+        pass_filenames: false
+        files: ^tools/(series\.py|gen-review-scope\.py|test-gen-review-scope\.py)$
       # The reaper edits series.yaml as text, to keep its comments and its
       # grouping, so its tests compare the rewritten index byte for byte.
       - id: reap-empty-series-tests
@@ -180,7 +197,7 @@ repos:
       # tools/source-size-ratchet.py is deliberately not listed: it is a
       # verbatim template copy linted and tested in shakenfist/development.
       - id: flake8
-        files: ^(deployer/|upstream/.*\.py$|tools/(write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|pin-collections-to-git\.py|test-pin-collections-to-git\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|check-kolla-config\.py|test-check-kolla-config\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|import-memory/[^/]+\.py)$)
+        files: ^(deployer/|upstream/.*\.py$|_build/(find-patch-usage|analyze-shared-patches)\.py$|tools/(test-find-patch-usage\.py|test-deep-test-patches\.py|write-build-manifest|test-write-build-manifest\.py|measure-deployer-bootstrap|test-measure-deployer-bootstrap\.py|pin-collections-to-git\.py|test-pin-collections-to-git\.py|ci-select-lanes\.py|test-ci-select-lanes\.py|ci-detect-sha-bump\.py|test-ci-detect-sha-bump\.py|check-kolla-config\.py|test-check-kolla-config\.py|test-ci-merge-group-current\.py|test-ci-auto-retry\.py|test-collect-layer-data-pr\.py|test-data-pr-auto-merge\.py|check-ansible-template-vars\.py|test-check-ansible-template-vars\.py|check-llm-attribution\.py|test-patch-message-attribution\.py|gerrit-push-status\.py|test-gerrit-push-status\.py|series\.py|check-series-index\.py|test-series-index\.py|reap-empty-series\.py|test-reap-empty-series\.py|gen-review-scope\.py|test-gen-review-scope\.py|import-memory/[^/]+\.py)$)
         args: ['--max-line-length=120']
 
   - repo: local
@@ -304,6 +321,21 @@ repos:
         additional_dependencies: ['pyyaml']
         pass_filenames: false
         files: ^(_build/(analyze-shared-patches\.py|release-names\.yaml)|tools/test-analyze-shared-patches\.py)$
+
+      - id: find-patch-usage-tests
+        name: find-patch-usage unit tests
+        entry: python tools/test-find-patch-usage.py
+        language: python
+        additional_dependencies: ['pyyaml']
+        pass_filenames: false
+        files: ^(_build/find-patch-usage\.py|tools/(series|test-find-patch-usage)\.py)$
+
+      - id: deep-test-patches-tests
+        name: deep-test-patches unit tests
+        entry: python tools/test-deep-test-patches.py
+        language: python
+        pass_filenames: false
+        files: ^tools/(deep-test-patches\.sh|test-deep-test-patches\.py)$
 
       - id: collect-layer-data-pr-tests
         name: collect-layer-data-pr unit tests

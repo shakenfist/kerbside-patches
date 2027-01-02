@@ -2,7 +2,7 @@ commit 918c8087c42b84dbfafa6a0fbf035496a4fee0db
 Author: Michael Still <mikal@stillhq.com>
 Date:   Tue Dec 15 18:20:50 2026 +1100
 
-    Deploy Kerbside with Kolla-Ansible.
+    Facilitate rich VDI sessions hosted by Nova.
     
     This change implements the Kerbside Kolla-Ansible deployment role. While
     Nova can now support protocol-native SPICE consoles, you need a proxy of
@@ -185,7 +185,7 @@ new file mode 100644
 index 000000000..f33ce37c9
 --- /dev/null
 +++ b/ansible/roles/certificates/tasks/generate-kerbside.yml
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,66 @@
 +---
 +- name: Ensuring private backend directory exist
 +  ansible.builtin.file:
@@ -207,6 +207,7 @@ index 000000000..f33ce37c9
 +    _san:
 +      - "{{ ('DNS:' ~ kolla_internal_fqdn) if kolla_internal_fqdn != kolla_internal_vip_address }}"
 +      - "{{ ('DNS:' ~ kolla_external_fqdn) if kolla_external_fqdn != kolla_external_vip_address }}"
++      - "{{ ('DNS:' ~ kerbside_external_fqdn) if kerbside_external_fqdn != kolla_external_vip_address }}"
 +      - "IP:{{ kolla_internal_vip_address }}"
 +      - "IP:{{ kolla_external_vip_address }}"
 +  community.crypto.openssl_csr:
@@ -331,7 +332,7 @@ index 000000000..4409af80d
 +  <parse>
 +    @type json
 +    time_key ts
-+    time_format %Y-%m-%dT%H:%M:%S.%NZ
++    time_format %Y-%m-%dT%H:%M:%S.%N%z
 +    keep_time_key true
 +  </parse>
 +</source>
@@ -381,14 +382,14 @@ new file mode 100644
 index 000000000..8eb3dad51
 --- /dev/null
 +++ b/ansible/roles/kerbside/defaults/main.yml
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,204 @@
 +---
 +kerbside_services:
 +  kerbside_api:
 +    container_name: "kerbside_api"
 +    group: "kerbside_api"
 +    image: "{{ kerbside_api_image_full }}"
-+    enabled: "{{ enable_kerbside }}"
++    enabled: "{{ enable_kerbside | bool }}"
 +    volumes: "{{ kerbside_api_volumes + kerbside_default_volumes + kerbside_extra_volumes }}"
 +    dimensions: "{{ kerbside_dimensions }}"
 +    healthcheck: "{{ kerbside_healthcheck_api }}"
@@ -417,7 +418,7 @@ index 000000000..8eb3dad51
 +    container_name: "kerbside_proxy"
 +    group: "kerbside_proxy"
 +    image: "{{ kerbside_proxy_image_full }}"
-+    enabled: "{{ enable_kerbside }}"
++    enabled: "{{ enable_kerbside | bool }}"
 +    volumes: "{{ kerbside_proxy_volumes + kerbside_default_volumes + kerbside_extra_volumes }}"
 +    dimensions: "{{ kerbside_dimensions }}"
 +    healthcheck: "{{ kerbside_healthcheck_proxy }}"
@@ -561,14 +562,21 @@ index 000000000..8eb3dad51
 +####################
 +# Kolla
 +####################
-+kerbside_git_repository: "{{ kolla_dev_repos_git }}/{{ project_name }}"
++# Kerbside is not an OpenStack project, so the usual derivations do not
++# reach it: kolla_dev_repos_git points at opendev.org/openstack, which has
++# no kerbside, and kolla_source_version names an OpenStack release branch,
++# which kerbside does not carry. Kolla installs the image's copy from PyPI
++# for the same reason.
++kerbside_git_repository: "https://github.com/shakenfist/kerbside"
 +kerbside_dev_repos_pull: "{{ kolla_dev_repos_pull }}"
 +kerbside_dev_mode: "{{ kolla_dev_mode }}"
-+kerbside_source_version: "{{ kolla_source_version }}"
++kerbside_source_version: "develop"
 +
 +####################
 +# TLS
 +####################
++kerbside_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
++
 +# If set, the subject SPICE clients require the Kerbside proxy certificate to
 +# have, written into the .vv files served to users. Left empty, clients instead
 +# verify the certificate against the hostname they connected to, which is what
@@ -745,6 +753,20 @@ index 000000000..296e39383
 +- name: Checking kerbside containers
 +  ansible.builtin.import_role:
 +    role: service-check
+diff --git a/ansible/roles/kerbside/tasks/clone.yml b/ansible/roles/kerbside/tasks/clone.yml
+new file mode 100644
+index 000000000..fac15f22d
+--- /dev/null
++++ b/ansible/roles/kerbside/tasks/clone.yml
+@@ -0,0 +1,8 @@
++---
++- name: Cloning kerbside source repository for development
++  become: true
++  ansible.builtin.git:
++    repo: "{{ kerbside_git_repository }}"
++    dest: "{{ kolla_dev_repos_directory }}/{{ project_name }}"
++    update: "{{ kerbside_dev_repos_pull }}"
++    version: "{{ kerbside_source_version }}"
 diff --git a/ansible/roles/kerbside/tasks/config.yml b/ansible/roles/kerbside/tasks/config.yml
 new file mode 100644
 index 000000000..add5543fc
@@ -981,8 +1003,12 @@ new file mode 100644
 index 000000000..b0ee6ee22
 --- /dev/null
 +++ b/ansible/roles/kerbside/tasks/deploy.yml
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,17 @@
 +---
++- name: Clone kerbside repository
++  ansible.builtin.include_tasks: clone.yml
++  when: kerbside_dev_mode | bool
++
 +- name: Register kerbside in Keystone
 +  ansible.builtin.import_tasks: register.yml
 +
@@ -1210,7 +1236,7 @@ index 000000000..db1a9f0a0
 +proxy_host_cert_path = /etc/pki/kerbside/kerbside-cert.pem
 +proxy_host_cert_key_path = /etc/pki/kerbside/kerbside-key.pem
 +proxy_host_subject = {{ kerbside_proxy_host_subject }}
-+sql_url = mysql+pymysql://{{ kerbside_database_user }}:{{ kerbside_database_password }}@{{ kerbside_database_address }}/{{ kerbside_database_name }}
++sql_url = mysql+pymysql://{{ kerbside_database_user }}:{{ kerbside_database_password }}@{{ kerbside_database_address }}/{{ kerbside_database_name }}{{ ('?ssl_ca=' ~ openstack_cacert) if kerbside_database_enable_tls_internal | bool else '' }}
 +
 +api_port = {{ kerbside_api_listen_port }}
 +node_name = {{ inventory_hostname }}
@@ -1510,7 +1536,7 @@ index 38e8dee3a..18ae446ee 100644
  nova_tag: "{{ openstack_tag }}"
  
 -nova_libvirt_image: "{{ docker_image_url }}nova-libvirt"
-+nova_libvirt_image: "{{ docker_image_url }}{{ 'nova-libvirt-spice' if enable_kerbside else 'nova-libvirt' }}"
++nova_libvirt_image: "{{ docker_image_url }}{{ 'nova-libvirt-spice' if enable_kerbside | bool else 'nova-libvirt' }}"
  nova_libvirt_tag: "{{ nova_tag }}"
  nova_libvirt_image_full: "{{ nova_libvirt_image }}:{{ nova_libvirt_tag }}"
  nova_libvirt_cpu_mode: "{{ 'host-passthrough' if ansible_facts.architecture == 'aarch64' else '' }}"
