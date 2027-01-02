@@ -382,8 +382,10 @@ described below.
 The automated pull requests that add layer data and CI reports go
 through the queue like any other. `tools/create-data-pr.sh` calls
 `tools/data-pr-auto-merge.sh` on every path where the pull request
-exists, which runs `gh pr merge <N> --auto`, and only when all of
-these hold:
+exists, which runs `gh pr merge <N> --auto`, unless the caller passes
+`--no-queue` (the daily rebase does, because its pull request changes
+carried patches and must be reviewed). It queues only when all of these
+hold:
 
 * `develop` has a merge queue rule, because without one `--auto`
   merges directly the moment the pull request is mergeable;

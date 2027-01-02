@@ -180,6 +180,8 @@ jobs:
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
+          # -B, not -b: a re-run the same day finds the branch left by
+          # the previous attempt.
           git checkout -B daily-rebase-${DATESTAMP}
 
           # The bump is empty when the SHAs are already at upstream HEAD, as
@@ -241,6 +243,7 @@ jobs:
         if: steps.stage.outputs.push == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.DAILY_REBASE_TOKEN }}
+          PATCHES_FAILED: ${{ steps.rebase.outputs.patches_failed }}
         run: |
           cd ${GITHUB_WORKSPACE}/kerbside-patches
 
@@ -260,7 +263,7 @@ jobs:
 
           # Only a complete day reaches this step, so the unfixable case has
           # no body text here: it files an issue and opens nothing.
-          if [ "${{ steps.rebase.outputs.patches_failed }}" == "true" ]; then
+          if [ "${PATCHES_FAILED}" == "true" ]; then
             pr_body="A daily rebase was attempted.
 
           **Note:** Some patches failed to apply with the new upstream SHAs.
@@ -274,15 +277,20 @@ jobs:
           merged upstream.${changelog}"
           fi
 
-          echo "Create a PR..."
-          gh pr create \
+          # The create must be idempotent: the force push above means a re-run
+          # finds the pull request already there, and a create that times out
+          # in GitHub's GraphQL layer has made one anyway. --no-queue because
+          # this branch changes carried patches, which a person reviews before
+          # they land.
+          printf '%s\n' "${pr_body}" > "${RUNNER_TEMP}/pr-body.md"
+          tools/create-data-pr.sh \
+              --head "daily-rebase-${DATESTAMP}" \
+              --title "Daily rebase for ${DATESTAMP}." \
+              --body-file "${RUNNER_TEMP}/pr-body.md" \
               --assignee mikalstill \
               --reviewer mikalstill \
-              --title "Daily rebase for ${DATESTAMP}." \
-              --body "${pr_body}" \
-              --head $(git branch --show-current)
-          echo
-          echo "Pull request created."
+              --no-queue \
+              --head-reused
 
       - name: Create issue for unfixable patches
         if: |

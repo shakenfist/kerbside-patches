@@ -126,19 +126,32 @@ git add data/
 git diff --cached origin/develop -- data/   # expect no output
 ```
 
-Both the layer data job and `tools/ci-report-propose-pr.sh` create their
-pull request through `tools/create-data-pr.sh` rather than calling `gh pr
-create` directly. A data PR touches every time series file at once, and
-GitHub terminates any GraphQL request that takes longer than ten seconds
-with `HTTP 502: 502 Bad Gateway`. The `createPullRequest` mutation has
-already taken effect when that happens, so the pull request exists and
-only the response was lost -- comparing a PR's `createdAt` against the
-502 in the job log shows exactly ten seconds. `create-data-pr.sh` treats
-a failed create as inconclusive: it asks GitHub whether a pull request
-now exists for the head branch, succeeds if one does, and only retries a
-branch that genuinely has none. Layer data runs from 2026-08-28 onwards
-failed this way, each with its pull request created and merged
+### Automated pull requests
+
+The layer data job, `tools/ci-report-propose-pr.sh` and the daily
+rebase (with `--no-queue`) create their pull request through
+`tools/create-data-pr.sh` rather than calling `gh pr create` directly.
+A data PR touches every time series file at once, and GitHub terminates
+any GraphQL request that takes longer than ten seconds with `HTTP 502:
+502 Bad Gateway`. The `createPullRequest` mutation has already taken
+effect when that happens, so the pull request exists and only the
+response was lost -- comparing a PR's `createdAt` against the 502 in the
+job log shows exactly ten seconds. Layer data runs from 2026-08-28
+onwards failed this way, each with its pull request created and merged
 regardless.
+
+`create-data-pr.sh` treats a failed create as inconclusive: it asks
+GitHub whether a pull request now exists for the head branch, succeeds
+if one does, and only retries a branch that genuinely has none. Any
+pull request for the head counts, merged ones included, so a re-run of a
+layer data job whose pull request already merged does not append its
+record a second time. A caller whose head branch outlives its pull
+request (the daily rebase's is named for the date) passes
+`--head-reused`, and then only an open one counts, so a failed create is
+never mistaken for success by the old one. A pull request found after an
+error, or already there, is also asked for the `--reviewer` and
+`--assignee`, which `gh` requests in a second call that the error may
+have lost.
 
 ## CI reliability reporting
 

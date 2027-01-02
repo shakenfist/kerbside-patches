@@ -15,7 +15,8 @@ GIT_CONFIG_GLOBAL point into the temporary directory so that the script's
 
 The workflow half pins that the job runs on merge groups, that the step runs
 the copy from $RUNNER_TEMP, copies every script it needs, and has no
-expressions inside `run:`.
+expressions inside `run:`. It also pins the daily rebase workflow's PR step
+(daily-rebase-checks.yml), which calls the same create helper.
 
 Usage:
     ./test-collect-layer-data-pr.py
@@ -34,6 +35,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'collect-layer-data-pr.sh')
 WORKFLOW = os.path.join(os.path.dirname(HERE), '.github', 'workflows', 'functional-tests.yml')
+DAILY_REBASE_WORKFLOW = os.path.join(os.path.dirname(HERE), '.github', 'workflows', 'daily-rebase-checks.yml')
 
 RUN_ID = '39876200072'
 PR_NUMBER = '1966'
@@ -495,6 +497,40 @@ class CollectLayerDataWorkflowTestCase(unittest.TestCase):
         names = [s.get('name') for s in self.job['steps']]
         self.assertEqual(['Checkout kerbside-patches', 'Download build artifacts',
                           'Collect layer data and prepare PR'], names)
+
+
+class DailyRebaseWorkflowTestCase(unittest.TestCase):
+    def test_the_pull_request_is_created_without_queueing(self):
+        with open(DAILY_REBASE_WORKFLOW) as f:
+            workflow = yaml.safe_load(f)
+        steps = [s for job in workflow['jobs'].values() for s in job['steps']
+                 if s.get('name') == 'Push branch and create PR']
+        self.assertEqual(1, len(steps))
+        step = steps[0]
+        run = step['run']
+        # Comments in the block mention the flags too, so assert on code only.
+        code = '\n'.join(line for line in run.splitlines() if not line.strip().startswith('#'))
+        self.assertNotIn('${{', code)
+        self.assertEqual({'GITHUB_TOKEN', 'PATCHES_FAILED'}, set(step['env']))
+        self.assertIn('git push -f origin daily-rebase-${DATESTAMP}', code)
+        call = code[code.index('tools/create-data-pr.sh'):].replace('\\\n', ' ').splitlines()[0].split()
+        self.assertIn('--no-queue', call)
+        self.assertIn('--head-reused', call)
+        self.assertEqual('${{ steps.rebase.outputs.patches_failed }}', step['env']['PATCHES_FAILED'])
+        self.assertNotIn('--body', call)
+        self.assertEqual('"${RUNNER_TEMP}/pr-body.md"', call[call.index('--body-file') + 1])
+        self.assertIn('> "${RUNNER_TEMP}/pr-body.md"', code)
+        self.assertEqual('"daily-rebase-${DATESTAMP}"', call[call.index('--head') + 1])
+        self.assertEqual('mikalstill', call[call.index('--assignee') + 1])
+        self.assertEqual('mikalstill', call[call.index('--reviewer') + 1])
+
+    def test_the_rebase_branch_is_reset_on_a_rerun(self):
+        with open(DAILY_REBASE_WORKFLOW) as f:
+            workflow = yaml.safe_load(f)
+        runs = [s['run'] for job in workflow['jobs'].values() for s in job['steps']
+                if s.get('name') == 'Create rebase branch and commit the bump']
+        self.assertEqual(1, len(runs))
+        self.assertIn('git checkout -B daily-rebase-${DATESTAMP}', runs[0])
 
 
 if __name__ == '__main__':

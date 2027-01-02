@@ -13,7 +13,10 @@ fixture is appended, so a helper that stops paging sees only the first page.
 
 create-data-pr.sh is run for real from a copy beside a stub helper, on each
 path on which a pull request exists and on the one on which none does, which
-also pins that it finds the helper beside itself rather than in tools/.
+also pins that it finds the helper beside itself rather than in tools/. Each
+existing path is run again with --no-queue: suppressing the hand-off is what
+keeps a branch somebody must review out of the queue, so a regression there
+would enqueue patch changes rather than merely fail.
 
 heal-data-prs.sh is run for real in a temporary clone of a temporary bare
 origin, against a conflicted data branch. While it works, the working tree is
@@ -53,7 +56,9 @@ FORBIDDEN = ('--admin', '--merge', '--squash', '--rebase', '-m', '-s', '-r', 'me
 # path turned into _, plus fx/api-<path>.page2 when --paginate is given; a
 # path with no fixture fails, as an API error would. `gh pr view <N> --json
 # <fields>` is answered from fx/pr-view-<N>-<fields>, failing with none.
-# `gh pr list` prints fx/pr-list. `gh pr create` records fx/pr-create-number
+# `gh pr list` prints fx/pr-list, except that with `--state open` it prints
+# nothing when fx/pr-list-closed exists, standing in for a head whose pull
+# request is merged or closed. `gh pr create` records fx/pr-create-number
 # as the pull request the list now shows and prints its URL, unless
 # fx/pr-create-fails exists, in which case it fails either way (the create
 # took effect only if there is a number). `gh pr merge` exits with
@@ -111,6 +116,9 @@ if [ "$1 $2" = 'pr view' ]; then
 fi
 
 if [ "$1 $2" = 'pr list' ]; then
+    case " $* " in
+        *' --state open '*) if [ -e "${fx}/pr-list-closed" ]; then exit 0; fi ;;
+    esac
     cat "${fx}/pr-list" 2>/dev/null
     exit 0
 fi
@@ -118,6 +126,7 @@ fi
 if [ "$1 $2" = 'pr create' ]; then
     if [ -e "${fx}/pr-create-number" ]; then
         cp "${fx}/pr-create-number" "${fx}/pr-list"
+        rm -f "${fx}/pr-list-closed"
         created=$(cat "${fx}/pr-create-number")
     fi
     if [ -e "${fx}/pr-create-fails" ]; then
@@ -356,10 +365,10 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.body = os.path.join(self.tempdir, 'body.md')
         write(self.body, 'A body.\n')
 
-    def run_create(self, **overrides):
+    def run_create(self, extra=(), **overrides):
         return subprocess.run(
             [os.path.join(self.scripts, 'create-data-pr.sh'), '--head', BRANCH, '--title', 'A title',
-             '--body-file', self.body, '--assignee', 'mikalstill'],
+             '--body-file', self.body, '--assignee', 'mikalstill', *extra],
             cwd=self.tempdir, capture_output=True, text=True, env=self.environment(**overrides), timeout=60)
 
     def helper_calls(self):
@@ -371,6 +380,60 @@ class CreateDataPrTestCase(GhStubTestCase):
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual(['77'], self.helper_calls())
         self.assertFalse([c for c in self.calls() if c[:2] == ['pr', 'create']])
+
+    def test_a_closed_pull_request_counts_without_head_reused(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        proc = self.run_create()
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertFalse([c for c in self.calls() if c[:2] == ['pr', 'create']])
+        self.assertIn('already exists', proc.stdout)
+
+    def test_an_existing_pull_request_gets_the_reviewer_and_assignee(self):
+        self.fixture('pr-list', '77\n')
+        proc = self.run_create(extra=['--reviewer', 'rev'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        edits = [c for c in self.calls() if c[:2] == ['pr', 'edit']]
+        self.assertEqual(1, len(edits), self.calls())
+        self.assertEqual('77', edits[0][2])
+        self.assertEqual('rev', edits[0][edits[0].index('--add-reviewer') + 1])
+        self.assertEqual('mikalstill', edits[0][edits[0].index('--add-assignee') + 1])
+
+    def test_a_pull_request_created_despite_an_error_gets_the_reviewer(self):
+        self.fixture('pr-create-number', '79\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--reviewer', 'rev'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        edits = [c for c in self.calls() if c[:2] == ['pr', 'edit']]
+        self.assertEqual(1, len(edits), self.calls())
+        self.assertEqual('79', edits[0][2])
+
+    def test_a_closed_pull_request_for_a_reused_head_does_not_stop_a_create(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--head-reused'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertTrue([c for c in self.calls() if c[:2] == ['pr', 'create']])
+
+    def test_a_failed_create_is_not_rescued_by_a_closed_pull_request(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--head-reused'])
+        self.assertNotEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Could not create a pull request', proc.stderr)
+
+    def test_a_created_pull_request_replaces_a_closed_one_after_an_error(self):
+        self.fixture('pr-list', '77\n')
+        self.fixture('pr-list-closed', '')
+        self.fixture('pr-create-number', '78\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--head-reused'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual(['78'], self.helper_calls())
+        self.assertIn('exists despite the error', proc.stdout)
 
     def test_a_created_pull_request_is_queued(self):
         self.fixture('pr-create-number', '78\n')
@@ -402,6 +465,52 @@ class CreateDataPrTestCase(GhStubTestCase):
                 self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 self.assertEqual(1, len(self.helper_calls()))
                 self.assertIn('Warning: ', proc.stderr)
+
+    def test_no_queue_leaves_an_existing_pull_request_alone(self):
+        self.fixture('pr-list', '77\n')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #77', proc.stdout)
+
+    def test_no_queue_leaves_a_created_pull_request_alone(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #78', proc.stdout)
+
+    def test_no_queue_leaves_a_pull_request_created_despite_an_error_alone(self):
+        self.fixture('pr-create-number', '79\n')
+        self.fixture('pr-create-fails', '')
+        proc = self.run_create(extra=['--no-queue'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        self.assertIn('Not queueing PR #79', proc.stdout)
+
+    def test_no_queue_before_another_option_does_not_swallow_it(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--no-queue', '--reviewer', 'mikalstill'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual([], self.helper_calls())
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertEqual('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
+
+    def test_a_reviewer_is_asked_for_on_the_create(self):
+        self.fixture('pr-create-number', '78\n')
+        proc = self.run_create(extra=['--reviewer', 'mikalstill'])
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertEqual(1, len(creates), self.calls())
+        self.assertIn('--reviewer', creates[0])
+        self.assertEqual('mikalstill', creates[0][creates[0].index('--reviewer') + 1])
+
+    def test_no_reviewer_asks_for_none(self):
+        self.fixture('pr-create-number', '78\n')
+        self.run_create()
+        creates = [c for c in self.calls() if c[:2] == ['pr', 'create']]
+        self.assertEqual(1, len(creates), self.calls())
+        self.assertNotIn('--reviewer', creates[0])
 
     def test_the_create_itself_never_merges(self):
         for name in ('pr-list', 'pr-create-number'):
